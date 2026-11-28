@@ -1,5 +1,14 @@
 # regSim (development version)
 
+* `inst/extdata/lmb_growth_presets.xlsx` now includes the source tables behind
+  the refitted Largemouth Bass growth records: Porak et al. (1986) Table 5 and
+  Beamesderfer and North (1995) Table A.1 (largemouth bass rows), each checked
+  against the published pages. The new script
+  `inst/extdata/lmb_growth_refits.R` refits those curves from the workbook
+  sheets and compares them with the Records sheet (all 6 Porak lakes and all
+  42 Table A.1 states match). The Records and Sources sheets now cite that
+  script for these fits. Preset values are unchanged. The script needs readxl.
+
 * The size-structure output is now called PSD-M (proportional size
   distribution of memorable-size fish; Gabelhouse 1984, Guy et al. 2007)
   throughout the app, the manuscript figures, the documentation, and the code,
