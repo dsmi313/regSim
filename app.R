@@ -107,7 +107,12 @@ ui <- fluidPage(
         condition = "input.enable_dome == true",
         numericInput("dome_start", "Decline begins at (mm):", value = 340, min = 100, max = 2000),
         numericInput("dome_half", "50% vulnerable at (mm):", value = 408, min = 100, max = 2500),
-        helpText(tags$small(tags$em("Vulnerability is 99% where the decline begins and 50% at the second length. Set from local catch or tag-return data when available.")))
+        helpText(tags$small(tags$em(
+          "The dome lowers capture vulnerability of the largest fish (e.g., fish that become harder to catch with size). ",
+          "Vulnerability is 99% of the ascending curve at the first length and 50% at the second, and keeps falling above that. ",
+          "Defaults are an approximation, not data: the decline begins midway between crappie memorable (300 mm) and trophy (380 mm) lengths, ",
+          "and 50% is at 1.2 times that length. The same rule gives about 695 and 834 mm for Walleye and 570 and 684 mm for largemouth bass. ",
+          "Replace with local catch or tag-return data when available.")))
       ),
       
       # Regulation type: mutually exclusive options
