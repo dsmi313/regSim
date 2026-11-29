@@ -1,5 +1,13 @@
 # regSim (development version)
 
+* New `scripts/supplementary_figures.R` makes the manuscript line and violin
+  figures for every sensitivity run (growth CV 0.10 and 0.20, no dome, fixed
+  natural mortality, fecundity exponent 1.0, Walleye dome 560-620 mm,
+  largemouth bass dome) and saves them, with `figure_index.csv`, in the
+  "supp figures" folder. Figure code shared with `manuscript_figures.R` moved
+  to `scripts/figure_functions.R`. `manuscript_figures.R` also writes
+  `supplementary_table_sensitivity_runs.csv`, describing each sensitivity run.
+
 * Capture vulnerability shape is now adjustable. `make_vulnerability_curves()`
   gains `cap_spread` (spread of the capture logistic as a fraction of the 50%
   capture length; default 0.01, near knife-edge; Allen et al. 2013 used 0.10)

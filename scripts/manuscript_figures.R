@@ -3,6 +3,8 @@
 # Builds manuscript Figures 1-6 (violin and line figures for White Crappie,
 # Walleye and Largemouth Bass, at growth CV = main_cv) and two CSV files from
 # the .rds files written by the simulation scripts. Run from the repo root.
+# Figure functions are in scripts/figure_functions.R; the matching
+# supplementary figures come from scripts/supplementary_figures.R.
 #
 # Main results (figures):
 #   White Crappie   scripts/crappie_sim_results_dome.rds  (crappie_sim_dome.R)
@@ -19,39 +21,13 @@
 #                                          2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
 #                                          main result for the same combination
+#   supplementary_table_sensitivity_runs.csv  what each sensitivity run
+#                                          changed and why
 
-library(dplyr)
-library(ggplot2)
-library(cowplot)
+source("scripts/figure_functions.R")
 
 # Growth CV (length at age) shown in Figures 1-6 and used as the main case.
 main_cv <- 0.15
-
-# Results saved before the PSD-M rename have a "Prop" column; read either.
-read_results <- function(path) {
-  df <- readRDS(path)
-  if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
-  df
-}
-
-# Short scenario labels used on the figures and in the CSV files.
-short_scenario <- function(x) {
-  dplyr::recode(x,
-    "No regulation"                              = "No regulation",
-    "Min. length 254 mm (10 in.)"                = "Min. 254 mm",
-    "Max. length 305 mm (12 in.)"                = "Max. 305 mm",
-    "Slot 254-356 mm (10-14 in.)"                = "Slot 254-356 mm",
-    "Min. length 356 mm (14 in.)"                = "Min. 356 mm",
-    "Min. length 457 mm (18 in.)"                = "Min. 457 mm",
-    "Harvest slot 356-457 mm"                    = "Slot 356-457 mm",
-    "Min. length 305 mm, low mortality"          = "Min. 305 mm, low D",
-    "Min. length 305 mm, high mortality"         = "Min. 305 mm, high D",
-    "Protective slot 305-508 mm, low mortality"  = "Slot 305-508 mm, low D",
-    "Protective slot 305-508 mm, high mortality" = "Slot 305-508 mm, high D"
-  )
-}
-species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
-                  lmb_south = "Largemouth Bass")
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
 summarise_results <- function(df, analysis) {
@@ -87,162 +63,7 @@ walleye <- walleye_all |> filter(growth_cv == main_cv) |> mutate(scenario = shor
 lmb     <- lmb_all     |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
 rm(crappie_all, walleye_all, lmb_all)
 
-growth_colors <- c(slow = "#4575b4", moderate = "#d73027", fast = "#1a9641")
-growth_types  <- c(slow = "dotted",  moderate = "solid",   fast = "dashed")
-growth_levels <- c("slow", "moderate", "fast")
-
 dir.create("figures", showWarnings = FALSE)
-
-make_line_figure <- function(df, scen_levels) {
-  
-  summary_df <- df |>
-    mutate(
-      growth_preset = factor(growth_preset, levels = growth_levels),
-      scenario      = factor(scenario, levels = scen_levels)
-    ) |>
-    group_by(scenario, growth_preset, U) |>
-    summarise(
-      SPR_mean  = mean(SPR),  SPR_lo  = quantile(SPR,  0.025), SPR_hi  = quantile(SPR,  0.975),
-      YPR_mean  = mean(YPR),  YPR_lo  = quantile(YPR,  0.025), YPR_hi  = quantile(YPR,  0.975),
-      PSDM_mean = mean(PSDM), PSDM_lo = quantile(PSDM, 0.025), PSDM_hi = quantile(PSDM, 0.975),
-      .groups = "drop"
-    )
-  
-  base_theme <- theme_bw(base_size = 14) +
-    theme(
-      strip.background = element_blank(),
-      strip.text       = element_text(face = "bold"),
-      legend.position  = "none",
-      panel.grid.minor = element_blank(),
-      axis.title.x     = element_blank(),
-      axis.text.x      = element_blank(),
-      axis.ticks.x     = element_blank()
-    )
-  
-  p_spr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                  linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = SPR_lo, ymax = SPR_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = SPR_mean), linewidth = 0.8) +
-    geom_hline(yintercept = 0.30, linetype = "dashed", colour = "grey40", linewidth = 0.5) +
-    facet_wrap(~ scenario, nrow = 1) +
-    scale_colour_manual(values = growth_colors) +
-    scale_fill_manual(values = growth_colors) +
-    scale_linetype_manual(values = growth_types) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(labels = scales::percent_format(), limits = c(0, NA)) +
-    labs(y = "SPR") +
-    base_theme
-  
-  p_ypr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                  linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = YPR_lo, ymax = YPR_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = YPR_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1) +
-    scale_colour_manual(values = growth_colors) +
-    scale_fill_manual(values = growth_colors) +
-    scale_linetype_manual(values = growth_types) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "YPR (kg)") +
-    base_theme +
-    theme(strip.text = element_blank())
-  
-  p_psdm <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                   linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = PSDM_lo, ymax = PSDM_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = PSDM_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1) +
-    scale_colour_manual(values = growth_colors, name = "Growth",
-                        labels = c("Slow", "Moderate", "Fast")) +
-    scale_fill_manual(values = growth_colors, name = "Growth",
-                      labels = c("Slow", "Moderate", "Fast")) +
-    scale_linetype_manual(values = growth_types, name = "Growth",
-                          labels = c("Slow", "Moderate", "Fast")) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(labels = scales::percent_format(), limits = c(0, NA)) +
-    labs(y = "PSD-M", x = "Exploitation rate (U)") +
-    base_theme +
-    theme(
-      legend.position = "bottom",
-      axis.title.x    = element_text(margin = margin(t = 10)),
-      axis.text.x     = element_text(angle = 45, hjust = 1, margin = margin(t = 4)),
-      axis.ticks.x    = element_line(),
-      strip.text      = element_blank(),
-      plot.margin     = margin(0, 5, 10, 5)
-    )
-  
-  # Species names go in the manuscript figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_psdm, ncol = 1,
-            rel_heights = c(1, 1, 1.6),
-            align = "v", axis = "lr")
-}
-
-make_violin_figure <- function(df, scen_levels, target_U,
-                               ypr_from_zero = FALSE, dot_size = 0.3,
-                               growth = "moderate") {
-  
-  violin_df <- df |>
-    dplyr::filter(growth_preset == growth, U %in% target_U) |>
-    dplyr::mutate(
-      scenario = factor(scenario, levels = scen_levels),
-      U_label  = factor(paste0("U = ", scales::percent(U)),
-                        levels = paste0("U = ", scales::percent(sort(target_U))))
-    )
-  
-  base_theme <- theme_bw(base_size = 14) +
-    theme(
-      strip.background = element_blank(),
-      strip.text       = element_text(face = "bold"),
-      legend.position  = "none",
-      panel.grid.minor = element_blank(),
-      axis.text.y      = element_blank(),
-      axis.ticks.y     = element_blank(),
-      axis.title.y     = element_blank()
-    )
-  
-  scen_colors <- setNames(
-    colorRampPalette(c("#1b7837", "#762a83", "#d6604d", "#4393c3"))(length(scen_levels)),
-    scen_levels
-  )
-  
-  # from_zero = TRUE anchors the axis at 0 (SPR, so the 0.30 threshold reads in
-  # context). Otherwise the axis fits the data, still shared across the U rows.
-  make_vp <- function(metric, xlab, hline = NULL, pct = FALSE, from_zero = FALSE) {
-    p <- ggplot(violin_df, aes(y = scenario, x = .data[[metric]], fill = scenario)) +
-      geom_violin(alpha = 0.6, colour = "grey50", linewidth = 0.3, trim = TRUE) +
-      # Points are means (matching the Results text and Table S1); bars are
-      # the 2.5% and 97.5% quantiles.
-      stat_summary(fun = mean,
-                   fun.min = function(x) quantile(x, 0.025),
-                   fun.max = function(x) quantile(x, 0.975),
-                   geom = "pointrange", colour = "black",
-                   size = dot_size, linewidth = 0.5) +
-      facet_wrap(~ U_label, ncol = 1, scales = "fixed") +
-      scale_fill_manual(values = scen_colors) +
-      labs(x = xlab) +
-      base_theme
-    if (!is.null(hline))
-      p <- p + geom_vline(xintercept = hline, linetype = "dashed",
-                          colour = "grey40", linewidth = 0.5)
-    lims <- if (from_zero) c(0, NA) else NULL
-    if (pct)
-      p <- p + scale_x_continuous(labels = scales::percent_format(), limits = lims)
-    else
-      p <- p + scale_x_continuous(limits = lims)
-    p
-  }
-  
-  p_spr  <- make_vp("SPR",  "SPR",            hline = 0.30, pct = TRUE, from_zero = TRUE) +
-    theme(axis.text.y = element_text(),
-          plot.margin = margin(5.5, 5.5, 5.5, 20))
-  p_ypr  <- make_vp("YPR",  "YPR (kg)", from_zero = ypr_from_zero)
-  p_psdm <- make_vp("PSDM", "PSD-M", pct = TRUE)
-  
-  # Species names go in the manuscript figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_psdm, ncol = 3,
-            rel_widths = c(1.4, 1, 1),
-            align = "h", axis = "tb")
-}
 
 line_crappie <- make_line_figure(crappie,
                                  c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"))
@@ -334,4 +155,40 @@ all_summary |>
   arrange(Species, Sensitivity, Scenario, Growth, U) |>
   write.csv("supplementary_table_sensitivity.csv", row.names = FALSE)
 
-cat("Saved figures/*.png, all_results_summary.csv, supplementary_table_sensitivity.csv\n")
+# ── Supplementary table: sensitivity run design ──────────────────────────────
+# One row per sensitivity run: what changed from the main settings and why.
+# Each run changes one setting; everything else matches the main runs.
+data.frame(
+  `Sensitivity run` = c("No dome", "Fixed M", "Fecundity exp 1.0",
+                        "Walleye dome 560-620 mm", "LMB dome 510-619 mm",
+                        "Growth CV 0.10", "Growth CV 0.20"),
+  Species = c("White Crappie, Walleye", "White Crappie, Walleye",
+              "White Crappie, Walleye, Largemouth Bass", "Walleye", "Largemouth Bass",
+              "White Crappie, Walleye, Largemouth Bass",
+              "White Crappie, Walleye, Largemouth Bass"),
+  `Growth scenarios` = c("Slow, moderate, fast", "Slow, fast",
+                         "Slow, moderate, fast", "Slow, moderate, fast",
+                         "Slow, moderate, fast", "Slow, moderate, fast",
+                         "Slow, moderate, fast"),
+  `Change from main settings` = c(
+    "Sigmoid capture vulnerability (no decline for the largest fish) instead of dome-shaped",
+    "Natural mortality held at the moderate-growth value (White Crappie 0.374, Walleye 0.465) instead of varying with growth (slow 0.325 and fast 0.691 for White Crappie; slow 0.375 and fast 0.585 for Walleye)",
+    "Fecundity proportional to weight (exponent 1.0) instead of 1.27 (White Crappie) or 1.18 (Walleye, Largemouth Bass)",
+    "Dome with 99% capture vulnerability at 560 mm and 50% at 620 mm instead of 430 and 600 mm",
+    "Dome with 99% capture vulnerability at 510 mm (memorable length) and 50% at 619 mm (L-infinity) instead of sigmoid capture",
+    "Coefficient of variation of length at age 0.10 instead of 0.15",
+    "Coefficient of variation of length at age 0.20 instead of 0.15"),
+  Purpose = c(
+    "Effect of the dome-shaped capture vulnerability from Miranda and Dorr (2000) and Serns and Kempinger (1981)",
+    "Separates growth from natural mortality, which is tied to growth (White Crappie M = K; Walleye M = 1.5K); moderate growth is unchanged so is not rerun",
+    "Whether results depend on larger fish producing disproportionately more eggs",
+    "Dome lengths from Newby et al. (2000) catchability at ages 3-5 versus 6-8, converted to lengths with moderate growth",
+    "What a dome would do for Largemouth Bass; placeholder lengths with no supporting data",
+    "Individual variation in growth",
+    "Individual variation in growth"),
+  check.names = FALSE
+) |>
+  write.csv("supplementary_table_sensitivity_runs.csv", row.names = FALSE)
+
+cat("Saved figures/*.png, all_results_summary.csv, supplementary_table_sensitivity.csv,",
+    "supplementary_table_sensitivity_runs.csv\n")
