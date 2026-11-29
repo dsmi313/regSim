@@ -8,6 +8,13 @@
 #'   \code{"lmb_south"}, \code{"smb"},
 #'   \code{"channel_catfish"}, or \code{"blue_catfish"}.
 #'
+#' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
+#' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
+#' (Serns and Kempinger 1981), which have size-specific angler return data. For
+#' other species the dome is off; its placeholder lengths start the decline at
+#' memorable length and reach 50\% at L-infinity (channel catfish, whose
+#' memorable length exceeds L-infinity, use 1.2 times memorable length).
+#'
 #' @return A named list of preset values (weight-length coefficients, growth
 #'   parameters, mortality, fecundity exponent, etc.) plus a human-readable
 #'   \code{label}, or \code{NULL} for an unknown species (e.g. \code{"custom"}).
@@ -20,6 +27,10 @@ get_species_preset <- function(species) {
       linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.374,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       fec_exp = 1.27,
+      # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
+      # Table 2 logistic fits): relative return rate is 99% of peak at about
+      # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
+      dome_on = TRUE, dome_start = 300, dome_half = 360,
       label = "Loaded White Crappie parameters (Smith et al. 2025)"
     ),
     black_crappie = list(
@@ -28,6 +39,10 @@ get_species_preset <- function(species) {
       linf = 381, vbk = 0.19, t0 = 0.34, nat_mort = 0.19,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       fec_exp = 1.27,
+      # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
+      # Table 2 logistic fits): relative return rate is 99% of peak at about
+      # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
+      dome_on = TRUE, dome_start = 300, dome_half = 360,
       label = "Loaded Black Crappie parameters (FishBase median)"
     ),
     walleye = list(
@@ -37,6 +52,11 @@ get_species_preset <- function(species) {
       linf = 683, vbk = 0.31, t0 = -0.52, nat_mort = 0.31 * 1.5,
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       fec_exp = 1.18,
+      # Dome-shaped capture from Serns and Kempinger (1981, TAFS 110:216-220,
+      # Table 3): exploitation peaked at 381-431 mm and fell to 81% of peak at
+      # 432-507 mm and 65% at 508+ mm. The decline starts at the top of the
+      # peak bin; the 50% length is extrapolated beyond the data.
+      dome_on = TRUE, dome_start = 430, dome_half = 600,
       label = "Loaded Walleye parameters (FishBase median)"
     ),
     lmb_north = list(
@@ -53,6 +73,10 @@ get_species_preset <- function(species) {
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       fec_exp = 1.18,
+      # No dome: tag returns show no decline for large bass (Pullen 2024), and
+      # the largest bass can be exploited more (Allen et al. 2008, citing
+      # Henry 2003). Placeholder if turned on: memorable length to L-infinity.
+      dome_on = FALSE, dome_start = 510, dome_half = 591,
       label = "Loaded Largemouth Bass (North) parameters (northern growth pool median)"
     ),
     lmb_south = list(
@@ -69,6 +93,10 @@ get_species_preset <- function(species) {
       linf = 619, vbk = 0.254, t0 = -0.33, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       fec_exp = 1.18,
+      # No dome: tag returns show no decline for large bass (Pullen 2024), and
+      # the largest bass can be exploited more (Allen et al. 2008, citing
+      # Henry 2003). Placeholder if turned on: memorable length to L-infinity.
+      dome_on = FALSE, dome_start = 510, dome_half = 619,
       label = "Loaded Largemouth Bass (South) parameters (southern growth pool median)"
     ),
     smb = list(
@@ -84,6 +112,8 @@ get_species_preset <- function(species) {
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
       rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
       fec_exp = 1.18,
+      # Dome off; placeholder if turned on: memorable length to L-infinity.
+      dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
     ),
     channel_catfish = list(
@@ -93,6 +123,9 @@ get_species_preset <- function(species) {
       linf = 592, vbk = 0.17, t0 = -0.62, nat_mort = 0.17 * 1.5,
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       fec_exp = 1.18,
+      # Dome off; placeholder if turned on. Memorable length exceeds
+      # L-infinity, so 50% is set at 1.2 times memorable length.
+      dome_on = FALSE, dome_start = 710, dome_half = 852,
       label = "Loaded Channel Catfish parameters (FishBase median)"
     ),
     blue_catfish = list(
@@ -102,6 +135,8 @@ get_species_preset <- function(species) {
       linf = 1300, vbk = 0.079, t0 = -1.3, nat_mort = 0.079 * 1.5,
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
       fec_exp = 1.18,
+      # Dome off; placeholder if turned on: memorable length to L-infinity.
+      dome_on = FALSE, dome_start = 890, dome_half = 1300,
       label = "Loaded Blue Catfish parameters (FishBase median)"
     )
   )

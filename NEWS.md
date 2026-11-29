@@ -1,5 +1,41 @@
 # regSim (development version)
 
+* Capture vulnerability shape is now adjustable. `make_vulnerability_curves()`
+  gains `cap_spread` (spread of the capture logistic as a fraction of the 50%
+  capture length; default 0.01, near knife-edge; Allen et al. 2013 used 0.10)
+  and an optional dome (`dome_start`, `dome_half`) that lowers capture
+  vulnerability for the largest fish, as reported for crappie angling (Miranda
+  and Dorr 2000). The dome is off by default. The app has matching inputs under
+  Vulnerability & Selectivity, and the simulation scripts have `cap_spread`,
+  `dome_start`, and `dome_half` settings near the top. Harvest edges stay near
+  knife-edge.
+* Species presets now carry dome defaults (`dome_on`, `dome_start`,
+  `dome_half`). The dome is on for crappie (300 and 360 mm; Miranda and Dorr
+  2000, Table 2 logistic fits) and Walleye (430 and 600 mm; Serns and
+  Kempinger 1981, Table 3), and off for other species. Largemouth bass stay
+  sigmoid because tag returns show no decline for large bass (Pullen 2024).
+  Placeholder lengths for the other species start the decline at memorable
+  length and reach 50% at L-infinity (channel catfish: 1.2 times memorable).
+  Selecting a species in the app sets the dome checkbox and lengths, and the
+  simulation scripts read them from the preset. This changes crappie and
+  Walleye script results.
+* New scripts for the manuscript analysis. `scripts/crappie_sim_dome.R` and
+  `scripts/walleye_sim_dome.R` rerun the case studies with dome-shaped capture
+  (main results) and save `*_sim_results_dome.rds`; `crappie_sim.R` and
+  `walleye_sim.R` keep the original no-dome runs. `scripts/sensitivity_runs.R`
+  runs fixed natural mortality, isometric fecundity, an alternative Walleye
+  dome (560-620 mm), and a placeholder largemouth bass dome, and saves
+  `scripts/sensitivity_results.rds`. `scripts/manuscript_figures.R` now builds
+  the figures from the main results and writes `all_results_summary.csv`
+  (every run) and `supplementary_table_sensitivity.csv` (each sensitivity run
+  next to the main result).
+* Harvest-slot harvest vulnerability is now multiplied by capture
+  vulnerability, as in every other regulation. With the default capture curve
+  this changes harvest vulnerability by less than 1e-7, so published results
+  are unchanged; it matters once the capture curve is widened or domed.
+* Corrected stale capture-length comments in `scripts/walleye_sim.R` (300 mm)
+  and `scripts/lmb_sim.R` (200 mm) to match the species presets.
+
 * `inst/extdata/lmb_growth_presets.xlsx` now includes the source tables behind
   the refitted Largemouth Bass growth records: Porak et al. (1986) Table 5 and
   Beamesderfer and North (1995) Table A.1 (largemouth bass rows), each checked

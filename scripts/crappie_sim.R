@@ -40,6 +40,18 @@ handlers(handler_progress(
 # rec_cv = 0.8, amax = 8, ymax = 128, fec_exp = 1.27
 sp <- get_species_preset("white_crappie")
 
+# Capture vulnerability shape. cap_spread is the spread of the capture
+# logistic as a fraction of capsize: 0.01 is near knife-edge, and Allen et al.
+# (2013) used 0.10. Set dome_start (mm) to make the largest fish less
+# vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
+# (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
+cap_spread <- 0.01
+# No dome: this script reproduces the original sigmoid (no-dome) results,
+# which the manuscript reports as a sensitivity run. The dome-shaped version
+# used for the main results is scripts/crappie_sim_dome.R.
+dome_start <- NULL
+dome_half  <- NULL
+
 # ── Growth presets ────────────────────────────────────────────────────────────
 # Moderate growth matches Smith et al. 2025 population.
 # Slow and fast bracket the range observed in Texas crappie stocks.
@@ -191,6 +203,9 @@ for (i in seq_len(nrow(combos))) {
     vc_cache[[key]] <- make_vulnerability_curves(
       bin_midpoints    = bins_cache[[combo$growth_preset]]$bin_midpoints,
       Capsize          = sp$capsize,
+      cap_spread       = cap_spread,
+      dome_start       = dome_start,
+      dome_half        = dome_half,
       Harvlim          = combo$Harvlim,
       mat_size         = sp$mat_size,
       memorable_size   = sp$memorable_size,

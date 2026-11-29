@@ -99,6 +99,22 @@ ui <- fluidPage(
       helpText(tags$small(tags$em("Size at which fish become vulnerable to gear and regulations"))),
       numericInput("capsize", "Length at 50% Capture (mm):",
                    value = 204, min = 100, max = 300),
+      numericInput("cap_spread", "Capture curve spread (% of 50% capture length):",
+                   value = 1, min = 0.5, max = 30, step = 0.5),
+      helpText(tags$small(tags$em("1% is close to knife-edge; Allen et al. (2013) used 10%."))),
+      checkboxInput("enable_dome", "Dome-shaped capture (largest fish less vulnerable)", value = TRUE),
+      conditionalPanel(
+        condition = "input.enable_dome == true",
+        numericInput("dome_start", "Decline begins at (mm):", value = 300, min = 100, max = 2000),
+        numericInput("dome_half", "50% vulnerable at (mm):", value = 360, min = 100, max = 2500),
+        helpText(tags$small(tags$strong("These lengths should be informed by local catch or tag-return data when available."))),
+        helpText(tags$small(tags$em(
+          "The dome lowers capture vulnerability of the largest fish. Vulnerability is 99% of the ascending curve at the first length ",
+          "and 50% at the second, and keeps falling above that. ",
+          "The dome is on by default for crappie (300 and 360 mm; Miranda and Dorr 2000) and Walleye (430 and 600 mm; Serns and Kempinger 1981), ",
+          "which have size-specific angler return data. It is off for other species; largemouth bass tag returns show no decline for large fish (Pullen 2024). ",
+          "If turned on for those species, the placeholder starts the decline at memorable length and reaches 50% at L-infinity, with no supporting data.")))
+      ),
       
       # Regulation type: mutually exclusive options
       h4("Length Regulations (choose one)"),
@@ -312,7 +328,7 @@ ui <- fluidPage(
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
                    tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt stock-recruitment with configurable steepness"),
-                   tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest"),
+                   tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish, as reported for crappie angling (Miranda and Dorr 2000)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
                    tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
@@ -339,13 +355,16 @@ ui <- fluidPage(
                  p(strong("Parameter sources:")),
                  p("Froese, R. and D. Pauly. Editors. 2024. FishBase. World Wide Web electronic publication. ",
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
+                 p("Allen, M.S., R.N.M. Ahrens, M.J. Hansen, and R. Arlinghaus. 2013. Dynamic angling effort influences the value of minimum-length limits to prevent recruitment overfishing. Fisheries Management and Ecology 20:247-257."),
                  p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285."),
+                 p("Miranda, L.E., and B.S. Dorr. 2000. Size selectivity of crappie angling. North American Journal of Fisheries Management 20:706-710."),
                  p("Guy, C.S., R.M. Neumann, D.W. Willis, and R.O. Anderson. 2007. Proportional size distribution (PSD): a further refinement of population size structure index terminology. Fisheries 32:348."),
                  p("Allen, M.S. and W.E. Pine III. 2000. Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation. North American Journal of Fisheries Management 20:672-682."),
                  p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416."),
                  p("Jensen, A.L. 1996. Beverton and Holt life history invariants result from optimal trade-off of reproduction and survival. Canadian Journal of Fisheries and Aquatic Sciences 53:820-822."),
                  p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass; growth-based M regressions were found inappropriate for point estimates in these species.)"),
                  p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
+                 p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
                  p("Pullen, T.J. 2024. Effects of size-selective catch-and-release angling on population size structure of two black bass species in an Alabama reservoir. MS thesis, Auburn University.")
         )
       )
@@ -370,10 +389,11 @@ server <- function(input, output, session) {
   observeEvent(input$species, {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
-    ui_fields <- setdiff(names(preset), c("label", "fec_exp"))
+    ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
+    updateCheckboxInput(session, "enable_dome", value = isTRUE(preset$dome_on))
     showNotification(preset$label, type = "message")
   })
   
@@ -446,7 +466,10 @@ server <- function(input, output, session) {
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
         enable_max_limit = isTRUE(input$enable_max_limit),
-        max_harvest_size = input$max_harvest_size
+        max_harvest_size = input$max_harvest_size,
+        cap_spread       = input$cap_spread / 100,
+        dome_start       = if (isTRUE(input$enable_dome)) input$dome_start else NULL,
+        dome_half        = if (isTRUE(input$enable_dome)) input$dome_half else NULL
       )
 
       sim_out <- run_population_simulation(
@@ -512,7 +535,10 @@ server <- function(input, output, session) {
               slot_type        = input$slot_type,
               slot_upper       = input$slot_upper,
               enable_max_limit = isTRUE(input$enable_max_limit),
-              max_harvest_size = input$max_harvest_size
+              max_harvest_size = input$max_harvest_size,
+              cap_spread       = input$cap_spread / 100,
+              dome_start       = if (isTRUE(input$enable_dome)) input$dome_start else NULL,
+              dome_half        = if (isTRUE(input$enable_dome)) input$dome_half else NULL
             )
           } else {
             bm_k <- bin_midpoints; lb_k <- length_bins; gm_k <- gm; vc_k <- vc
@@ -1126,7 +1152,10 @@ server <- function(input, output, session) {
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
         enable_max_limit = isTRUE(input$enable_max_limit),
-        max_harvest_size = input$max_harvest_size
+        max_harvest_size = input$max_harvest_size,
+        cap_spread       = input$cap_spread / 100,
+        dome_start       = if (isTRUE(input$enable_dome)) input$dome_start else NULL,
+        dome_half        = if (isTRUE(input$enable_dome)) input$dome_half else NULL
       )
 
       Ymax_yield <- Amax + 20 + 100

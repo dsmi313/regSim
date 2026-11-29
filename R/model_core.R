@@ -107,6 +107,15 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #' @param stock_size Gabelhouse (1984) stock length (mm). PSD-M
 #'   is memorable-size fish divided by stock-size fish; \code{NULL} divides by
 #'   all fish instead.
+#' @param cap_spread Spread of the rising capture-vulnerability logistic, as a
+#'   fraction of \code{Capsize}. The default 0.01 is close to knife-edge;
+#'   Allen et al. (2013) used 0.10.
+#' @param dome_start Optional length (mm) where capture vulnerability begins
+#'   to decline for large fish (dome-shaped vulnerability). Vulnerability from
+#'   the declining limb is 99\% at this length. \code{NULL} (default) keeps
+#'   the curve flat at 1 for large fish.
+#' @param dome_half Length (mm) where the declining limb reaches 50\%. Must
+#'   exceed \code{dome_start}. Defaults to \code{1.2 * dome_start}.
 #'
 #' @return A named list of per-bin numeric vectors: \code{Vulcap_bins},
 #'   \code{Vulharv_bins}, \code{trophyvul_bins}, \code{Fec_bins}, \code{Wt_bins},
@@ -121,8 +130,13 @@ make_vulnerability_curves <- function(bin_midpoints,
                                       slot_upper      = NULL,
                                       enable_max_limit = FALSE,
                                       max_harvest_size = NULL,
-                                      stock_size      = NULL) {
-  CapsizeSD  <- Capsize * 0.01
+                                      stock_size      = NULL,
+                                      cap_spread      = 0.01,
+                                      dome_start      = NULL,
+                                      dome_half       = NULL) {
+  if (!is.numeric(cap_spread) || length(cap_spread) != 1 || cap_spread <= 0)
+    stop("cap_spread must be a single positive number (fraction of Capsize).")
+  CapsizeSD  <- Capsize * cap_spread
   HarvlimSD  <- Harvlim * 0.01
 
   Wt_bins            <- (wl_a * bin_midpoints ^ wl_b) / 1000
@@ -132,6 +146,16 @@ make_vulnerability_curves <- function(bin_midpoints,
 
   Vulcap_bins <- 1 / (1 + exp(-(bin_midpoints - Capsize) / CapsizeSD))
 
+  # Optional dome: a declining logistic for large fish, scaled so it is 99%
+  # at dome_start and 50% at dome_half (spread = (dome_half - dome_start) / ln 99).
+  if (!is.null(dome_start) && !is.na(dome_start)) {
+    if (is.null(dome_half) || is.na(dome_half)) dome_half <- 1.2 * dome_start
+    if (dome_half <= dome_start)
+      stop("dome_half must be greater than dome_start.")
+    dome_sd     <- (dome_half - dome_start) / log(99)
+    Vulcap_bins <- Vulcap_bins * (1 / (1 + exp((bin_midpoints - dome_half) / dome_sd)))
+  }
+
   if (enable_slot) {
     # Both slot edges use SD = 1% of the edge length, like the capture and
     # minimum length curves, so regulations sharing a limit treat it alike.
@@ -140,7 +164,8 @@ make_vulnerability_curves <- function(bin_midpoints,
     Vulharv_below_max    <- 1 / (1 + exp( (bin_midpoints - slot_upper)    / (slot_upper    * 0.01)))
     # "traditional" is accepted as the pre-0.2.0 name for a harvest slot.
     if (slot_type %in% c("harvest", "traditional")) {
-      Vulharv_bins <- Vulharv_above_min * Vulharv_below_max
+      # Harvest requires capture, as in every other regulation branch.
+      Vulharv_bins <- Vulharv_above_min * Vulharv_below_max * Vulcap_bins
     } else {
       Vulharv_bins <- (1 - (Vulharv_above_min * Vulharv_below_max)) * Vulcap_bins
     }

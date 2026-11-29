@@ -1,16 +1,30 @@
 # scripts/manuscript_figures.R
 #
 # Builds manuscript Figures 1-6 (violin and line figures for White Crappie,
-# Walleye and Largemouth Bass, at growth CV = main_cv) and Supplementary Table S1
-# (all growth CVs) from the .rds files written by crappie_sim.R, walleye_sim.R
-# and lmb_sim.R. Run from the repo root.
+# Walleye and Largemouth Bass, at growth CV = main_cv) and two CSV files from
+# the .rds files written by the simulation scripts. Run from the repo root.
+#
+# Main results (figures):
+#   White Crappie   scripts/crappie_sim_results_dome.rds  (crappie_sim_dome.R)
+#   Walleye         scripts/walleye_sim_results_dome.rds  (walleye_sim_dome.R)
+#   Largemouth Bass scripts/lmb_sim_results.rds           (lmb_sim.R)
+# Sensitivity results (CSV only):
+#   No dome         scripts/crappie_sim_results.rds, scripts/walleye_sim_results.rds
+#   Growth CV 0.10 and 0.20 (from the main results files)
+#   Other runs      scripts/sensitivity_results.rds        (sensitivity_runs.R)
+#
+# Outputs:
+#   figures/*.png                          Figures 1-6 (main results)
+#   all_results_summary.csv                every run, every combination: mean,
+#                                          2.5% and 97.5% quantiles, SD, n
+#   supplementary_table_sensitivity.csv    each sensitivity run next to the
+#                                          main result for the same combination
 
 library(dplyr)
 library(ggplot2)
 library(cowplot)
 
-# Growth CV (length at age) shown in Figures 1-6. The sim scripts also run 0.10
-# and 0.20; those appear only in Supplementary Table S1 as a sensitivity check.
+# Growth CV (length at age) shown in Figures 1-6 and used as the main case.
 main_cv <- 0.15
 
 # Results saved before the PSD-M rename have a "Prop" column; read either.
@@ -20,31 +34,58 @@ read_results <- function(path) {
   df
 }
 
-crappie <- read_results("scripts/crappie_sim_results.rds") |>
-  filter(growth_cv == main_cv) |>
-  mutate(scenario = recode(scenario,
-                           "No regulation"               = "No regulation",
-                           "Min. length 254 mm (10 in.)" = "Min. 254 mm",
-                           "Max. length 305 mm (12 in.)" = "Max. 305 mm",
-                           "Slot 254-356 mm (10-14 in.)" = "Slot 254-356 mm"
-  ))
+# Short scenario labels used on the figures and in the CSV files.
+short_scenario <- function(x) {
+  dplyr::recode(x,
+    "No regulation"                              = "No regulation",
+    "Min. length 254 mm (10 in.)"                = "Min. 254 mm",
+    "Max. length 305 mm (12 in.)"                = "Max. 305 mm",
+    "Slot 254-356 mm (10-14 in.)"                = "Slot 254-356 mm",
+    "Min. length 356 mm (14 in.)"                = "Min. 356 mm",
+    "Min. length 457 mm (18 in.)"                = "Min. 457 mm",
+    "Harvest slot 356-457 mm"                    = "Slot 356-457 mm",
+    "Min. length 305 mm, low mortality"          = "Min. 305 mm, low D",
+    "Min. length 305 mm, high mortality"         = "Min. 305 mm, high D",
+    "Protective slot 305-508 mm, low mortality"  = "Slot 305-508 mm, low D",
+    "Protective slot 305-508 mm, high mortality" = "Slot 305-508 mm, high D"
+  )
+}
+species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
+                  lmb_south = "Largemouth Bass")
 
-walleye <- read_results("scripts/walleye_sim_results.rds") |>
-  filter(growth_cv == main_cv) |>
-  mutate(scenario = recode(scenario,
-                           "Min. length 356 mm (14 in.)" = "Min. 356 mm",
-                           "Min. length 457 mm (18 in.)" = "Min. 457 mm",
-                           "Harvest slot 356-457 mm"     = "Slot 356-457 mm"
-  ))
+# Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
+summarise_results <- function(df, analysis) {
+  df |>
+    mutate(analysis = analysis) |>
+    group_by(species, analysis, scenario, growth_preset, growth_cv, U, DisMort) |>
+    summarise(
+      SPR_mean  = mean(SPR),  SPR_q025  = quantile(SPR,  0.025),
+      SPR_q975  = quantile(SPR,  0.975),  SPR_sd  = sd(SPR),
+      YPR_mean  = mean(YPR),  YPR_q025  = quantile(YPR,  0.025),
+      YPR_q975  = quantile(YPR,  0.975),  YPR_sd  = sd(YPR),
+      # PSD-M: proportion of stock-size fish that are memorable size
+      PSDM_mean = mean(PSDM), PSDM_q025 = quantile(PSDM, 0.025),
+      PSDM_q975 = quantile(PSDM, 0.975), PSDM_sd = sd(PSDM),
+      n = n(),
+      .groups = "drop"
+    )
+}
 
-lmb <- read_results("scripts/lmb_sim_results.rds") |>
-  filter(growth_cv == main_cv) |>
-  mutate(scenario = recode(scenario,
-                           "Min. length 305 mm, low mortality"          = "Min. 305 mm, low D",
-                           "Min. length 305 mm, high mortality"         = "Min. 305 mm, high D",
-                           "Protective slot 305-508 mm, low mortality"  = "Slot 305-508 mm, low D",
-                           "Protective slot 305-508 mm, high mortality" = "Slot 305-508 mm, high D"
-  ))
+# ── Main results ─────────────────────────────────────────────────────────────
+crappie_all <- read_results("scripts/crappie_sim_results_dome.rds")
+walleye_all <- read_results("scripts/walleye_sim_results_dome.rds")
+lmb_all     <- read_results("scripts/lmb_sim_results.rds")
+
+main_summary <- bind_rows(
+  summarise_results(crappie_all, "Main"),
+  summarise_results(walleye_all, "Main"),
+  summarise_results(lmb_all,     "Main")
+)
+
+crappie <- crappie_all |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
+walleye <- walleye_all |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
+lmb     <- lmb_all     |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
+rm(crappie_all, walleye_all, lmb_all)
 
 growth_colors <- c(slow = "#4575b4", moderate = "#d73027", fast = "#1a9641")
 growth_types  <- c(slow = "dotted",  moderate = "solid",   fast = "dashed")
@@ -234,30 +275,63 @@ ggsave("figures/violin_walleye.png", violin_walleye, width = 10, height = 7, dpi
 ggsave("figures/violin_lmb.png",     violin_lmb,     width = 14, height = 9, dpi = 300)
 
 
-crappie <- read_results("scripts/crappie_sim_results.rds")
-walleye <- read_results("scripts/walleye_sim_results.rds")
-lmb     <- read_results("scripts/lmb_sim_results.rds")
+# ── Sensitivity results ──────────────────────────────────────────────────────
+nodome_summary <- bind_rows(
+  summarise_results(read_results("scripts/crappie_sim_results.rds"), "No dome"),
+  summarise_results(read_results("scripts/walleye_sim_results.rds"), "No dome")
+)
+sens_raw <- read_results("scripts/sensitivity_results.rds")
+sens_summary <- bind_rows(lapply(split(sens_raw, sens_raw$sensitivity), function(d)
+  summarise_results(d, unique(d$sensitivity))))
+rm(sens_raw)
 
-bind_rows(crappie, walleye, lmb) |>
-  group_by(species, scenario, growth_preset, growth_cv, U, DisMort) |>
-  # Intervals are the 2.5% and 97.5% quantiles across replicates, matching
-  # the ribbons in the line figures. SDs are kept for reference.
-  summarise(
-    YPR_mean  = mean(YPR),
-    YPR_q025  = quantile(YPR,  0.025),
-    YPR_q975  = quantile(YPR,  0.975),
-    YPR_sd    = sd(YPR),
-    SPR_mean  = mean(SPR),
-    SPR_q025  = quantile(SPR,  0.025),
-    SPR_q975  = quantile(SPR,  0.975),
-    SPR_sd    = sd(SPR),
-    # PSD-M: proportion of stock-size fish that are memorable size
-    PSDM_mean = mean(PSDM),
-    PSDM_q025 = quantile(PSDM, 0.025),
-    PSDM_q975 = quantile(PSDM, 0.975),
-    PSDM_sd   = sd(PSDM),
-    n         = n(),
-    .groups   = "drop"
-  ) |>
+# Growth CV 0.10 and 0.20 come from the main results files.
+all_summary <- bind_rows(main_summary, nodome_summary, sens_summary) |>
+  mutate(analysis = ifelse(analysis == "Main" & growth_cv != main_cv,
+                           paste("Growth CV", format(growth_cv, nsmall = 2)),
+                           analysis),
+         species  = species_name[species],
+         scenario = short_scenario(scenario)) |>
+  arrange(species, analysis, scenario, growth_preset, U)
+
+all_summary |>
   mutate(across(where(is.numeric), \(x) round(x, 4))) |>
-  write.csv("supplementary_table_S1.csv", row.names = FALSE)
+  write.csv("all_results_summary.csv", row.names = FALSE)
+
+# ── Supplementary table: each sensitivity run vs the main result ─────────────
+# SPR and PSD-M in percent, differences in percentage points; YPR in kg,
+# difference as percent change from the main result.
+main_ref <- all_summary |>
+  filter(analysis == "Main") |>
+  select(species, scenario, growth_preset, U, DisMort,
+         SPR_main = SPR_mean, YPR_main = YPR_mean, PSDM_main = PSDM_mean)
+
+# The no-dome runs also include growth CV 0.10 and 0.20; only CV 0.15 is
+# compared here so each row changes one assumption.
+all_summary |>
+  filter(analysis != "Main",
+         growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
+  select(species, analysis, scenario, growth_preset, U, DisMort,
+         SPR_sens = SPR_mean, YPR_sens = YPR_mean, PSDM_sens = PSDM_mean) |>
+  left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "DisMort")) |>
+  transmute(
+    Species            = species,
+    Sensitivity        = analysis,
+    Scenario           = scenario,
+    Growth             = growth_preset,
+    U                  = U,
+    D                  = DisMort,
+    SPR_main_pct       = round(100 * SPR_main, 1),
+    SPR_sens_pct       = round(100 * SPR_sens, 1),
+    SPR_diff_points    = round(100 * (SPR_sens - SPR_main), 1),
+    YPR_main_kg        = round(YPR_main, 3),
+    YPR_sens_kg        = round(YPR_sens, 3),
+    YPR_change_pct     = round(100 * (YPR_sens - YPR_main) / YPR_main, 1),
+    PSDM_main_pct      = round(100 * PSDM_main, 1),
+    PSDM_sens_pct      = round(100 * PSDM_sens, 1),
+    PSDM_diff_points   = round(100 * (PSDM_sens - PSDM_main), 1)
+  ) |>
+  arrange(Species, Sensitivity, Scenario, Growth, U) |>
+  write.csv("supplementary_table_sensitivity.csv", row.names = FALSE)
+
+cat("Saved figures/*.png, all_results_summary.csv, supplementary_table_sensitivity.csv\n")
