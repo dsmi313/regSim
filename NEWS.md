@@ -9,6 +9,16 @@
   Vulnerability & Selectivity, and the simulation scripts have `cap_spread`,
   `dome_start`, and `dome_half` settings near the top. Harvest edges stay near
   knife-edge.
+* Species presets now carry dome defaults (`dome_on`, `dome_start`,
+  `dome_half`). The dome is on for crappie (300 and 360 mm; Miranda and Dorr
+  2000, Table 2 logistic fits) and Walleye (430 and 600 mm; Serns and
+  Kempinger 1981, Table 3), and off for other species. Largemouth bass stay
+  sigmoid because tag returns show no decline for large bass (Pullen 2024).
+  Placeholder lengths for the other species start the decline at memorable
+  length and reach 50% at L-infinity (channel catfish: 1.2 times memorable).
+  Selecting a species in the app sets the dome checkbox and lengths, and the
+  simulation scripts read them from the preset. This changes crappie and
+  Walleye script results.
 * Harvest-slot harvest vulnerability is now multiplied by capture
   vulnerability, as in every other regulation. With the default capture curve
   this changes harvest vulnerability by less than 1e-7, so published results

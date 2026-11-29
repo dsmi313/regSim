@@ -88,7 +88,10 @@ harvest, stock-size, and memorable-size fish are built from the regulation
 inputs. Harvest edges are near knife-edge; the spread of the capture curve is
 adjustable (`cap_spread`, default 0.01 of the 50% capture length; Allen et al.
 2013 used 0.10), and an optional dome (`dome_start`, `dome_half`) lowers
-capture vulnerability for the largest fish. All model functions are exported from the package,
+capture vulnerability for the largest fish. The dome is on by default for
+crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981), which
+have size-specific angler return data, and off for other species; dome lengths
+should be informed by local data when available. All model functions are exported from the package,
 so batch runs and custom analyses can be scripted directly with
 `run_population_simulation()`, `run_yield_curve()`, and friends.
 

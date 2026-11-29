@@ -79,3 +79,18 @@ test_that("stock and memorable sizes are Gabelhouse (1984a) metric lengths", {
     expect_lt(p$stock_size, p$memorable_size)
   }
 })
+
+test_that("dome defaults are on for crappie and Walleye only and are ordered", {
+  species <- c("white_crappie", "black_crappie", "walleye",
+               "lmb_north", "lmb_south", "smb", "channel_catfish", "blue_catfish")
+  on <- c("white_crappie", "black_crappie", "walleye")
+  for (sp in species) {
+    p <- get_species_preset(sp)
+    expect_identical(p$dome_on, sp %in% on, info = sp)
+    expect_gt(p$dome_half, p$dome_start)
+  }
+  expect_equal(get_species_preset("white_crappie")[c("dome_start", "dome_half")],
+               list(dome_start = 300, dome_half = 360))
+  expect_equal(get_species_preset("walleye")[c("dome_start", "dome_half")],
+               list(dome_start = 430, dome_half = 600))
+})

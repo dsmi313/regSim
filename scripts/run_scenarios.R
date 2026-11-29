@@ -22,8 +22,10 @@ sp <- get_species_preset("lmb_north")
 # vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
 # (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
 cap_spread <- 0.01
-dome_start <- NULL
-dome_half  <- NULL
+# Dome defaults come from the species preset: on for crappie (Miranda and Dorr
+# 2000) and Walleye (Serns and Kempinger 1981), off (sigmoid) otherwise.
+dome_start <- if (isTRUE(sp$dome_on)) sp$dome_start else NULL
+dome_half  <- if (isTRUE(sp$dome_on)) sp$dome_half  else NULL
 
 # ── Shared simulation settings ────────────────────────────────────────────────
 U_fixed  <- 0.30   # exploitation rate used for single-point scenarios

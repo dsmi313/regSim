@@ -102,17 +102,18 @@ ui <- fluidPage(
       numericInput("cap_spread", "Capture curve spread (% of 50% capture length):",
                    value = 1, min = 0.5, max = 30, step = 0.5),
       helpText(tags$small(tags$em("1% is close to knife-edge; Allen et al. (2013) used 10%."))),
-      checkboxInput("enable_dome", "Dome-shaped capture (largest fish less vulnerable)", value = FALSE),
+      checkboxInput("enable_dome", "Dome-shaped capture (largest fish less vulnerable)", value = TRUE),
       conditionalPanel(
         condition = "input.enable_dome == true",
-        numericInput("dome_start", "Decline begins at (mm):", value = 340, min = 100, max = 2000),
-        numericInput("dome_half", "50% vulnerable at (mm):", value = 408, min = 100, max = 2500),
+        numericInput("dome_start", "Decline begins at (mm):", value = 300, min = 100, max = 2000),
+        numericInput("dome_half", "50% vulnerable at (mm):", value = 360, min = 100, max = 2500),
+        helpText(tags$small(tags$strong("These lengths should be informed by local catch or tag-return data when available."))),
         helpText(tags$small(tags$em(
-          "The dome lowers capture vulnerability of the largest fish (e.g., fish that become harder to catch with size). ",
-          "Vulnerability is 99% of the ascending curve at the first length and 50% at the second, and keeps falling above that. ",
-          "Defaults are an approximation, not data: the decline begins midway between crappie memorable (300 mm) and trophy (380 mm) lengths, ",
-          "and 50% is at 1.2 times that length. The same rule gives about 695 and 834 mm for Walleye and 570 and 684 mm for largemouth bass. ",
-          "Replace with local catch or tag-return data when available.")))
+          "The dome lowers capture vulnerability of the largest fish. Vulnerability is 99% of the ascending curve at the first length ",
+          "and 50% at the second, and keeps falling above that. ",
+          "The dome is on by default for crappie (300 and 360 mm; Miranda and Dorr 2000) and Walleye (430 and 600 mm; Serns and Kempinger 1981), ",
+          "which have size-specific angler return data. It is off for other species; largemouth bass tag returns show no decline for large fish (Pullen 2024). ",
+          "If turned on for those species, the placeholder starts the decline at memorable length and reaches 50% at L-infinity, with no supporting data.")))
       ),
       
       # Regulation type: mutually exclusive options
@@ -363,6 +364,7 @@ ui <- fluidPage(
                  p("Jensen, A.L. 1996. Beverton and Holt life history invariants result from optimal trade-off of reproduction and survival. Canadian Journal of Fisheries and Aquatic Sciences 53:820-822."),
                  p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass; growth-based M regressions were found inappropriate for point estimates in these species.)"),
                  p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
+                 p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
                  p("Pullen, T.J. 2024. Effects of size-selective catch-and-release angling on population size structure of two black bass species in an Alabama reservoir. MS thesis, Auburn University.")
         )
       )
@@ -387,10 +389,11 @@ server <- function(input, output, session) {
   observeEvent(input$species, {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
-    ui_fields <- setdiff(names(preset), c("label", "fec_exp"))
+    ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
+    updateCheckboxInput(session, "enable_dome", value = isTRUE(preset$dome_on))
     showNotification(preset$label, type = "message")
   })
   
