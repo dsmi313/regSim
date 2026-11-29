@@ -16,6 +16,15 @@ library(ggplot2)
 # ── Species baseline: largemouth bass (North) ─────────────────────────────────────────
 sp <- get_species_preset("lmb_north")
 
+# Capture vulnerability shape. cap_spread is the spread of the capture
+# logistic as a fraction of capsize: 0.01 is near knife-edge, and Allen et al.
+# (2013) used 0.10. Set dome_start (mm) to make the largest fish less
+# vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
+# (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
+cap_spread <- 0.01
+dome_start <- NULL
+dome_half  <- NULL
+
 # ── Shared simulation settings ────────────────────────────────────────────────
 U_fixed  <- 0.30   # exploitation rate used for single-point scenarios
 Ro       <- 1000L  # unfished recruitment
@@ -63,6 +72,9 @@ scenarios <- data.frame(
   vc <- make_vulnerability_curves(
     bin_midpoints  = bins$bin_midpoints,
     Capsize        = sp$capsize,
+    cap_spread       = cap_spread,
+    dome_start       = dome_start,
+    dome_half        = dome_half,
     Harvlim        = Harvlim,
     mat_size       = sp$mat_size,
     memorable_size = sp$memorable_size,

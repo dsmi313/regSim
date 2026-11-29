@@ -309,6 +309,56 @@ test_that("slot and maximum length edges have SD = 1% of the edge length", {
   expect_equal(vc$Vulharv_bins[j] / vc$Vulcap_bins[j], 1 / (1 + exp(10 / 3.05)), tolerance = 1e-9)
 })
 
+test_that("cap_spread defaults to 1% of Capsize and can be widened", {
+  g   <- make_wc_grid()
+  arg <- list(g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27)
+  def <- do.call(make_vulnerability_curves, arg)
+  one <- do.call(make_vulnerability_curves, c(arg, cap_spread = 0.01))
+  expect_identical(def$Vulcap_bins, one$Vulcap_bins)
+  ten <- do.call(make_vulnerability_curves, c(arg, cap_spread = 0.10))
+  L   <- g$bin_midpoints
+  expect_equal(ten$Vulcap_bins, 1 / (1 + exp(-(L - 204) / 20.4)), tolerance = 1e-12)
+  # A wider spread catches more fish below Capsize and fewer just above it
+  i <- which(L == 185); j <- which(L == 225)
+  expect_gt(ten$Vulcap_bins[i], def$Vulcap_bins[i])
+  expect_lt(ten$Vulcap_bins[j], def$Vulcap_bins[j])
+  expect_error(do.call(make_vulnerability_curves, c(arg, cap_spread = 0)), "cap_spread")
+})
+
+test_that("dome is off by default and declines from 99% to 50% when set", {
+  g   <- make_wc_grid()
+  L   <- g$bin_midpoints
+  arg <- list(L, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27)
+  flat <- do.call(make_vulnerability_curves, arg)
+  dome <- do.call(make_vulnerability_curves, c(arg, dome_start = 345, dome_half = 405))
+  ratio <- dome$Vulcap_bins / flat$Vulcap_bins
+  expect_equal(ratio[L == 345], 0.99, tolerance = 1e-9)
+  expect_equal(ratio[L == 405], 0.50, tolerance = 1e-9)
+  expect_true(all(diff(ratio) <= 0))
+  # Harvest follows capture, so the dome lowers harvest of the largest fish too
+  big <- which(L > 405)
+  expect_true(all(dome$Vulharv_bins[big] < flat$Vulharv_bins[big]))
+  # dome_half defaults to 1.2 * dome_start
+  d2 <- do.call(make_vulnerability_curves, c(arg, dome_start = 300))
+  expect_equal(d2$Vulcap_bins[L == 365] / flat$Vulcap_bins[L == 365],
+               1 / (1 + exp((365 - 360) / (60 / log(99)))), tolerance = 1e-9)
+  expect_error(do.call(make_vulnerability_curves, c(arg, dome_start = 400, dome_half = 350)),
+               "dome_half")
+})
+
+test_that("harvest slot harvest requires capture", {
+  # With a wide capture curve, fish inside a harvest slot are harvested only
+  # in proportion to their capture vulnerability.
+  g   <- make_wc_grid()
+  L   <- g$bin_midpoints
+  vc  <- make_vulnerability_curves(L, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                   enable_slot = TRUE, slot_type = "harvest",
+                                   slot_upper = 356, cap_spread = 0.10)
+  expect_true(all(vc$Vulharv_bins <= vc$Vulcap_bins + 1e-12))
+  i <- which(L == 265)
+  expect_lt(vc$Vulharv_bins[i], 0.96)
+})
+
 test_that("PSD-M is relative to stock-size fish", {
   g   <- make_wc_grid()
   arg <- list(g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27)

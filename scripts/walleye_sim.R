@@ -48,9 +48,18 @@ handlers(handler_progress(
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 6.63e-6, wl_b = 3.10  (W in kg, L in mm)
 # mat_size = 356 mm (~14 in.), memorable_size = 630 mm (Gabelhouse 1984a, 63 cm)
-# capsize = 330 mm (50% capture vulnerability)
+# capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
 # rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 1.18
 sp <- get_species_preset("walleye")
+
+# Capture vulnerability shape. cap_spread is the spread of the capture
+# logistic as a fraction of capsize: 0.01 is near knife-edge, and Allen et al.
+# (2013) used 0.10. Set dome_start (mm) to make the largest fish less
+# vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
+# (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
+cap_spread <- 0.01
+dome_start <- NULL
+dome_half  <- NULL
 
 # ── Growth presets ────────────────────────────────────────────────────────────
 # FishBase quartiles for walleye (42 records not flagged questionable, pulled
@@ -184,6 +193,9 @@ for (i in seq_len(nrow(combos))) {
     vc_cache[[key]] <- make_vulnerability_curves(
       bin_midpoints  = bins_cache[[combo$growth_preset]]$bin_midpoints,
       Capsize        = sp$capsize,
+      cap_spread       = cap_spread,
+      dome_start       = dome_start,
+      dome_half        = dome_half,
       Harvlim        = combo$Harvlim,
       mat_size       = sp$mat_size,
       memorable_size = sp$memorable_size,

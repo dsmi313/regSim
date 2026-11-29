@@ -1,5 +1,21 @@
 # regSim (development version)
 
+* Capture vulnerability shape is now adjustable. `make_vulnerability_curves()`
+  gains `cap_spread` (spread of the capture logistic as a fraction of the 50%
+  capture length; default 0.01, near knife-edge; Allen et al. 2013 used 0.10)
+  and an optional dome (`dome_start`, `dome_half`) that lowers capture
+  vulnerability for the largest fish, as reported for crappie angling (Miranda
+  and Dorr 2000). The dome is off by default. The app has matching inputs under
+  Vulnerability & Selectivity, and the simulation scripts have `cap_spread`,
+  `dome_start`, and `dome_half` settings near the top. Harvest edges stay near
+  knife-edge.
+* Harvest-slot harvest vulnerability is now multiplied by capture
+  vulnerability, as in every other regulation. With the default capture curve
+  this changes harvest vulnerability by less than 1e-7, so published results
+  are unchanged; it matters once the capture curve is widened or domed.
+* Corrected stale capture-length comments in `scripts/walleye_sim.R` (300 mm)
+  and `scripts/lmb_sim.R` (200 mm) to match the species presets.
+
 * `inst/extdata/lmb_growth_presets.xlsx` now includes the source tables behind
   the refitted Largemouth Bass growth records: Porak et al. (1986) Table 5 and
   Beamesderfer and North (1995) Table A.1 (largemouth bass rows), each checked
