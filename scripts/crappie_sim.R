@@ -46,10 +46,11 @@ sp <- get_species_preset("white_crappie")
 # vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
 # (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
 cap_spread <- 0.01
-# Dome defaults come from the species preset: on for crappie (Miranda and Dorr
-# 2000) and Walleye (Serns and Kempinger 1981), off (sigmoid) otherwise.
-dome_start <- if (isTRUE(sp$dome_on)) sp$dome_start else NULL
-dome_half  <- if (isTRUE(sp$dome_on)) sp$dome_half  else NULL
+# No dome: this script reproduces the original sigmoid (no-dome) results,
+# which the manuscript reports as a sensitivity run. The dome-shaped version
+# used for the main results is scripts/crappie_sim_dome.R.
+dome_start <- NULL
+dome_half  <- NULL
 
 # ── Growth presets ────────────────────────────────────────────────────────────
 # Moderate growth matches Smith et al. 2025 population.

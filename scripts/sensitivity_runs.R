@@ -1,0 +1,247 @@
+# scripts/sensitivity_runs.R
+#
+# Sensitivity runs for the manuscript limitations section. Each run changes one
+# assumption from the main case-study settings and holds everything else fixed
+# (growth CV = 0.15, same scenarios, exploitation rates, discard mortality,
+# replicates, and seed). Main settings: dome-shaped capture for crappie and
+# Walleye (crappie_sim_dome.R, walleye_sim_dome.R), sigmoid capture for
+# largemouth bass (lmb_sim.R).
+#
+# Sensitivity runs (label in the `sensitivity` column):
+#   "Fixed M"            Crappie and Walleye, slow and fast growth only. Natural
+#                        mortality held at the moderate-growth value, so growth
+#                        scenarios no longer differ in M (crappie M = K; Walleye
+#                        M = 1.5K). Moderate growth is unchanged from the main run.
+#   "Fecundity exp 1.0"  All three species. Fecundity proportional to weight
+#                        (isometric) instead of 1.27 (crappie) or 1.18.
+#   "Walleye dome 560-620 mm"  Walleye dome from Newby et al. (2000) ages 3-5 vs
+#                        6-8 converted to lengths with moderate growth, instead
+#                        of 430-600 mm (Serns and Kempinger 1981).
+#   "LMB dome 510-619 mm"  Largemouth bass with a placeholder dome (memorable
+#                        length to L-infinity). No data support a dome for
+#                        largemouth bass; this shows what one would do.
+# The no-dome crappie and Walleye runs and the growth CV 0.10/0.20 runs come
+# from the main scripts and are combined in manuscript_figures.R.
+#
+# Output: scripts/sensitivity_results.rds (per-replicate rows, same columns as
+# the main results plus `sensitivity`).
+
+library(regSim)
+library(future.apply)
+library(progressr)
+library(dplyr)
+
+if (parallelly::supportsMulticore()) {
+  plan(multicore,    workers = parallelly::availableCores())
+} else {
+  plan(multisession, workers = parallelly::availableCores())
+}
+handlers(handler_progress(
+  format = "(:spin) [:bar] :percent [Elapsed time: :elapsedfull || ETA: :eta]",
+  clear  = FALSE,
+  width  = 100
+))
+
+# ── Simulation settings (same as the main scripts) ───────────────────────────
+Ro        <- 10000L
+nsim      <- 10000L
+growth_cv <- 0.15
+set.seed(2026)
+
+# ── Scenario tables (copied from the main scripts) ───────────────────────────
+crappie_scen <- data.frame(
+  scenario         = c("Min. length 254 mm (10 in.)", "Max. length 305 mm (12 in.)",
+                       "No regulation", "Slot 254-356 mm (10-14 in.)"),
+  Harvlim          = c(254, 0, 0, 254),
+  enable_slot      = c(FALSE, FALSE, FALSE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest", "harvest"),
+  slot_upper       = c(NA_real_, NA_real_, NA_real_, 356),
+  enable_max_limit = c(FALSE, TRUE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, 305, NA_real_, NA_real_),
+  DisMort          = c(0.09, 0.09, 0.09, 0.09),
+  stringsAsFactors = FALSE
+)
+crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
+                        U = c(0.30, 0.50, 0.70),
+                        U_category = c("Low", "Moderate", "High"))
+
+walleye_scen <- data.frame(
+  scenario         = c("Min. length 356 mm (14 in.)", "Min. length 457 mm (18 in.)",
+                       "Harvest slot 356-457 mm"),
+  Harvlim          = c(356, 457, 356),
+  enable_slot      = c(FALSE, FALSE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest"),
+  slot_upper       = c(NA_real_, NA_real_, 457),
+  enable_max_limit = c(FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.10, 0.10, 0.10),
+  stringsAsFactors = FALSE
+)
+walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
+                        U = c(0.15, 0.30, 0.50),
+                        U_category = c("Low", "Moderate", "High"))
+
+lmb_scen <- data.frame(
+  scenario         = c("Min. length 305 mm, low mortality",
+                       "Min. length 305 mm, high mortality",
+                       "Protective slot 305-508 mm, low mortality",
+                       "Protective slot 305-508 mm, high mortality"),
+  Harvlim          = c(305, 305, 305, 305),
+  enable_slot      = c(FALSE, FALSE, TRUE, TRUE),
+  slot_type        = c("harvest", "harvest", "protective", "protective"),
+  slot_upper       = c(NA_real_, NA_real_, 508, 508),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.05, 0.20, 0.05, 0.20),
+  stringsAsFactors = FALSE
+)
+lmb_U <- data.frame(U_label = c("Low", "Moderate", "High"),
+                    U = c(0.10, 0.25, 0.50),
+                    U_category = c("Low", "Moderate", "High"))
+
+# ── One sensitivity run ──────────────────────────────────────────────────────
+# species_key: preset key; growth: which growth presets to run;
+# dome_start/dome_half: NULL for sigmoid capture; fec_exp: fecundity exponent;
+# fixed_M: TRUE holds natural mortality at the moderate-growth value.
+run_sensitivity <- function(label, species_key, scen, U_df,
+                            growth = c("slow", "moderate", "fast"),
+                            dome_start = NULL, dome_half = NULL,
+                            fec_exp = NULL, fixed_M = FALSE) {
+  sp <- get_species_preset(species_key)
+  if (is.null(fec_exp)) fec_exp <- sp$fec_exp
+  gp_list <- lapply(setNames(growth, growth),
+                    function(g) get_growth_preset(species_key, g))
+  M_moderate <- get_growth_preset(species_key, "moderate")$nat_mort
+
+  combos <- merge(merge(scen, data.frame(growth_preset = growth), by = character()),
+                  U_df, by = character())
+  combos <- combos[order(combos$scenario, combos$growth_preset, combos$U), ]
+  rownames(combos) <- NULL
+
+  bins_cache <- lapply(gp_list, function(g) make_length_bins(Linf = g$linf))
+  gmat_cache <- lapply(names(gp_list), function(gp) {
+    g <- gp_list[[gp]]
+    make_growth_matrix(Linf = g$linf, vbk = g$vbk, t0 = g$t0,
+                       bin_midpoints = bins_cache[[gp]]$bin_midpoints,
+                       length_bins   = bins_cache[[gp]]$length_bins,
+                       growth_cv = growth_cv, Amax = sp$amax)
+  })
+  names(gmat_cache) <- names(gp_list)
+
+  vc_cache <- list()
+  for (i in seq_len(nrow(combos))) {
+    combo <- combos[i, ]
+    key   <- paste(combo$scenario, combo$growth_preset, sep = "\n")
+    if (is.null(vc_cache[[key]])) {
+      vc_cache[[key]] <- make_vulnerability_curves(
+        bin_midpoints    = bins_cache[[combo$growth_preset]]$bin_midpoints,
+        Capsize          = sp$capsize,
+        cap_spread       = 0.01,
+        dome_start       = dome_start,
+        dome_half        = dome_half,
+        Harvlim          = combo$Harvlim,
+        mat_size         = sp$mat_size,
+        memorable_size   = sp$memorable_size,
+        stock_size       = sp$stock_size,
+        wl_a             = sp$wl_a,
+        wl_b             = sp$wl_b,
+        nat_mort         = if (fixed_M) M_moderate else gp_list[[combo$growth_preset]]$nat_mort,
+        fec_exp          = fec_exp,
+        enable_slot      = combo$enable_slot,
+        slot_type        = combo$slot_type,
+        slot_upper       = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL,
+        enable_max_limit = isTRUE(combo$enable_max_limit),
+        max_harvest_size = if (!is.na(combo$max_harvest_size)) combo$max_harvest_size else NULL
+      )
+    }
+  }
+
+  cat(sprintf("%s: %s, %d combinations x %d replicates\n",
+              label, species_key, nrow(combos), nsim))
+
+  res <- with_progress({
+    prog <- progressr::progressor(steps = nrow(combos))
+    future_lapply(seq_len(nrow(combos)), function(i) {
+      combo <- combos[i, ]
+      bins  <- bins_cache[[combo$growth_preset]]
+      gmat  <- gmat_cache[[combo$growth_preset]]
+      vc    <- vc_cache[[paste(combo$scenario, combo$growth_preset, sep = "\n")]]
+      sim_out <- run_population_simulation(
+        bin_midpoints  = bins$bin_midpoints,
+        length_bins    = bins$length_bins,
+        Growth_matrix  = gmat$Growth_matrix,
+        recruit_dist   = gmat$recruit_dist,
+        Vulcap_bins    = vc$Vulcap_bins,
+        Vulharv_bins   = vc$Vulharv_bins,
+        trophyvul_bins = vc$trophyvul_bins,
+        stockvul_bins  = vc$stockvul_bins,
+        Fec_bins       = vc$Fec_bins,
+        Wt_bins        = vc$Wt_bins,
+        S_bins         = vc$S_bins,
+        Amax           = sp$amax,
+        Ymax           = sp$ymax,
+        Ro             = Ro,
+        rec_cv         = sp$rec_cv,
+        U              = combo$U,
+        DisMort        = combo$DisMort,
+        nsim           = nsim,
+        collect_full_output = FALSE
+      )
+      d               <- sim_out$sim_df
+      d$species       <- species_key
+      d$sensitivity   <- label
+      d$scenario      <- combo$scenario
+      d$growth_preset <- combo$growth_preset
+      d$growth_cv     <- growth_cv
+      d$U_label       <- combo$U_label
+      d$U             <- combo$U
+      d$U_category    <- combo$U_category
+      d$Harvlim       <- combo$Harvlim
+      d$DisMort       <- combo$DisMort
+      prog()
+      d
+    }, future.seed = TRUE)
+  })
+  bind_rows(res)
+}
+
+wc <- get_species_preset("white_crappie")
+wy <- get_species_preset("walleye")
+lm <- get_species_preset("lmb_south")
+
+sensitivity_df <- bind_rows(
+  # Natural mortality held at the moderate value (slow and fast growth only)
+  run_sensitivity("Fixed M", "white_crappie", crappie_scen, crappie_U,
+                  growth = c("slow", "fast"),
+                  dome_start = wc$dome_start, dome_half = wc$dome_half,
+                  fixed_M = TRUE),
+  run_sensitivity("Fixed M", "walleye", walleye_scen, walleye_U,
+                  growth = c("slow", "fast"),
+                  dome_start = wy$dome_start, dome_half = wy$dome_half,
+                  fixed_M = TRUE),
+
+  # Isometric fecundity
+  run_sensitivity("Fecundity exp 1.0", "white_crappie", crappie_scen, crappie_U,
+                  dome_start = wc$dome_start, dome_half = wc$dome_half,
+                  fec_exp = 1.0),
+  run_sensitivity("Fecundity exp 1.0", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half,
+                  fec_exp = 1.0),
+  run_sensitivity("Fecundity exp 1.0", "lmb_south", lmb_scen, lmb_U,
+                  fec_exp = 1.0),
+
+  # Alternative Walleye dome (Newby et al. 2000 ages converted to lengths)
+  run_sensitivity("Walleye dome 560-620 mm", "walleye", walleye_scen, walleye_U,
+                  dome_start = 560, dome_half = 620),
+
+  # Placeholder largemouth bass dome (memorable length to L-infinity)
+  run_sensitivity("LMB dome 510-619 mm", "lmb_south", lmb_scen, lmb_U,
+                  dome_start = lm$dome_start, dome_half = lm$dome_half)
+)
+
+cat("\nDone.\n")
+cat("  sensitivity_df:", nrow(sensitivity_df), "rows\n")
+print(count(sensitivity_df, sensitivity, species))
+
+saveRDS(sensitivity_df, "scripts/sensitivity_results.rds")
+cat("  Saved -> scripts/sensitivity_results.rds\n")

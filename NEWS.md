@@ -19,6 +19,16 @@
   Selecting a species in the app sets the dome checkbox and lengths, and the
   simulation scripts read them from the preset. This changes crappie and
   Walleye script results.
+* New scripts for the manuscript analysis. `scripts/crappie_sim_dome.R` and
+  `scripts/walleye_sim_dome.R` rerun the case studies with dome-shaped capture
+  (main results) and save `*_sim_results_dome.rds`; `crappie_sim.R` and
+  `walleye_sim.R` keep the original no-dome runs. `scripts/sensitivity_runs.R`
+  runs fixed natural mortality, isometric fecundity, an alternative Walleye
+  dome (560-620 mm), and a placeholder largemouth bass dome, and saves
+  `scripts/sensitivity_results.rds`. `scripts/manuscript_figures.R` now builds
+  the figures from the main results and writes `all_results_summary.csv`
+  (every run) and `supplementary_table_sensitivity.csv` (each sensitivity run
+  next to the main result).
 * Harvest-slot harvest vulnerability is now multiplied by capture
   vulnerability, as in every other regulation. With the default capture curve
   this changes harvest vulnerability by less than 1e-7, so published results
