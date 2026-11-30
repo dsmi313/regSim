@@ -1,5 +1,24 @@
 # regSim (development version)
 
+* The vulnerability-by-length plot labels the memorable-size curve "VulMem"
+  (was "VulTrophy"), and the length summary column is now `VulMem`. The plot
+  caption describes the gold curve.
+
+* All simulation scripts (`crappie_sim*.R`, `walleye_sim*.R`, `lmb_sim.R`,
+  `run_scenarios.R`, `sensitivity_runs.R`) now use a capture curve spread of
+  10% of the 50% capture length (`cap_spread = 0.10`; Allen et al. 2013)
+  instead of 1%. Every case study and sensitivity run needs to be rerun. The
+  app default is also 10%; the `make_vulnerability_curves()` default stays
+  0.01.
+
+* New `scripts/supplementary_figures.R` makes the manuscript line and violin
+  figures for every sensitivity run (growth CV 0.10 and 0.20, no dome, fixed
+  natural mortality, fecundity exponent 1.0, Walleye dome 560-620 mm,
+  largemouth bass dome) and saves them, with `figure_index.csv`, in the
+  "supp figures" folder. Figure code shared with `manuscript_figures.R` moved
+  to `scripts/figure_functions.R`. `manuscript_figures.R` also writes
+  `supplementary_table_sensitivity_runs.csv`, describing each sensitivity run.
+
 * Capture vulnerability shape is now adjustable. `make_vulnerability_curves()`
   gains `cap_spread` (spread of the capture logistic as a fraction of the 50%
   capture length; default 0.01, near knife-edge; Allen et al. 2013 used 0.10)
