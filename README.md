@@ -86,8 +86,9 @@ stock size by default. Beverton-Holt density-dependent recruitment and
 depensation (Allee effects) are optional. Vulnerability curves for capture,
 harvest, stock-size, and memorable-size fish are built from the regulation
 inputs. Harvest edges are near knife-edge; the spread of the capture curve is
-adjustable (`cap_spread`, default 0.01 of the 50% capture length; Allen et al.
-2013 used 0.10), and an optional dome (`dome_start`, `dome_half`) lowers
+adjustable (`cap_spread`, as a fraction of the 50% capture length; the app and
+case-study scripts use 0.10 following Allen et al. 2013, and the function
+default is 0.01), and an optional dome (`dome_start`, `dome_half`) lowers
 capture vulnerability for the largest fish. The dome is on by default for
 crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981), which
 have size-specific angler return data, and off for other species; dome lengths

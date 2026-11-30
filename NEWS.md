@@ -8,7 +8,8 @@
   `run_scenarios.R`, `sensitivity_runs.R`) now use a capture curve spread of
   10% of the 50% capture length (`cap_spread = 0.10`; Allen et al. 2013)
   instead of 1%. Every case study and sensitivity run needs to be rerun. The
-  function and app defaults are unchanged (1%).
+  app default is also 10%; the `make_vulnerability_curves()` default stays
+  0.01.
 
 * New `scripts/supplementary_figures.R` makes the manuscript line and violin
   figures for every sensitivity run (growth CV 0.10 and 0.20, no dome, fixed
