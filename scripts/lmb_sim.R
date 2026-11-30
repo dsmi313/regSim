@@ -61,11 +61,11 @@ handlers(handler_progress(
 sp <- get_species_preset("lmb_south")
 
 # Capture vulnerability shape. cap_spread is the spread of the capture
-# logistic as a fraction of capsize: 0.01 is near knife-edge, and Allen et al.
-# (2013) used 0.10. Set dome_start (mm) to make the largest fish less
+# logistic as a fraction of capsize: 0.10 follows Allen et al. (2013), and
+# 0.01 is near knife-edge. Set dome_start (mm) to make the largest fish less
 # vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
 # (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
-cap_spread <- 0.01
+cap_spread <- 0.10
 # Dome defaults come from the species preset: on for crappie (Miranda and Dorr
 # 2000) and Walleye (Serns and Kempinger 1981), off (sigmoid) otherwise.
 dome_start <- if (isTRUE(sp$dome_on)) sp$dome_start else NULL

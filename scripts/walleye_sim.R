@@ -53,13 +53,13 @@ handlers(handler_progress(
 sp <- get_species_preset("walleye")
 
 # Capture vulnerability shape. cap_spread is the spread of the capture
-# logistic as a fraction of capsize: 0.01 is near knife-edge, and Allen et al.
-# (2013) used 0.10. Set dome_start (mm) to make the largest fish less
+# logistic as a fraction of capsize: 0.10 follows Allen et al. (2013), and
+# 0.01 is near knife-edge. Set dome_start (mm) to make the largest fish less
 # vulnerable; vulnerability is 99% at dome_start and 50% at dome_half
 # (default 1.2 * dome_start). NULL keeps the curve flat for large fish.
-cap_spread <- 0.01
-# No dome: this script reproduces the original sigmoid (no-dome) results,
-# which the manuscript reports as a sensitivity run. The dome-shaped version
+cap_spread <- 0.10
+# No dome: sigmoid capture (no decline for the largest fish). These results
+# are the no-dome sensitivity run in the manuscript. The dome-shaped version
 # used for the main results is scripts/walleye_sim_dome.R.
 dome_start <- NULL
 dome_half  <- NULL

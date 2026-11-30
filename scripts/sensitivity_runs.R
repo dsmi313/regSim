@@ -2,8 +2,8 @@
 #
 # Sensitivity runs for the manuscript limitations section. Each run changes one
 # assumption from the main case-study settings and holds everything else fixed
-# (growth CV = 0.15, same scenarios, exploitation rates, discard mortality,
-# replicates, and seed). Main settings: dome-shaped capture for crappie and
+# (growth CV = 0.15, capture spread 10% of capsize, same scenarios,
+# exploitation rates, discard mortality, replicates, and seed). Main settings: dome-shaped capture for crappie and
 # Walleye (crappie_sim_dome.R, walleye_sim_dome.R), sigmoid capture for
 # largemouth bass (lmb_sim.R).
 #
@@ -46,6 +46,9 @@ handlers(handler_progress(
 Ro        <- 10000L
 nsim      <- 10000L
 growth_cv <- 0.15
+# Capture logistic spread as a fraction of capsize (Allen et al. 2013), as in
+# the main scripts.
+cap_spread <- 0.10
 set.seed(2026)
 
 # ── Scenario tables (copied from the main scripts) ───────────────────────────
@@ -136,7 +139,7 @@ run_sensitivity <- function(label, species_key, scen, U_df,
       vc_cache[[key]] <- make_vulnerability_curves(
         bin_midpoints    = bins_cache[[combo$growth_preset]]$bin_midpoints,
         Capsize          = sp$capsize,
-        cap_spread       = 0.01,
+        cap_spread       = cap_spread,
         dome_start       = dome_start,
         dome_half        = dome_half,
         Harvlim          = combo$Harvlim,

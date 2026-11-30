@@ -1,5 +1,11 @@
 # regSim (development version)
 
+* All simulation scripts (`crappie_sim*.R`, `walleye_sim*.R`, `lmb_sim.R`,
+  `run_scenarios.R`, `sensitivity_runs.R`) now use a capture curve spread of
+  10% of the 50% capture length (`cap_spread = 0.10`; Allen et al. 2013)
+  instead of 1%. Every case study and sensitivity run needs to be rerun. The
+  function and app defaults are unchanged (1%).
+
 * New `scripts/supplementary_figures.R` makes the manuscript line and violin
   figures for every sensitivity run (growth CV 0.10 and 0.20, no dome, fixed
   natural mortality, fecundity exponent 1.0, Walleye dome 560-620 mm,
