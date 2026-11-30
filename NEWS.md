@@ -1,5 +1,9 @@
 # regSim (development version)
 
+* The vulnerability-by-length plot labels the memorable-size curve "VulMem"
+  (was "VulTrophy"), and the length summary column is now `VulMem`. The plot
+  caption describes the gold curve.
+
 * All simulation scripts (`crappie_sim*.R`, `walleye_sim*.R`, `lmb_sim.R`,
   `run_scenarios.R`, `sensitivity_runs.R`) now use a capture curve spread of
   10% of the 50% capture length (`cap_spread = 0.10`; Allen et al. 2013)

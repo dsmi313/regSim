@@ -228,7 +228,7 @@ ui <- fluidPage(
                  plotlyOutput("length_frequency", height = "400px"),
                  br(),
                  h4("Vulnerability by Length"),
-                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable."),
+                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Gold curve: probability a fish is memorable size (VulMem), used for PSD-M."),
                  plotlyOutput("vulnerability_plot", height = "400px")
         ),
         
@@ -923,8 +923,8 @@ server <- function(input, output, session) {
     )
     trophy_data <- data.frame(
       Length = length_data$Length + 4,
-      Vulnerability = length_data$VulTrophy,
-      Type = "VulTrophy"
+      Vulnerability = length_data$VulMem,
+      Type = "VulMem"
     )
     vul_long <- rbind(capture_data, harvest_data, trophy_data)
     length_range <- range(length_data$Length, na.rm = TRUE)
@@ -940,7 +940,7 @@ server <- function(input, output, session) {
            subtitle = "Curves slightly offset for visibility. Dashed line: memorable size threshold.",
            x = "Total Length (mm)", y = "Vulnerability",
            color = "Type") +
-      scale_color_manual(values = c("VulCapture" = "blue", "VulHarvest" = "red", "VulTrophy" = "goldenrod"),
+      scale_color_manual(values = c("VulCapture" = "blue", "VulHarvest" = "red", "VulMem" = "goldenrod"),
                          labels = c("Capture", "Harvest", "Memorable")) +
       theme_minimal()
     ggplotly(p) %>%

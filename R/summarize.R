@@ -69,7 +69,7 @@ summarize_length_data <- function(sim_out, bin_midpoints, vc) {
                              probs = 0.75, na.rm = TRUE),
     VulCapture       = vc$Vulcap_bins,
     VulHarvest       = vc$Vulharv_bins,
-    VulTrophy        = vc$trophyvul_bins
+    VulMem           = vc$trophyvul_bins
   )
   length_data$Abundance_lower <- pmax(0,
     length_data$Abundance_mean - 1.96 * length_data$Abundance_sd)
