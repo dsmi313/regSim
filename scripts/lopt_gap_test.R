@@ -232,7 +232,17 @@ p_lengths <- ggplot() +
         legend.position = "top")
 
 # ── Figure: slot effects against the gap ─────────────────────────────────────
+# Fast Walleye never reach memorable length on the mean curve (gap Inf), so the
+# years panels plot them at a "never" position past the largest finite gap.
+never_x <- ceiling(max(nine$gap_years[is.finite(nine$gap_years)])) + 1
+gap_breaks <- function(lims) {
+  if (lims[2] < never_x) return(scales::breaks_extended()(lims))
+  c(scales::breaks_extended()(c(lims[1], never_x - 1)), never_x)
+}
+gap_break_labels <- function(b) ifelse(b == never_x, "never", as.character(b))
+
 plot_df <- nine |>
+  mutate(gap_years = ifelse(is.finite(gap_years), gap_years, never_x)) |>
   select(species, growth_preset, gap_years, gap_ratio, ypr_cost_pct, psdm_gain_pts) |>
   pivot_longer(c(gap_years, gap_ratio), names_to = "gap_measure", values_to = "gap") |>
   pivot_longer(c(ypr_cost_pct, psdm_gain_pts), names_to = "response", values_to = "value") |>
@@ -245,27 +255,35 @@ plot_df <- nine |>
                         "PSD-M gain from the slot (points)"))
   )
 
+never_line <- data.frame(gap_measure = factor(levels(plot_df$gap_measure)[1],
+                                              levels(plot_df$gap_measure)))
+
 p_test <- ggplot(plot_df, aes(x = gap, y = value)) +
   geom_hline(yintercept = 0, linewidth = 0.3, color = "grey60") +
+  geom_vline(data = never_line, aes(xintercept = never_x - 0.5),
+             linetype = "dashed", linewidth = 0.3, color = "grey60") +
   geom_point(aes(fill = species, shape = growth_preset),
              size = 3.2, color = "white", stroke = 0.6) +
+  scale_x_continuous(breaks = gap_breaks, labels = gap_break_labels,
+                     expand = expansion(mult = 0.06)) +
+  scale_y_continuous(expand = expansion(mult = c(0.06, 0.10))) +
   scale_fill_manual(values = species_colors, name = NULL) +
   scale_shape_manual(values = c(slow = 25, moderate = 21, fast = 24),
                      labels = growth_labels, name = "Growth") +
   guides(fill  = guide_legend(order = 1, override.aes = list(shape = 21, size = 3.5)),
          shape = guide_legend(order = 2, override.aes = list(fill = "grey40", size = 3))) +
   facet_grid(response ~ gap_measure, scales = "free", switch = "both") +
-  coord_cartesian(clip = "off") +
   labs(x = NULL, y = NULL,
        subtitle = sprintf("Size-quality slot vs standard regulation, U = %.2f, Largemouth Bass at low D",
                           main_U),
        caption = paste("White Crappie: the slot leaves the Lopt-to-memorable range open to harvest.",
-                       "Fast Walleye (right edge, left panels): memorable length is above L-infinity.",
+                       "Fast Walleye (\"never\" in the left panels): memorable length is above L-infinity.",
                        sep = "\n")) +
   theme_bw(base_size = 12) +
   theme(strip.background = element_blank(),
         strip.placement = "outside",
         panel.grid.minor = element_blank(),
+        panel.spacing.x = unit(1.5, "lines"),
         plot.caption = element_text(hjust = 0, size = 9.5),
         legend.position = "top")
 
