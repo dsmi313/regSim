@@ -22,13 +22,19 @@
 # be compared. This is an exploratory test, so it uses 2,000 replicates per
 # combination (the manuscript runs use 10,000).
 #
+# regSim's PSD-M gives fish partial memorable credit on a logistic curve
+# (scale 10% of memorable length), so fish just below memorable length count
+# in part. Each combination is run a second time with the same recruitment
+# draws to count fish at or above memorable length per 1,000 recruits.
+#
 # Run from the repo root.
 #
 # Outputs:
 #   lopt_regulation_test.csv              mean and 2.5%/97.5% quantiles by
 #                                         species, regulation, and U
 #   figures/lopt_regulation_windows.png   harvest windows for each regulation
-#   figures/lopt_regulation_test.png      PSD-M, YPR, and SPR against U
+#   figures/lopt_regulation_test.png      PSD-M, memorable fish per 1,000
+#                                         recruits, YPR, and SPR against U
 
 library(regSim)
 library(future.apply)
@@ -122,6 +128,8 @@ vuln <- lapply(seq_len(nrow(regs)), function(i) {
 names(vuln) <- paste(regs$key, regs$regulation)
 
 combos <- merge(regs, data.frame(U = U_grid), by = NULL)
+# One seed per combination, so both passes below use the same recruitment draws
+combos$seed <- sample.int(.Machine$integer.max, nrow(combos))
 cat("\nL_opt regulation test:", nrow(combos), "combinations x", nsim, "replicates\n")
 
 # ── Simulations ──────────────────────────────────────────────────────────────
@@ -134,15 +142,15 @@ results <- with_progress({
     cmb <- combos[i, ]
     x   <- inputs[[cmb$key]]
     vc  <- vuln[[paste(cmb$key, cmb$regulation)]]
-    d <- run_population_simulation(
+    sim <- function(trophyvul, stockvul) run_population_simulation(
       bin_midpoints       = x$bins$bin_midpoints,
       length_bins         = x$bins$length_bins,
       Growth_matrix       = x$gmat$Growth_matrix,
       recruit_dist        = x$gmat$recruit_dist,
       Vulcap_bins         = vc$Vulcap_bins,
       Vulharv_bins        = vc$Vulharv_bins,
-      trophyvul_bins      = vc$trophyvul_bins,
-      stockvul_bins       = vc$stockvul_bins,
+      trophyvul_bins      = trophyvul,
+      stockvul_bins       = stockvul,
       Fec_bins            = vc$Fec_bins,
       Wt_bins             = vc$Wt_bins,
       S_bins              = vc$S_bins,
@@ -155,8 +163,21 @@ results <- with_progress({
       nsim                = nsim,
       collect_full_output = FALSE
     )$sim_df
+
+    # Second pass with the same recruitment draws counts memorable fish: a 0/1
+    # curve at memorable length, and a stock curve of zeros so the PSD-M
+    # denominator is max(1, 0) = 1 and PSDM becomes the mean annual number of
+    # fish at or above memorable length.
+    set.seed(cmb$seed)
+    d     <- sim(vc$trophyvul_bins, vc$stockvul_bins)
+    set.seed(cmb$seed)
+    n_mem <- sim(as.numeric(x$bins$bin_midpoints >= x$sp$memorable_size),
+                 rep(0, length(x$bins$bin_midpoints)))
+    if (!isTRUE(all.equal(d$YPR, n_mem$YPR)))
+      warning("Memorable-count pass did not reuse the same recruitment draws")
     prog()
-    s <- c(SPR = summ(d$SPR), YPR = summ(d$YPR), PSDM = summ(d$PSDM))
+    s <- c(SPR = summ(d$SPR), YPR = summ(d$YPR), PSDM = summ(d$PSDM),
+           Memorable = summ(1000 * n_mem$PSDM / n_mem$Recruit))
     data.frame(species = cmb$species, regulation = cmb$regulation, U = cmb$U,
                t(setNames(s, sub("\\.", "_", names(s)))))
   }, future.seed = TRUE)
@@ -171,11 +192,13 @@ res |>
   mutate(across(where(is.numeric), \(x) round(x, 5))) |>
   write.csv("lopt_regulation_test.csv", row.names = FALSE)
 
-for (m in c("PSDM", "YPR", "SPR")) {
-  cat("\nMean", m, if (m == "YPR") "(kg)" else "(%)", "by U\n")
+for (m in c("PSDM", "Memorable", "YPR", "SPR")) {
+  pct <- m %in% c("PSDM", "SPR")
+  cat("\nMean", m, switch(m, YPR = "(kg)", Memorable = "(fish per 1,000 recruits)", "(%)"),
+      "by U\n")
   res |>
     transmute(species, U, regulation,
-              value = round(.data[[paste0(m, "_mean")]] * if (m == "YPR") 1 else 100,
+              value = round(.data[[paste0(m, "_mean")]] * if (pct) 100 else 1,
                             if (m == "YPR") 4 else 2)) |>
     pivot_wider(names_from = regulation, values_from = value) |>
     as.data.frame() |>
@@ -234,9 +257,10 @@ p_windows <- ggplot(windows) +
 
 # ── Figure: PSD-M, YPR, and SPR against U ────────────────────────────────────
 metric_rows <- list(
-  PSDM = list(label = "PSD-M", scale = 100),
-  YPR  = list(label = "YPR (kg)", scale = 1),
-  SPR  = list(label = "SPR", scale = 100)
+  PSDM      = list(label = "PSD-M (regSim)", scale = 100),
+  Memorable = list(label = "Memorable fish per\n1,000 recruits", scale = 1),
+  YPR       = list(label = "YPR (kg)", scale = 1),
+  SPR       = list(label = "SPR", scale = 100)
 )
 
 row_plot <- function(m, first, last) {
@@ -270,13 +294,19 @@ row_plot <- function(m, first, last) {
   p
 }
 
-p_results <- plot_grid(row_plot("PSDM", TRUE, FALSE), row_plot("YPR", FALSE, FALSE),
-                       row_plot("SPR", FALSE, TRUE),
-                       ncol = 1, rel_heights = c(1.35, 1, 1.1), align = "v", axis = "lr")
+p_results <- plot_grid(row_plot("PSDM", TRUE, FALSE), row_plot("Memorable", FALSE, FALSE),
+                       row_plot("YPR", FALSE, FALSE),
+                       row_plot("SPR", FALSE, TRUE) +
+                         labs(caption = paste(
+                           "PSD-M (regSim) gives fish partial memorable credit on a logistic curve",
+                           "(scale 10% of memorable length).\nMemorable fish counts only fish at or",
+                           "above memorable length. Lines are means; bands are 2.5% and 97.5% quantiles.")) +
+                         theme(plot.caption = element_text(hjust = 0, size = 9)),
+                       ncol = 1, rel_heights = c(1.35, 1, 1, 1.3), align = "v", axis = "lr")
 
 dir.create("figures", showWarnings = FALSE)
 ggsave("figures/lopt_regulation_windows.png", p_windows, width = 8, height = 7.5, dpi = 300)
-ggsave("figures/lopt_regulation_test.png", p_results, width = 9, height = 9, dpi = 300,
+ggsave("figures/lopt_regulation_test.png", p_results, width = 9, height = 12, dpi = 300,
        bg = "white")
 cat("\nSaved lopt_regulation_test.csv, figures/lopt_regulation_windows.png, and",
     "figures/lopt_regulation_test.png\n")
