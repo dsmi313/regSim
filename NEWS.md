@@ -1,5 +1,14 @@
 # regSim (development version)
 
+* `run_population_simulation()` computes all replicates at once when
+  `collect_full_output = FALSE` and density-dependent recruitment is off (the
+  case-study settings). Abundance in each year is a weighted sum of earlier
+  recruitment draws, so the year-by-year replicate loop is not needed. Results
+  match the loop to machine precision at the same seed. One 10,000-replicate
+  combination now takes under half a second instead of 45 seconds to over 4
+  minutes, and `scripts/sim_everything.R` (all case studies, sensitivity runs,
+  and figures) takes about 4 minutes on two cores.
+
 * PSD-M now uses length cutoffs, as field PSD-M does (Gabelhouse 1984): a fish
   counts as memorable size once it reaches memorable length, and as stock size
   once it reaches stock length. `make_vulnerability_curves()` previously gave

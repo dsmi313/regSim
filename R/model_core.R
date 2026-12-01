@@ -342,6 +342,60 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     all_AgeAbundance <- matrix(NA_real_, Amax,   nsim)
   }
 
+  # --- Vectorized fast path (collect_full_output = FALSE, no DDR) ------------
+  # When recruitment does not depend on eggs, abundance in year i is the sum
+  # over ages a of R[i - a + 1] * v_a, where v_a is the per-recruit length
+  # distribution at age a under the fished survival. Every summary over the
+  # final 50 years is then a weighted sum of recruitment draws, so all
+  # replicates are computed at once instead of year by year. The draws come
+  # from the same rlnorm() stream in the same order as the replicate loop
+  # below (one block of Ymax per replicate), so results match it at the same
+  # seed. It needs every cohort alive in the final 50 years to have been
+  # recruited after burn-in, which holds for every species preset
+  # (Ymax >= 2 * Amax + 69); otherwise the replicate loop runs.
+  start_year_v    <- min(burnin_years + 1L, Ymax)
+  last_50_start_v <- max(start_year_v, Ymax - 49L)
+  if (!collect_full_output && !isTRUE(enable_ddr) &&
+      last_50_start_v - Amax + 1L >= start_year_v) {
+    v      <- matrix(0, Amax, L_bins)
+    v[1, ] <- recruit_dist
+    for (a in seq_len(Amax - 1L)) {
+      G_a         <- if (is.null(G_list)) Growth_matrix else G_list[[a]]
+      v[a + 1L, ] <- (v[a, ] * Survival_bins) %*% G_a
+    }
+    kern <- v %*% cbind(eggs      = Fec_bins,
+                        yield     = harvest_weight_bins,
+                        memorable = trophyvul_bins,
+                        stock     = stockvul_bins,
+                        harv_n    = harvest_number_bins,
+                        harv_len  = harvest_number_bins * bin_midpoints)
+    R <- if (rec_cv == 0) matrix(Ro, Ymax, nsim) else
+      matrix(Ro * rlnorm(Ymax * nsim, meanlog = -0.5 * sigmaR^2, sd = sigmaR),
+             Ymax, nsim)
+    yrs  <- last_50_start_v:Ymax
+    wsum <- function(col) {
+      out <- matrix(0, length(yrs), nsim)
+      for (a in seq_len(Amax)) out <- out + kern[a, col] * R[yrs - a + 1L, , drop = FALSE]
+      out
+    }
+    eggs <- wsum("eggs");  yld <- wsum("yield");  mem <- wsum("memorable")
+    stk  <- wsum("stock"); hn  <- wsum("harv_n"); hl  <- wsum("harv_len")
+    R50  <- R[yrs, , drop = FALSE]
+    n50  <- length(yrs)
+    harv   <- hn > 0
+    n_harv <- colSums(harv)
+
+    sim_df$SPR     <- colSums(eggs / SPR_denom_ref) / n50
+    # Ratio of sums, as in the replicate loop
+    sim_df$YPR     <- colSums(yld) / pmax(1, colSums(R50))
+    sim_df$PSDM    <- colSums(mem / pmax(1, stk)) / n50
+    sim_df$Recruit <- colSums(R50) / n50
+    sim_df$MeanLengthHarvested <- ifelse(
+      n_harv > 0, colSums(ifelse(harv, hl / hn, 0)) / pmax(1L, n_harv), NA_real_)
+    if (!is.null(progress_fn)) progress_fn(nsim, nsim)
+    return(list(sim_df = sim_df, burnin_years = burnin_years))
+  }
+
   for (k in seq_len(nsim)) {
     if (!is.null(progress_fn)) progress_fn(k, nsim)
 
