@@ -14,6 +14,16 @@
 library(future.apply)
 library(progressr)
 
+# Stop before any runs if the installed regSim still uses the old logistic
+# PSD-M curves (reinstall regSim from this repo first).
+local({
+  vc <- regSim::make_vulnerability_curves(c(295, 305), 100, 0, 100, 300,
+                                          1e-5, 3, 0.3, 1)
+  if (!isTRUE(all.equal(vc$trophyvul_bins, c(0, 1))))
+    stop("The installed regSim uses the old logistic PSD-M. Reinstall it from ",
+         "this repo (devtools::install()) and run the script again.")
+})
+
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())
 if (parallelly::supportsMulticore()) {
   plan(multicore,    workers = sim_workers)
