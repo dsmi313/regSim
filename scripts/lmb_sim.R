@@ -38,20 +38,9 @@
 #                                lmb_simulations_df)
 
 library(regSim)
-library(future.apply)
-library(progressr)
 library(dplyr)
-
-if (parallelly::supportsMulticore()) {
-  plan(multicore,    workers = parallelly::availableCores())
-} else {
-  plan(multisession, workers = parallelly::availableCores())
-}
-handlers(handler_progress(
-  format = "(:spin) [:bar] :percent [Elapsed time: :elapsedfull || ETA: :eta]",
-  clear  = FALSE,
-  width  = 100
-))
+# Workers, progress bar, and the worker.log progress log
+source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 8.16e-6, wl_b = 3.10  (W in kg, L in mm)
@@ -95,7 +84,7 @@ U_df <- data.frame(
 
 # ── Simulation settings ───────────────────────────────────────────────────────
 Ro   <- 10000L
-nsim <- 10000L
+nsim <- sim_nsim(10000L)
 
 # Fixed seed so reruns reproduce the published numbers. future.seed = TRUE
 # below derives each worker's random stream from this, so results are the
@@ -231,6 +220,8 @@ for (i in seq_len(nrow(combos))) {
 cat("Largemouth bass (South) simulation\n")
 cat("  Combinations :", n_combos, "(4 scenarios x 3 growth x 3 U x 3 growth CV)\n")
 cat("  Replicates   :", nsim, "per combination\n\n")
+log_line("Started lmb_sim.R: ", n_combos, " combinations x ", nsim, " replicates, ",
+         sim_workers, " workers")
 
 # ── Main simulation loop ──────────────────────────────────────────────────────
 results_list <- with_progress({
@@ -240,6 +231,7 @@ results_list <- with_progress({
   # session.
   prog <- progressr::progressor(steps = n_combos)
   future_lapply(seq_len(n_combos), function(i) {
+    t0    <- Sys.time()
     combo <- combos[i, ]
     key   <- paste(combo$scenario, combo$growth_preset, sep = "\n")
 
@@ -281,6 +273,9 @@ results_list <- with_progress({
     d$DisMort       <- combo$DisMort
 
     prog()
+    log_combo("lmb_sim.R", i, n_combos,
+              paste(combo$scenario, combo$growth_preset, sprintf("U %.2f", combo$U),
+                    sprintf("CV %.2f", combo$growth_cv), sep = " | "), t0)
     d
   }, future.seed = TRUE)
 })
@@ -295,3 +290,4 @@ cat("  Columns:", paste(names(lmb_simulations_df), collapse = ", "), "\n")
 
 saveRDS(lmb_simulations_df, "scripts/lmb_sim_results.rds")
 cat("  Saved -> scripts/lmb_sim_results.rds\n")
+log_line("Finished lmb_sim.R -> scripts/lmb_sim_results.rds")

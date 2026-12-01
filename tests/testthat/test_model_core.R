@@ -79,6 +79,24 @@ test_that("make_vulnerability_curves returns values in [0, 1]", {
   expect_true(all(vc$S_bins         >  0 & vc$S_bins         <= 1))
 })
 
+test_that("PSD-M curves are length cutoffs, not logistic curves", {
+  g  <- make_wc_grid()
+  b  <- g$bin_midpoints
+  # Memorable 300 mm and stock 130 mm fall on bin edges: 0 below, 1 at or above
+  vc <- make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27, stock_size = 130
+  )
+  expect_equal(vc$trophyvul_bins, as.numeric(b >= 300))
+  expect_equal(vc$stockvul_bins,  as.numeric(b >= 130))
+  # A cutoff inside a bin counts the share of that bin at or above it
+  vc2 <- make_vulnerability_curves(
+    b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
+  )
+  expect_equal(vc2$trophyvul_bins[b == 305], 0.5)
+  expect_equal(vc2$trophyvul_bins[b == 295], 0)
+  expect_equal(vc2$trophyvul_bins[b == 315], 1)
+})
+
 test_that("make_vulnerability_curves fecundity and weight are non-negative", {
   g  <- make_wc_grid()
   vc <- make_vulnerability_curves(

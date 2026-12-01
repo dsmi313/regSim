@@ -92,7 +92,8 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #' @param Capsize Length at 50\% capture vulnerability (mm).
 #' @param Harvlim Minimum harvest length (mm).
 #' @param mat_size Length at maturity (mm).
-#' @param memorable_size Memorable/trophy length threshold (mm).
+#' @param memorable_size Memorable/trophy length threshold (mm). PSD-M counts
+#'   fish at or above this length (a length cutoff, not a logistic curve).
 #' @param wl_a,wl_b Weight-length coefficients in \eqn{W = a L^b} (W in kg).
 #' @param nat_mort Adult instantaneous natural mortality \eqn{M}.
 #' @param fec_exp Fecundity-weight exponent.
@@ -105,8 +106,8 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #' @param max_harvest_size Maximum harvest length (mm); required when
 #'   \code{enable_max_limit = TRUE}.
 #' @param stock_size Gabelhouse (1984) stock length (mm). PSD-M
-#'   is memorable-size fish divided by stock-size fish; \code{NULL} divides by
-#'   all fish instead.
+#'   is fish at or above memorable length divided by fish at or above stock
+#'   length; \code{NULL} divides by all fish instead.
 #' @param cap_spread Spread of the rising capture-vulnerability logistic, as a
 #'   fraction of \code{Capsize}. The default 0.01 is close to knife-edge;
 #'   Allen et al. (2013) used 0.10.
@@ -176,12 +177,18 @@ make_vulnerability_curves <- function(bin_midpoints,
     Vulharv_bins <- Vulcap_bins * (1 / (1 + exp(-(bin_midpoints - Harvlim) / HarvlimSD)))
   }
 
-  trophyvul_bins <- 1 / (1 + exp(-(bin_midpoints - memorable_size) /
-                                   (memorable_size * 0.1)))
+  # PSD-M uses length cutoffs, as field PSD-M does (Gabelhouse 1984): a fish
+  # counts as memorable size (numerator) or stock size (denominator) once it
+  # reaches that length. A bin that straddles a cutoff counts for the share of
+  # the bin at or above it.
+  bin_width <- if (length(bin_midpoints) > 1) bin_midpoints[2] - bin_midpoints[1] else 1
+  share_at_or_above <- function(cutoff)
+    pmin(1, pmax(0, (bin_midpoints + bin_width / 2 - cutoff) / bin_width))
+  trophyvul_bins <- share_at_or_above(memorable_size)
   # Stock-size fish: denominator of PSD-M (an RSD-M-type index,
   # Gabelhouse 1984). NULL keeps every fish in the denominator.
   stockvul_bins <- if (is.null(stock_size)) rep(1, length(bin_midpoints)) else
-    1 / (1 + exp(-(bin_midpoints - stock_size) / (stock_size * 0.1)))
+    share_at_or_above(stock_size)
 
   M_adult <- nat_mort
   M_bins  <- rep(M_adult, length(bin_midpoints))

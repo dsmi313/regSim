@@ -228,7 +228,7 @@ ui <- fluidPage(
                  plotlyOutput("length_frequency", height = "400px"),
                  br(),
                  h4("Vulnerability by Length"),
-                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Gold curve: probability a fish is memorable size (VulMem), used for PSD-M."),
+                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Gold line: memorable-size cutoff (VulMem); PSD-M counts fish at or above memorable length among fish at or above stock length."),
                  plotlyOutput("vulnerability_plot", height = "400px")
         ),
         

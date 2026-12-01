@@ -1,0 +1,46 @@
+# scripts/sim_setup.R
+#
+# Shared setup for the simulation scripts (crappie_sim.R, crappie_sim_dome.R,
+# walleye_sim.R, walleye_sim_dome.R, lmb_sim.R, sensitivity_runs.R). Each one
+# sources this file, so it runs on its own or from scripts/sim_everything.R.
+# Run from the repo root.
+#
+# Options (set with options() before running a script):
+#   regsim.workers  parallel workers (default: all available cores)
+#   regsim.log      progress log (default: worker.log in the repo root)
+#   regsim.nsim     replicates per combination (default: the script's own
+#                   value, 10,000; set a small number for a quick test run)
+
+library(future.apply)
+library(progressr)
+
+sim_workers <- getOption("regsim.workers", parallelly::availableCores())
+if (parallelly::supportsMulticore()) {
+  plan(multicore,    workers = sim_workers)
+} else {
+  plan(multisession, workers = sim_workers)
+}
+handlers(handler_progress(
+  format = "(:spin) [:bar] :percent [Elapsed time: :elapsedfull || ETA: :eta]",
+  clear  = FALSE,
+  width  = 100
+))
+
+sim_nsim <- function(default) as.integer(getOption("regsim.nsim", default))
+
+# Time-stamped line in the progress log. The full log path is kept inside the
+# function, so every worker writes to the same file.
+log_line <- local({
+  log_file <- getOption("regsim.log", "worker.log")
+  path     <- file.path(normalizePath(dirname(log_file)), basename(log_file))
+  function(...) {
+    cat(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  ", ..., "\n",
+        sep = "", file = path, append = TRUE)
+  }
+})
+
+# One line per finished combination, written by the worker that ran it.
+log_combo <- function(script, i, n, desc, t0) {
+  log_line(sprintf("%s  %d/%d  %s  (%.0f s)", script, i, n, desc,
+                   as.numeric(difftime(Sys.time(), t0, units = "secs"))))
+}
