@@ -27,24 +27,13 @@
 # the main results plus `sensitivity`).
 
 library(regSim)
-library(future.apply)
-library(progressr)
 library(dplyr)
-
-if (parallelly::supportsMulticore()) {
-  plan(multicore,    workers = parallelly::availableCores())
-} else {
-  plan(multisession, workers = parallelly::availableCores())
-}
-handlers(handler_progress(
-  format = "(:spin) [:bar] :percent [Elapsed time: :elapsedfull || ETA: :eta]",
-  clear  = FALSE,
-  width  = 100
-))
+# Workers, progress bar, and the worker.log progress log
+source("scripts/sim_setup.R")
 
 # ── Simulation settings (same as the main scripts) ───────────────────────────
 Ro        <- 10000L
-nsim      <- 10000L
+nsim      <- sim_nsim(10000L)
 growth_cv <- 0.15
 # Capture logistic spread as a fraction of capsize (Allen et al. 2013), as in
 # the main scripts.
@@ -161,10 +150,13 @@ run_sensitivity <- function(label, species_key, scen, U_df,
 
   cat(sprintf("%s: %s, %d combinations x %d replicates\n",
               label, species_key, nrow(combos), nsim))
+  log_line("Started sensitivity run ", label, ", ", species_key, ": ", nrow(combos),
+           " combinations x ", nsim, " replicates, ", sim_workers, " workers")
 
   res <- with_progress({
     prog <- progressr::progressor(steps = nrow(combos))
     future_lapply(seq_len(nrow(combos)), function(i) {
+      t0    <- Sys.time()
       combo <- combos[i, ]
       bins  <- bins_cache[[combo$growth_preset]]
       gmat  <- gmat_cache[[combo$growth_preset]]
@@ -202,6 +194,9 @@ run_sensitivity <- function(label, species_key, scen, U_df,
       d$Harvlim       <- combo$Harvlim
       d$DisMort       <- combo$DisMort
       prog()
+      log_combo("sensitivity_runs.R", i, nrow(combos),
+                paste(label, species_key, combo$scenario, combo$growth_preset,
+                      sprintf("U %.2f", combo$U), sep = " | "), t0)
       d
     }, future.seed = TRUE)
   })
@@ -248,3 +243,4 @@ print(count(sensitivity_df, sensitivity, species))
 
 saveRDS(sensitivity_df, "scripts/sensitivity_results.rds")
 cat("  Saved -> scripts/sensitivity_results.rds\n")
+log_line("Finished sensitivity_runs.R -> scripts/sensitivity_results.rds")

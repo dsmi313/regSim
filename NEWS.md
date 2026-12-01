@@ -1,5 +1,15 @@
 # regSim (development version)
 
+* PSD-M now uses length cutoffs, as field PSD-M does (Gabelhouse 1984): a fish
+  counts as memorable size once it reaches memorable length, and as stock size
+  once it reaches stock length. `make_vulnerability_curves()` previously gave
+  partial credit on logistic curves (scale 10% of each cutoff length), which
+  counted many fish below memorable length and inflated PSD-M. A length bin
+  that straddles a cutoff counts for the share of the bin at or above it. The
+  app uses the same function, so its PSD-M changes too. Every case study and
+  sensitivity run needs to be rerun; `scripts/sim_everything.R` runs them all
+  on four workers and logs progress to `worker.log`.
+
 * The vulnerability-by-length plot labels the memorable-size curve "VulMem"
   (was "VulTrophy"), and the length summary column is now `VulMem`. The plot
   caption describes the gold curve.
