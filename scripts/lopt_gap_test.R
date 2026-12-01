@@ -33,7 +33,8 @@
 #   lopt_gap_test.csv              gap, zone protection, and regulation effects
 #   figures/lopt_gap_lengths.png   maturity, L_opt, memorable length, L-infinity,
 #                                  and harvest windows on one length axis
-#   figures/lopt_gap_test.png      YPR cost and PSD-M gain against the gap
+#   figures/lopt_gap_test.png      YPR cost and proportional PSD-M change against
+#                                  the gap
 
 library(regSim)
 library(dplyr)
@@ -120,6 +121,8 @@ effects <- pairs |>
   mutate(
     ypr_cost_pct  = 100 * (YPR_std - YPR_q) / YPR_std,
     psdm_gain_pts = 100 * (PSDM_q - PSDM_std),
+    # PSD-M change as a percentage of the standard regulation's PSD-M
+    psdm_change_pct = 100 * (PSDM_q - PSDM_std) / PSDM_std,
     spr_gain_pts  = 100 * (SPR_q - SPR_std)
   )
 if (nrow(effects) != 12) stop("Expected 12 regulation comparisons, found ", nrow(effects))
@@ -147,6 +150,7 @@ test |>
             closed_slot = round(zone_closed_quality, 2),
             ypr_cost_pct = round(ypr_cost_pct, 1),
             psdm_gain_pts = round(psdm_gain_pts, 2),
+            psdm_change_pct = round(psdm_change_pct, 1),
             spr_gain_pts = round(spr_gain_pts, 1)) |>
   as.data.frame() |>
   print(row.names = FALSE)
@@ -159,7 +163,7 @@ spearman <- function(x, y) {
 }
 rank_table <- function(df, label) {
   grid <- expand.grid(gap = c("gap_years", "gap_ratio"),
-                      response = c("ypr_cost_pct", "psdm_gain_pts"),
+                      response = c("ypr_cost_pct", "psdm_gain_pts", "psdm_change_pct"),
                       stringsAsFactors = FALSE)
   out <- t(mapply(\(g, r) spearman(df[[g]], df[[r]]), grid$gap, grid$response))
   cbind(set = label, n = nrow(df), grid, out)
@@ -243,16 +247,16 @@ gap_break_labels <- function(b) ifelse(b == never_x, "never", as.character(b))
 
 plot_df <- nine |>
   mutate(gap_years = ifelse(is.finite(gap_years), gap_years, never_x)) |>
-  select(species, growth_preset, gap_years, gap_ratio, ypr_cost_pct, psdm_gain_pts) |>
+  select(species, growth_preset, gap_years, gap_ratio, ypr_cost_pct, psdm_change_pct) |>
   pivot_longer(c(gap_years, gap_ratio), names_to = "gap_measure", values_to = "gap") |>
-  pivot_longer(c(ypr_cost_pct, psdm_gain_pts), names_to = "response", values_to = "value") |>
+  pivot_longer(c(ypr_cost_pct, psdm_change_pct), names_to = "response", values_to = "value") |>
   mutate(
     gap_measure = factor(gap_measure, c("gap_years", "gap_ratio"),
                          c("Years from Lopt to memorable length",
                            "Memorable length / Lopt")),
-    response = factor(response, c("ypr_cost_pct", "psdm_gain_pts"),
+    response = factor(response, c("ypr_cost_pct", "psdm_change_pct"),
                       c("YPR cost of the slot (%)",
-                        "PSD-M gain from the slot (points)"))
+                        "PSD-M change from the slot (%)"))
   )
 
 never_line <- data.frame(gap_measure = factor(levels(plot_df$gap_measure)[1],
