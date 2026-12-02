@@ -21,17 +21,18 @@
   scripts stop if the installed regSim does not report TPR, and the figure
   scripts stop if a results file predates it. Rerun
   `scripts/sim_everything.R`.
-* New figure layout. The manuscript has two violin figures, each with one
-  row per species (Largemouth Bass, Walleye, White Crappie) and the
-  regulations side by side at each of the three exploitation rates, at
-  moderate growth: Figure 1 (`figures/spr_ypr.png`) shows SPR and YPR and
-  Figure 2 (`figures/mpr_tpr.png`) shows MPR and TPR on log10 axes (ticks at
-  both ends of every panel) so the regulations stay readable at high U.
-  Both come from `make_violin_figure(results, metrics)`, which replaces the
-  per-species violin figures and `make_mpr_tpr_figure()`. The supplement has
-  the same two figures for every sensitivity run (one row per species in the
-  run) and the line figures (now SPR, YPR, MPR and TPR against U by growth),
-  including the main results (`supp figures/main_line_<species>.png`).
+* New figure layout. The manuscript has six violin figures, two per species
+  (`figures/<species>_spr_ypr.png` and `figures/<species>_mpr_tpr.png`, for
+  crappie, walleye and lmb), each with one row per growth rate and the
+  regulations side by side at each of the three exploitation rates. Each
+  column shares one y-axis across the growth rows. SPR runs from 0 with the
+  30% line; MPR and TPR use log10 axes so the regulations stay readable at
+  high U. All come from `make_violin_figure(df, species_key, metrics)`,
+  which replaces the per-species violin figures and `make_mpr_tpr_figure()`.
+  The supplement has the same two figures for every species in every
+  sensitivity run, and the line figures (now SPR, YPR, MPR and TPR against U
+  by growth), including the main results
+  (`supp figures/main_line_<species>.png`).
 * Manuscript and supplementary figures set the variables *D* and *U* in
   italics (facet strips, scenario labels and the exploitation-rate axis
   title).

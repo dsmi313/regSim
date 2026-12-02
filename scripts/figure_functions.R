@@ -2,9 +2,9 @@
 #
 # Shared helpers for scripts/manuscript_figures.R and
 # scripts/supplementary_figures.R: reading results, short scenario labels, and
-# the figure functions (violin figures with species in rows and outputs in
-# columns, and the line figures of all four outputs by growth). Sourced by
-# both scripts; nothing here runs on its own.
+# the figure functions (violin figures for one species with growth rates in
+# rows and outputs in columns, and the line figures of all four outputs by
+# growth). Sourced by both scripts; nothing here runs on its own.
 
 library(dplyr)
 library(ggplot2)
@@ -201,10 +201,10 @@ make_line_figure <- function(df, scen_levels) {
 }
 
 # Log10 y-axis for MPR and TPR, from the lowest to the highest value shown
-# (lo, hi). The axis runs from the tick at or below the lowest value to the
-# tick at or above the highest, so every panel has a labelled tick at both
-# ends. Ticks are denser when the panel spans less of a decade. A log axis
-# cannot reach zero.
+# (lo, hi). Each end of the axis is stretched to the next tick mark when that
+# tick is close (within 0.1 log units, about 26%), so panels get a labelled
+# tick at or near both ends without a band of empty space. Ticks are denser
+# when the panel spans less of a decade. A log axis cannot reach zero.
 log_y_axis <- function(lo, hi) {
   span  <- log10(hi / lo)
   steps <- if (span < 0.8) c(1, 1.5, 2, 3, 4, 5, 7)
@@ -214,20 +214,26 @@ log_y_axis <- function(lo, hi) {
   # 10% tolerance: values just past a tick do not add a whole extra tick
   t_lo <- max(ticks[ticks <= lo * 1.1])
   t_hi <- min(ticks[ticks >= hi / 1.1])
+  # A tick far past the data would leave empty space: stop at the data
+  if (log10(lo / t_lo) > 0.1) t_lo <- min(ticks[ticks >= lo])
+  if (log10(t_hi / hi) > 0.1) t_hi <- max(ticks[ticks <= hi])
   scale_y_log10(limits = c(min(t_lo, lo), max(t_hi, hi)),
                 breaks = ticks[ticks >= t_lo & ticks <= t_hi],
                 labels = scales::label_number(drop0trailing = TRUE))
 }
 
-# Axis title and y-axis for each output. SPR runs from 0 (with the 30%
+# Axis title and y-axis for each output, from all the values a figure shows
+# so the growth rows share one scale. SPR runs from 0 (with the 30%
 # reference line); YPR from 0 or fitted to the data (species_figs); MPR and
 # TPR on log10 axes so the regulations stay readable at high U, where every
 # value is small (equal vertical gaps are equal ratios).
 metric_title <- c(SPR = "SPR", YPR = "YPR (kg)", MPR = "MPR", TPR = "TPR")
 metric_y_axis <- function(metric, values, ypr_from_zero = FALSE) {
   switch(metric,
-    SPR = scale_y_continuous(labels = scales::percent_format(), limits = c(0, NA)),
-    YPR = scale_y_continuous(limits = if (ypr_from_zero) c(0, NA) else NULL),
+    SPR = scale_y_continuous(labels = scales::percent_format(),
+                             limits = c(0, max(values))),
+    YPR = scale_y_continuous(limits = c(if (ypr_from_zero) 0 else min(values),
+                                        max(values))),
     {
       if (any(values <= 0))
         warning(metric, " has values of 0, which the log axis cannot show.")
@@ -236,69 +242,74 @@ metric_y_axis <- function(metric, values, ypr_from_zero = FALSE) {
     })
 }
 
-# Violins of the replicate results for each regulation at each exploitation
-# rate in species_figs, at one growth rate: one row per species (in list
-# order) and one column per output in `metrics` (e.g. c("SPR", "YPR") or
-# c("MPR", "TPR")), with a legend for each row. `results` is a named list of
-# per-replicate results with short scenario labels, named by species key.
-# Black points are means and bars the 2.5% and 97.5% quantiles.
-make_violin_figure <- function(results, metrics, growth = "moderate") {
-  panels <- list(); legends <- list()
-  dodge  <- position_dodge(width = 0.85)
-  for (sp in names(results)) {
-    cfg <- species_figs[[sp]]
-    d   <- results[[sp]] |>
-      filter(growth_preset == growth, U %in% cfg$target_U) |>
-      mutate(scenario = factor(scenario, levels = cfg$scen_levels),
-             # U as evenly spaced groups, regulations side by side
-             U_label  = factor(scales::percent(U, accuracy = 1),
-                               levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
-    for (m in metrics) {
-      p <- ggplot(d, aes(x = U_label, y = .data[[m]], fill = scenario))
-      if (m == "SPR")
-        p <- p + geom_hline(yintercept = 0.30, linetype = "dashed",
-                            colour = "grey40", linewidth = 0.5)
-      p <- p +
-        geom_violin(position = dodge, width = 0.8, scale = "width", alpha = 0.6,
-                    colour = "grey50", linewidth = 0.3, trim = TRUE) +
-        stat_summary(aes(group = scenario), fun = mean,
-                     fun.min = \(x) quantile(x, 0.025),
-                     fun.max = \(x) quantile(x, 0.975),
-                     geom = "pointrange", position = dodge, colour = "black",
-                     size = 0.12, linewidth = 0.4, show.legend = FALSE) +
-        scale_fill_manual(values = scenario_colors(cfg$scen_levels),
-                          labels = italicize_DU, name = NULL) +
-        metric_y_axis(m, d[[m]], ypr_from_zero = cfg$ypr_from_zero) +
-        labs(x = NULL, y = metric_title[[m]]) +
-        theme_bw(base_size = 12) +
-        theme(legend.position    = "none",
-              panel.grid.minor   = element_blank(),
-              panel.grid.major.x = element_blank())
-      panels[[length(panels) + 1]] <- p
-    }
-    # Plotmath legend labels are right-aligned unless told otherwise
-    legends[[sp]] <- legend_of(p + theme(legend.position = "right",
-                                         legend.text = element_text(hjust = 0)))
-  }
+# Violin figure for one species: one row per growth rate (slow, moderate,
+# fast; those present in `df`) and one column per output in `metrics` (e.g.
+# c("SPR", "YPR") or c("MPR", "TPR")), with violins for each regulation side
+# by side at each exploitation rate in species_figs. Each column has one
+# y-axis scale for all growth rows, so growth rates compare directly. `df` is
+# that species' per-replicate results with short scenario labels. Black
+# points are means and bars the 2.5% and 97.5% quantiles. Species names go in
+# the figure captions, not on the figure.
+make_violin_figure <- function(df, species_key, metrics,
+                               growths = c("slow", "moderate", "fast")) {
+  cfg <- species_figs[[species_key]]
+  d   <- df |>
+    filter(U %in% cfg$target_U) |>
+    mutate(scenario = factor(scenario, levels = cfg$scen_levels),
+           # U as evenly spaced groups, regulations side by side
+           U_label  = factor(scales::percent(U, accuracy = 1),
+                             levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
+  growths <- intersect(growths, unique(d$growth_preset))
+  axes    <- lapply(setNames(metrics, metrics), function(m)
+    metric_y_axis(m, d[[m]], ypr_from_zero = cfg$ypr_from_zero))
+  dodge   <- position_dodge(width = 0.85)
 
-  k      <- length(metrics)
-  widths <- c(rep(1, k), 0.62)   # one per output, then the legend
-  al     <- align_plots(plotlist = panels, align = "hv", axis = "tblr")
-  rows   <- lapply(seq_along(results), function(i) {
-    title <- ggdraw() + draw_label(species_name[[names(results)[i]]], fontface = "bold",
-                                   size = 13, x = 0.01, hjust = 0)
-    body  <- plot_grid(plotlist = c(al[(i - 1) * k + seq_len(k)], list(legends[[i]])),
-                       nrow = 1, rel_widths = widths)
+  panels <- list()
+  for (g in growths) for (m in metrics) {
+    p <- ggplot(filter(d, growth_preset == g), aes(x = U_label, y = .data[[m]], fill = scenario))
+    if (m == "SPR")
+      p <- p + geom_hline(yintercept = 0.30, linetype = "dashed",
+                          colour = "grey40", linewidth = 0.5)
+    p <- p +
+      geom_violin(position = dodge, width = 0.8, scale = "width", alpha = 0.6,
+                  colour = "grey50", linewidth = 0.3, trim = TRUE) +
+      stat_summary(aes(group = scenario), fun = mean,
+                   fun.min = \(x) quantile(x, 0.025),
+                   fun.max = \(x) quantile(x, 0.975),
+                   geom = "pointrange", position = dodge, colour = "black",
+                   size = 0.12, linewidth = 0.4, show.legend = FALSE) +
+      scale_fill_manual(values = scenario_colors(cfg$scen_levels), drop = FALSE,
+                        labels = italicize_DU, name = NULL) +
+      axes[[m]] +
+      labs(x = NULL, y = metric_title[[m]]) +
+      theme_bw(base_size = 12) +
+      theme(legend.position    = "none",
+            panel.grid.minor   = element_blank(),
+            panel.grid.major.x = element_blank())
+    panels[[length(panels) + 1]] <- p
+  }
+  # One legend for the figure; plotmath labels are right-aligned unless told
+  # otherwise
+  legend <- legend_of(p + theme(legend.position = "right",
+                                legend.text = element_text(hjust = 0)))
+
+  k    <- length(metrics)
+  al   <- align_plots(plotlist = panels, align = "hv", axis = "tblr")
+  rows <- lapply(seq_along(growths), function(i) {
+    title <- ggdraw() + draw_label(paste(growth_labels[[growths[i]]], "growth"),
+                                   fontface = "bold", size = 13, x = 0.01, hjust = 0)
+    body  <- plot_grid(plotlist = al[(i - 1) * k + seq_len(k)], nrow = 1)
     plot_grid(title, body, ncol = 1, rel_heights = c(0.1, 1))
   })
-  # One x-axis title, centred under the panel columns
-  xlab <- ggdraw() + draw_label(u_axis_title, size = 12, x = (k / 2) / sum(widths))
-  # White background: the titles and legends have none of their own, and a
+  # One x-axis title, under the panels
+  xlab  <- ggdraw() + draw_label(u_axis_title, size = 12)
+  grid  <- plot_grid(plotlist = c(rows, list(xlab)), ncol = 1,
+                     rel_heights = c(rep(1, length(rows)), 0.08))
+  # White background: the titles and legend have none of their own, and a
   # transparent PNG shows seams between the pieces
-  plot_grid(plotlist = c(rows, list(xlab)), ncol = 1,
-            rel_heights = c(rep(1, length(rows)), 0.08)) +
+  plot_grid(grid, legend, nrow = 1, rel_widths = c(k, 0.62)) +
     theme(plot.background = element_rect(fill = "white", colour = NA))
 }
 
-# Height (inches) of a violin figure with n species rows.
-violin_height <- function(n) 2.9 * n + 0.3
+# Size (width, height in inches) of a violin figure with n growth rows.
+violin_size <- function(n) c(9, 2.9 * n + 0.3)

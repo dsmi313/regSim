@@ -1,6 +1,6 @@
 # scripts/manuscript_figures.R
 #
-# Builds manuscript Figures 1 and 2 and the CSV files from the .rds files
+# Builds the six manuscript figures and the CSV files from the .rds files
 # written by the simulation scripts, at growth CV = main_cv. Run from the repo
 # root.
 # Figure functions are in scripts/figure_functions.R. The line figures (SPR,
@@ -21,11 +21,11 @@
 # all_results_summary.csv for reference only.
 #
 # Outputs:
-#   figures/spr_ypr.png                    Figure 1: SPR and YPR by regulation
-#                                          at three exploitation rates,
-#                                          moderate growth, all three species
-#   figures/mpr_tpr.png                    Figure 2: MPR and TPR, the same way
-#                                          (log axes)
+#   figures/<species>_spr_ypr.png          SPR and YPR, and MPR and TPR (log
+#   figures/<species>_mpr_tpr.png          axes), by regulation at three
+#                                          exploitation rates, one row per
+#                                          growth rate; species = crappie,
+#                                          walleye, lmb
 #   all_results_summary.csv                every run, every combination: mean,
 #                                          2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
@@ -35,7 +35,7 @@
 
 source("scripts/figure_functions.R")
 
-# Growth CV (length at age) shown in Figures 1 and 2 and used as the main case.
+# Growth CV (length at age) shown in the figures and used as the main case.
 main_cv <- 0.15
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
@@ -81,17 +81,18 @@ rm(crappie_all, walleye_all, lmb_all)
 
 dir.create("figures", showWarnings = FALSE)
 
-# Species in manuscript order; moderate growth (Largemouth Bass: southern
-# moderate presets, see R/growth_presets.R). Regulations and exploitation
-# rates for each species are in species_figs (scripts/figure_functions.R).
-main <- list(lmb_south = lmb, walleye = walleye, white_crappie = crappie)
-
-# Figure 1: SPR and YPR
-ggsave("figures/spr_ypr.png", make_violin_figure(main, c("SPR", "YPR")),
-       width = 10, height = violin_height(3), dpi = 300)
-# Figure 2: MPR and TPR
-ggsave("figures/mpr_tpr.png", make_violin_figure(main, c("MPR", "TPR")),
-       width = 10, height = violin_height(3), dpi = 300)
+# Two figures per species (SPR and YPR; MPR and TPR), each with one row per
+# growth rate (Largemouth Bass: southern presets, see R/growth_presets.R).
+# Regulations and exploitation rates for each species are in species_figs
+# (scripts/figure_functions.R).
+main <- list(white_crappie = crappie, walleye = walleye, lmb_south = lmb)
+for (sp in names(main)) for (metrics in list(c("SPR", "YPR"), c("MPR", "TPR"))) {
+  size <- violin_size(3)
+  ggsave(sprintf("figures/%s_%s.png", species_figs[[sp]]$tag,
+                 tolower(paste(metrics, collapse = "_"))),
+         make_violin_figure(main[[sp]], sp, metrics),
+         width = size[1], height = size[2], dpi = 300)
+}
 
 
 # ── Sensitivity results ──────────────────────────────────────────────────────
