@@ -92,17 +92,20 @@ with von Bertalanffy mean growth, age-specific growth transition matrices
 across 10-mm length bins, and lognormal recruitment that is independent of
 stock size by default. Beverton-Holt density-dependent recruitment and
 depensation (Allee effects) are optional. Vulnerability curves for capture,
-harvest, stock-size, memorable-size, and trophy-size fish are built from the regulation
-inputs. Harvest edges are near knife-edge; the spread of the capture curve is
-adjustable (`cap_spread`, as a fraction of the 50% capture length; the app and
-case-study scripts use 0.10 following Allen et al. 2013, and the function
-default is 0.01), and an optional dome (`dome_start`, `dome_half`) lowers
-capture vulnerability for the largest fish. The dome is on by default for
-crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981), which
-have size-specific angler return data, and off for other species; dome lengths
-should be informed by local data when available. All model functions are exported from the package,
-so batch runs and custom analyses can be scripted directly with
-`run_population_simulation()`, `run_yield_curve()`, and friends.
+harvest, stock-size, memorable-size, and trophy-size fish are built from the
+regulation inputs. Harvest edges are near knife-edge; the spread of the
+capture curve is adjustable (`cap_spread`, as a fraction of the 50% capture
+length; the app and case-study scripts use 0.10 following Allen et al. 2013,
+and the function default is 0.01), and an optional dome (`dome_start`,
+`dome_half`) lowers capture vulnerability for the largest fish. The dome is on
+by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and
+Kempinger 1981), which have size-specific angler return data, and off for
+other species (Largemouth Bass capture and fishing mortality rates did not
+differ between 350 to 500 mm and longer fish; Kerns et al. 2015); dome lengths
+should be informed by local data when available. All model functions are
+exported from the package, so batch runs and custom analyses can be scripted
+directly with `run_population_simulation()`, `run_yield_curve()`, and
+friends.
 
 ## Install and run (recommended)
 
