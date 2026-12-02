@@ -1,7 +1,8 @@
 # scripts/manuscript_figures.R
 #
-# Builds manuscript Figures 1-4 and the CSV files from the .rds files written
-# by the simulation scripts, at growth CV = main_cv. Run from the repo root.
+# Builds manuscript Figures 1 and 2 and the CSV files from the .rds files
+# written by the simulation scripts, at growth CV = main_cv. Run from the repo
+# root.
 # Figure functions are in scripts/figure_functions.R. The line figures (SPR,
 # YPR, MPR and TPR against U by growth) are supplementary figures and come
 # from scripts/supplementary_figures.R.
@@ -20,11 +21,11 @@
 # all_results_summary.csv for reference only.
 #
 # Outputs:
-#   figures/violin_lmb.png, violin_walleye.png, violin_crappie.png
-#                                          Figures 1-3: SPR and YPR by
-#                                          regulation, moderate growth
-#   figures/mpr_tpr.png                    Figure 4: MPR and TPR for all three
-#                                          species, moderate growth
+#   figures/spr_ypr.png                    Figure 1: SPR and YPR by regulation
+#                                          at three exploitation rates,
+#                                          moderate growth, all three species
+#   figures/mpr_tpr.png                    Figure 2: MPR and TPR, the same way
+#                                          (log axes)
 #   all_results_summary.csv                every run, every combination: mean,
 #                                          2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
@@ -34,7 +35,7 @@
 
 source("scripts/figure_functions.R")
 
-# Growth CV (length at age) shown in Figures 1-4 and used as the main case.
+# Growth CV (length at age) shown in Figures 1 and 2 and used as the main case.
 main_cv <- 0.15
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
@@ -80,31 +81,17 @@ rm(crappie_all, walleye_all, lmb_all)
 
 dir.create("figures", showWarnings = FALSE)
 
-# Figures 1-3: SPR and YPR distributions by regulation
-violin_crappie <- make_violin_figure(crappie,
-                                     c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
-                                     target_U = c(0.30, 0.50, 0.70))
-violin_walleye <- make_violin_figure(walleye,
-                                     c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"),
-                                     target_U = c(0.15, 0.30, 0.50),
-                                     ypr_from_zero = TRUE, dot_size = 0.18)
-violin_lmb <- make_violin_figure(lmb,
-                                 c("Min. 305 mm, low D", "Min. 305 mm, high D",
-                                   "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"),
-                                 target_U = c(0.10, 0.25, 0.50),
-                                 # Southern moderate growth (lmb_south presets;
-                                 # see R/growth_presets.R)
-                                 growth = "moderate")
+# Species in manuscript order; moderate growth (Largemouth Bass: southern
+# moderate presets, see R/growth_presets.R). Regulations and exploitation
+# rates for each species are in species_figs (scripts/figure_functions.R).
+main <- list(lmb_south = lmb, walleye = walleye, white_crappie = crappie)
 
-ggsave("figures/violin_lmb.png",     violin_lmb,     width = 10, height = 9, dpi = 300)
-ggsave("figures/violin_walleye.png", violin_walleye, width = 7,  height = 7, dpi = 300)
-ggsave("figures/violin_crappie.png", violin_crappie, width = 7,  height = 9, dpi = 300)
-
-# Figure 4: MPR and TPR, species in manuscript order
-mpr_tpr <- make_mpr_tpr_figure(list(lmb_south = lmb, walleye = walleye,
-                                    white_crappie = crappie),
-                               growth = "moderate")
-ggsave("figures/mpr_tpr.png", mpr_tpr, width = 10, height = 9, dpi = 300)
+# Figure 1: SPR and YPR
+ggsave("figures/spr_ypr.png", make_violin_figure(main, c("SPR", "YPR")),
+       width = 10, height = violin_height(3), dpi = 300)
+# Figure 2: MPR and TPR
+ggsave("figures/mpr_tpr.png", make_violin_figure(main, c("MPR", "TPR")),
+       width = 10, height = violin_height(3), dpi = 300)
 
 
 # ── Sensitivity results ──────────────────────────────────────────────────────

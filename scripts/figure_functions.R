@@ -2,9 +2,9 @@
 #
 # Shared helpers for scripts/manuscript_figures.R and
 # scripts/supplementary_figures.R: reading results, short scenario labels, and
-# the figure functions (violin figures of SPR and YPR, the MPR and TPR figure,
-# and the line figures of all four outputs by growth). Sourced by both
-# scripts; nothing here runs on its own.
+# the figure functions (violin figures with species in rows and outputs in
+# columns, and the line figures of all four outputs by growth). Sourced by
+# both scripts; nothing here runs on its own.
 
 library(dplyr)
 library(ggplot2)
@@ -41,25 +41,26 @@ short_scenario <- function(x) {
 species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
                   lmb_south = "Largemouth Bass")
 
-# Scenario order, exploitation rates shown, and figure settings for each
-# species. Sizes are width and height in inches.
+# Scenario order, exploitation rates in the violin figures, YPR axis from
+# zero or fitted to the data, and line figure size (width and height in
+# inches) for each species.
 species_figs <- list(
   white_crappie = list(
     tag = "crappie",
     scen_levels = c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
-    target_U = c(0.30, 0.50, 0.70), ypr_from_zero = FALSE, dot_size = 0.3,
-    line_size = c(10, 9), violin_size = c(7, 9)),
+    target_U = c(0.30, 0.50, 0.70), ypr_from_zero = FALSE,
+    line_size = c(10, 9)),
   walleye = list(
     tag = "walleye",
     scen_levels = c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"),
-    target_U = c(0.15, 0.30, 0.50), ypr_from_zero = TRUE, dot_size = 0.18,
-    line_size = c(9, 9), violin_size = c(7, 7)),
+    target_U = c(0.15, 0.30, 0.50), ypr_from_zero = TRUE,
+    line_size = c(9, 9)),
   lmb_south = list(
     tag = "lmb",
     scen_levels = c("Min. 305 mm, low D", "Min. 305 mm, high D",
                     "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"),
-    target_U = c(0.10, 0.25, 0.50), ypr_from_zero = FALSE, dot_size = 0.3,
-    line_size = c(12, 9), violin_size = c(10, 9))
+    target_U = c(0.10, 0.25, 0.50), ypr_from_zero = FALSE,
+    line_size = c(12, 9))
 )
 
 # Figure text with the variables D and U in italics: plotmath labels for
@@ -81,8 +82,7 @@ label_DU <- function(labels)
   lapply(unname(label_value(labels)), lapply, italicize_DU, bold = TRUE)
 u_axis_title <- expression(paste("Exploitation rate (", italic(U), ")"))
 
-# One color per regulation, shared by the violin figures and the MPR and TPR
-# figure so a regulation keeps its color across figures.
+# One color per regulation, so a regulation keeps its color across figures.
 scenario_colors <- function(scen_levels)
   setNames(colorRampPalette(c("#1b7837", "#762a83", "#d6604d", "#4393c3"))(length(scen_levels)),
            scen_levels)
@@ -200,130 +200,76 @@ make_line_figure <- function(df, scen_levels) {
             align = "v", axis = "lr")
 }
 
-make_violin_figure <- function(df, scen_levels, target_U,
-                               ypr_from_zero = FALSE, dot_size = 0.3,
-                               growth = "moderate") {
-  
-  violin_df <- df |>
-    dplyr::filter(growth_preset == growth, U %in% target_U) |>
-    dplyr::mutate(
-      scenario = factor(scenario, levels = scen_levels),
-      U_label  = factor(paste0("U = ", scales::percent(U)),
-                        levels = paste0("U = ", scales::percent(sort(target_U))))
-    )
-  
-  base_theme <- theme_bw(base_size = 14) +
-    theme(
-      strip.background = element_blank(),
-      strip.text       = element_text(face = "bold"),
-      legend.position  = "none",
-      panel.grid.minor = element_blank(),
-      axis.text.y      = element_blank(),
-      axis.ticks.y     = element_blank(),
-      axis.title.y     = element_blank()
-    )
-  
-  scen_colors <- scenario_colors(scen_levels)
-  
-  # from_zero = TRUE anchors the axis at 0 (SPR, so the 0.30 threshold reads in
-  # context). Otherwise the axis fits the data, still shared across the U rows.
-  make_vp <- function(metric, xlab, hline = NULL, pct = FALSE, from_zero = FALSE) {
-    p <- ggplot(violin_df, aes(y = scenario, x = .data[[metric]], fill = scenario)) +
-      geom_violin(alpha = 0.6, colour = "grey50", linewidth = 0.3, trim = TRUE) +
-      # Points are means (matching the Results text and Table S1); bars are
-      # the 2.5% and 97.5% quantiles.
-      stat_summary(fun = mean,
-                   fun.min = function(x) quantile(x, 0.025),
-                   fun.max = function(x) quantile(x, 0.975),
-                   geom = "pointrange", colour = "black",
-                   size = dot_size, linewidth = 0.5) +
-      facet_wrap(~ U_label, ncol = 1, scales = "fixed", labeller = label_DU) +
-      scale_y_discrete(labels = italicize_DU) +
-      scale_fill_manual(values = scen_colors) +
-      labs(x = xlab) +
-      base_theme
-    if (!is.null(hline))
-      p <- p + geom_vline(xintercept = hline, linetype = "dashed",
-                          colour = "grey40", linewidth = 0.5)
-    lims <- if (from_zero) c(0, NA) else NULL
-    if (pct)
-      p <- p + scale_x_continuous(labels = scales::percent_format(), limits = lims)
-    else
-      p <- p + scale_x_continuous(limits = lims)
-    p
-  }
-  
-  p_spr  <- make_vp("SPR",  "SPR",            hline = 0.30, pct = TRUE, from_zero = TRUE) +
-    theme(axis.text.y = element_text(),
-          plot.margin = margin(5.5, 5.5, 5.5, 20))
-  p_ypr  <- make_vp("YPR",  "YPR (kg)", from_zero = ypr_from_zero)
-
-  # Species names go in the manuscript figure captions, not on the figure.
-  # MPR and TPR are in the MPR and TPR figure (make_mpr_tpr_figure).
-  plot_grid(p_spr, p_ypr, ncol = 2,
-            rel_widths = c(1.4, 1),
-            align = "h", axis = "tb")
-}
-
-# Log10 y-axis for the MPR and TPR figure, from the lowest to the highest
-# value shown (lo, hi). The axis runs from the tick at or below the lowest
-# value to the tick at or above the highest, so every panel has a labelled
-# tick at both ends. Ticks are denser when the panel spans less of a decade.
-# A log axis cannot reach zero.
+# Log10 y-axis for MPR and TPR, from the lowest to the highest value shown
+# (lo, hi). The axis runs from the tick at or below the lowest value to the
+# tick at or above the highest, so every panel has a labelled tick at both
+# ends. Ticks are denser when the panel spans less of a decade. A log axis
+# cannot reach zero.
 log_y_axis <- function(lo, hi) {
   span  <- log10(hi / lo)
   steps <- if (span < 0.8) c(1, 1.5, 2, 3, 4, 5, 7)
            else if (span < 1.3) c(1, 1.5, 2, 3, 5, 7)
            else c(1, 2, 3, 5)
   ticks <- sort(as.vector(outer(steps, 10^(-3:3))))
-  # 5% tolerance: a bar just past a tick does not add a whole extra tick
-  t_lo <- max(ticks[ticks <= lo * 1.05])
-  t_hi <- min(ticks[ticks >= hi / 1.05])
+  # 10% tolerance: values just past a tick do not add a whole extra tick
+  t_lo <- max(ticks[ticks <= lo * 1.1])
+  t_hi <- min(ticks[ticks >= hi / 1.1])
   scale_y_log10(limits = c(min(t_lo, lo), max(t_hi, hi)),
                 breaks = ticks[ticks >= t_lo & ticks <= t_hi],
                 labels = scales::label_number(drop0trailing = TRUE))
 }
 
-# MPR and TPR (memorable and trophy fish per 100 recruits) for every
-# regulation at the exploitation rates in the violin figures, at one growth
-# rate. `results` is a named list of per-replicate results with short scenario
-# labels, named by species key (see species_figs); one row per species, in
-# list order. Points are means and bars the 2.5% and 97.5% quantiles across
-# replicates, as in the violin figures. The y-axis is log10 so that the
-# regulations stay readable at high U, where all values are small; equal
-# vertical gaps are equal ratios.
-make_mpr_tpr_figure <- function(results, growth = "moderate") {
+# Axis title and y-axis for each output. SPR runs from 0 (with the 30%
+# reference line); YPR from 0 or fitted to the data (species_figs); MPR and
+# TPR on log10 axes so the regulations stay readable at high U, where every
+# value is small (equal vertical gaps are equal ratios).
+metric_title <- c(SPR = "SPR", YPR = "YPR (kg)", MPR = "MPR", TPR = "TPR")
+metric_y_axis <- function(metric, values, ypr_from_zero = FALSE) {
+  switch(metric,
+    SPR = scale_y_continuous(labels = scales::percent_format(), limits = c(0, NA)),
+    YPR = scale_y_continuous(limits = if (ypr_from_zero) c(0, NA) else NULL),
+    {
+      if (any(values <= 0))
+        warning(metric, " has values of 0, which the log axis cannot show.")
+      v <- values[values > 0]
+      log_y_axis(min(v), max(v))
+    })
+}
+
+# Violins of the replicate results for each regulation at each exploitation
+# rate in species_figs, at one growth rate: one row per species (in list
+# order) and one column per output in `metrics` (e.g. c("SPR", "YPR") or
+# c("MPR", "TPR")), with a legend for each row. `results` is a named list of
+# per-replicate results with short scenario labels, named by species key.
+# Black points are means and bars the 2.5% and 97.5% quantiles.
+make_violin_figure <- function(results, metrics, growth = "moderate") {
   panels <- list(); legends <- list()
+  dodge  <- position_dodge(width = 0.85)
   for (sp in names(results)) {
-    cfg  <- species_figs[[sp]]
-    summ <- results[[sp]] |>
+    cfg <- species_figs[[sp]]
+    d   <- results[[sp]] |>
       filter(growth_preset == growth, U %in% cfg$target_U) |>
-      group_by(scenario, U) |>
-      summarise(across(c(MPR, TPR), list(mean = mean,
-                                         lo   = \(x) quantile(x, 0.025),
-                                         hi   = \(x) quantile(x, 0.975))),
-                .groups = "drop") |>
       mutate(scenario = factor(scenario, levels = cfg$scen_levels),
              # U as evenly spaced groups, regulations side by side
              U_label  = factor(scales::percent(U, accuracy = 1),
                                levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
-    dodge <- position_dodge(width = 0.6)
-    if (any(summ$MPR_lo <= 0 | summ$TPR_lo <= 0))
-      warning(species_name[[sp]], ": a 2.5% quantile of MPR or TPR is 0, which ",
-              "the log axis cannot show; that bar is dropped.")
-    for (m in c("MPR", "TPR")) {
-      shown <- unlist(summ[c(paste0(m, "_lo"), paste0(m, "_hi"))])
-      shown <- shown[shown > 0]
-      p <- ggplot(summ, aes(x = U_label, y = .data[[paste0(m, "_mean")]],
-                            colour = scenario)) +
-        geom_errorbar(aes(ymin = .data[[paste0(m, "_lo")]], ymax = .data[[paste0(m, "_hi")]]),
-                      width = 0, linewidth = 0.5, position = dodge, show.legend = FALSE) +
-        geom_point(size = 0.8, position = dodge) +
-        scale_colour_manual(values = scenario_colors(cfg$scen_levels),
-                            labels = italicize_DU, name = NULL) +
-        guides(colour = guide_legend(override.aes = list(size = 2.5))) +
-        log_y_axis(min(shown), max(shown)) +
-        labs(x = NULL, y = m) +
+    for (m in metrics) {
+      p <- ggplot(d, aes(x = U_label, y = .data[[m]], fill = scenario))
+      if (m == "SPR")
+        p <- p + geom_hline(yintercept = 0.30, linetype = "dashed",
+                            colour = "grey40", linewidth = 0.5)
+      p <- p +
+        geom_violin(position = dodge, width = 0.8, scale = "width", alpha = 0.6,
+                    colour = "grey50", linewidth = 0.3, trim = TRUE) +
+        stat_summary(aes(group = scenario), fun = mean,
+                     fun.min = \(x) quantile(x, 0.025),
+                     fun.max = \(x) quantile(x, 0.975),
+                     geom = "pointrange", position = dodge, colour = "black",
+                     size = 0.12, linewidth = 0.4, show.legend = FALSE) +
+        scale_fill_manual(values = scenario_colors(cfg$scen_levels),
+                          labels = italicize_DU, name = NULL) +
+        metric_y_axis(m, d[[m]], ypr_from_zero = cfg$ypr_from_zero) +
+        labs(x = NULL, y = metric_title[[m]]) +
         theme_bw(base_size = 12) +
         theme(legend.position    = "none",
               panel.grid.minor   = element_blank(),
@@ -335,20 +281,24 @@ make_mpr_tpr_figure <- function(results, growth = "moderate") {
                                          legend.text = element_text(hjust = 0)))
   }
 
-  widths <- c(1, 1, 0.62)   # MPR panel, TPR panel, legend
+  k      <- length(metrics)
+  widths <- c(rep(1, k), 0.62)   # one per output, then the legend
   al     <- align_plots(plotlist = panels, align = "hv", axis = "tblr")
   rows   <- lapply(seq_along(results), function(i) {
     title <- ggdraw() + draw_label(species_name[[names(results)[i]]], fontface = "bold",
                                    size = 13, x = 0.01, hjust = 0)
-    body  <- plot_grid(al[[2 * i - 1]], al[[2 * i]], legends[[i]], nrow = 1,
-                       rel_widths = widths)
+    body  <- plot_grid(plotlist = c(al[(i - 1) * k + seq_len(k)], list(legends[[i]])),
+                       nrow = 1, rel_widths = widths)
     plot_grid(title, body, ncol = 1, rel_heights = c(0.1, 1))
   })
-  # One x-axis title, centred under the two panel columns
-  xlab <- ggdraw() + draw_label(u_axis_title, size = 12, x = 1 / sum(widths))
+  # One x-axis title, centred under the panel columns
+  xlab <- ggdraw() + draw_label(u_axis_title, size = 12, x = (k / 2) / sum(widths))
   # White background: the titles and legends have none of their own, and a
   # transparent PNG shows seams between the pieces
   plot_grid(plotlist = c(rows, list(xlab)), ncol = 1,
             rel_heights = c(rep(1, length(rows)), 0.08)) +
     theme(plot.background = element_rect(fill = "white", colour = NA))
 }
+
+# Height (inches) of a violin figure with n species rows.
+violin_height <- function(n) 2.9 * n + 0.3
