@@ -35,8 +35,8 @@
   crappie, walleye and lmb), each with one row per growth rate and the
   regulations side by side at each of the three exploitation rates. Each
   column shares one y-axis across the growth rows. SPR runs from 0 with the
-  30% line; MPR and TPR use log10 axes so the regulations stay readable at
-  high U. All come from `make_violin_figure(df, species_key, metrics)`,
+  30% line; MPR and TPR, and YPR for Walleye and Largemouth Bass, use log10
+  axes so small values stay readable (crappie YPR stays linear). All come from `make_violin_figure(df, species_key, metrics)`,
   which replaces the per-species violin figures and `make_mpr_tpr_figure()`.
   The supplement has the same two figures for every species in every
   sensitivity run (`supp figures/<run>_<species>_spr_ypr.png` and
