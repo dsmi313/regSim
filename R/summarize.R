@@ -3,14 +3,15 @@
 #' Collapses the per-year, per-replicate matrices from
 #' \code{\link{run_population_simulation}} (run with
 #' \code{collect_full_output = TRUE}) into yearly means, standard deviations, and
-#' 95\% prediction intervals for YPR, SPR, PSD-M, memorable fish per 100
-#' recruits (MPR), trophy fish per 100 recruits (TPR), and spawning stock
+#' 95\% prediction intervals for YPR, SPR, PSD, PSD-M, quality, memorable and
+#' trophy fish per 100 recruits (QPR, MPR, TPR), and spawning stock
 #' biomass.
 #'
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_YPR}, \code{all_SPR},
 #'   \code{all_PSDM}, \code{all_EggProd}, and \code{burnin_years};
-#'   \code{all_MPR} adds the MPR columns and \code{all_TPR} the TPR columns).
+#'   \code{all_MPR} adds the MPR columns, \code{all_TPR} the TPR columns and
+#'   \code{all_PSD} and \code{all_QPR} the PSD and QPR columns).
 #' @param Ymax Number of years simulated.
 #'
 #' @return A data.frame with one row per year, containing mean/sd/lower/upper
@@ -36,6 +37,19 @@ summarize_timeseries <- function(sim_out, Ymax) {
   ts_data$SPR_upper  <- ts_data$SPR_mean  + 1.96 * ts_data$SPR_sd
   ts_data$PSDM_lower <- pmax(0, ts_data$PSDM_mean - 1.96 * ts_data$PSDM_sd)
   ts_data$PSDM_upper <- pmin(1, ts_data$PSDM_mean + 1.96 * ts_data$PSDM_sd)
+  # [[ ]] matches names exactly; $ would match all_PSD to all_PSDM
+  if (!is.null(sim_out[["all_PSD"]])) {
+    ts_data$PSD_mean  <- rowMeans(sim_out[["all_PSD"]], na.rm = TRUE)
+    ts_data$PSD_sd    <- apply(sim_out[["all_PSD"]], 1, sd, na.rm = TRUE)
+    ts_data$PSD_lower <- pmax(0, ts_data$PSD_mean - 1.96 * ts_data$PSD_sd)
+    ts_data$PSD_upper <- pmin(1, ts_data$PSD_mean + 1.96 * ts_data$PSD_sd)
+  }
+  if (!is.null(sim_out[["all_QPR"]])) {
+    ts_data$QPR_mean  <- rowMeans(sim_out[["all_QPR"]], na.rm = TRUE)
+    ts_data$QPR_sd    <- apply(sim_out[["all_QPR"]], 1, sd, na.rm = TRUE)
+    ts_data$QPR_lower <- pmax(0, ts_data$QPR_mean - 1.96 * ts_data$QPR_sd)
+    ts_data$QPR_upper <- ts_data$QPR_mean + 1.96 * ts_data$QPR_sd
+  }
   if (!is.null(sim_out$all_MPR)) {
     ts_data$MPR_mean  <- rowMeans(sim_out$all_MPR, na.rm = TRUE)
     ts_data$MPR_sd    <- apply(sim_out$all_MPR, 1, sd, na.rm = TRUE)
@@ -65,11 +79,14 @@ summarize_timeseries <- function(sim_out, Ymax) {
 #' @param bin_midpoints Numeric vector of length-bin midpoints (mm).
 #' @param vc The selectivity list from \code{\link{make_vulnerability_curves}}
 #'   (uses \code{Wt_bins}, \code{Vulcap_bins}, \code{Vulharv_bins},
-#'   \code{trophyvul_bins}, and \code{trophy_bins} when present).
+#'   \code{trophyvul_bins}, and \code{trophy_bins} and \code{quality_bins}
+#'   when present).
 #'
 #' @return A data.frame with one row per length bin. \code{VulMem} is the share
 #'   of each bin at or above memorable length; \code{VulTrophy} (only when
-#'   \code{vc$trophy_bins} is present) is the share at or above trophy length.
+#'   \code{vc$trophy_bins} is present) is the share at or above trophy length,
+#'   and \code{VulQuality} (only when \code{vc$quality_bins} is present) the
+#'   share at or above quality length.
 #' @importFrom stats sd median quantile
 #' @export
 summarize_length_data <- function(sim_out, bin_midpoints, vc) {
@@ -88,6 +105,7 @@ summarize_length_data <- function(sim_out, bin_midpoints, vc) {
     VulMem           = vc$trophyvul_bins
   )
   if (!is.null(vc$trophy_bins)) length_data$VulTrophy <- vc$trophy_bins
+  if (!is.null(vc$quality_bins)) length_data$VulQuality <- vc$quality_bins
   length_data$Abundance_lower <- pmax(0,
     length_data$Abundance_mean - 1.96 * length_data$Abundance_sd)
   length_data$Abundance_upper <-

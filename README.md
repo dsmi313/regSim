@@ -52,15 +52,18 @@ interface for exploring those tradeoffs without writing code.
   used as a warning threshold, though appropriate reference points are
   species- and system-specific. Single replicates can exceed 1 during runs of
   strong recruitment.
-- **PSD-M:** proportional size distribution of memorable-size fish: the
-  proportion of stock-size fish that are memorable size (Gabelhouse 1984
-  length categories; Guy et al. 2007)
+- **PSD and PSD-M:** proportional size distribution: the proportion of
+  stock-size fish that are quality size (PSD) or memorable size (PSD-M),
+  averaged over the final 50 years (Gabelhouse 1984 length categories; Guy et
+  al. 2007)
 - **MPR (memorable fish per 100 recruits):** memorable-size fish in the
   population summed over the final 50 years, divided by recruitment over the
   same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
-  not change with the number of smaller fish. **TPR (trophy fish per 100
-  recruits)** is the same count for trophy-size fish (Gabelhouse 1984 trophy
-  lengths in the species presets)
+  not change with the number of smaller fish. **QPR (quality fish per 100
+  recruits)** and **TPR (trophy fish per 100 recruits)** are the same count
+  for quality-size and trophy-size fish (Gabelhouse 1984 lengths in the
+  species presets). A fish counts in every year it is at or above the cutoff
+  length, so QPR can exceed 100 when quality-size fish survive several years
 - **MSY-type yield curve:** exploitation sweep that identifies the U
   maximising total yield and the corresponding SPR
 
@@ -92,9 +95,9 @@ with von Bertalanffy mean growth, age-specific growth transition matrices
 across 10-mm length bins, and lognormal recruitment that is independent of
 stock size by default. Beverton-Holt density-dependent recruitment and
 depensation (Allee effects) are optional. Vulnerability curves for capture,
-harvest, stock-size, memorable-size, and trophy-size fish are built from the
-regulation inputs. Harvest edges are near knife-edge; the spread of the
-capture curve is adjustable (`cap_spread`, as a fraction of the 50% capture
+harvest, stock-size, quality-size, memorable-size, and trophy-size fish are
+built from the regulation inputs. Harvest edges are near knife-edge; the
+spread of the capture curve is adjustable (`cap_spread`, as a fraction of the 50% capture
 length; the app and case-study scripts use 0.10 following Allen et al. 2013,
 and the function default is 0.01), and an optional dome (`dome_start`,
 `dome_half`) lowers capture vulnerability for the largest fish. The dome is on
@@ -167,7 +170,7 @@ reruns every simulation (10,000 replicates per combination, four parallel
 workers, progress in `worker.log`) and then builds the figures and tables:
 
 - `figures/`: six violin figures, two per species (`<species>_spr_ypr.png`
-  and `<species>_mpr_tpr.png`), each with one row per growth rate and the
+  and `<species>_psd_mpr_tpr.png`), each with one row per growth rate and the
   regulations side by side at three exploitation rates
 - `supp figures/`: the same two figures for every species in every
   sensitivity run, plus `figure_index.csv` for captions

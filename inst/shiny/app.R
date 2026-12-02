@@ -43,11 +43,12 @@ ui <- fluidPage(
       numericInput("mat_size", "Maturity Size (mm):", value = 200, min = 50, max = 500, step = 10),
       helpText(tags$small(tags$em("Fish at this size are sexually mature"))),
       
+      numericInput("stock_size", "Stock Size (mm):", value = 130, min = 50, max = 400, step = 1),
+      numericInput("quality_size", "Quality Size (mm):", value = 200, min = 50, max = 1000, step = 5),
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 1500, step = 5),
       numericInput("trophy_size", "Trophy Size (mm):", value = 380, min = 100, max = 1500, step = 5),
-      numericInput("stock_size", "Stock Size (mm):", value = 130, min = 50, max = 400, step = 1),
-      helpText(tags$small(tags$em("PSD-M = memorable-size fish / stock-size fish (Gabelhouse 1984 length categories; Guy et al. 2007)."))),
-      helpText(tags$small(tags$em("MPR and TPR = memorable-size and trophy-size fish in the population per 100 recruits (final 50 years)."))),
+      helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Gabelhouse 1984 length categories; Guy et al. 2007)."))),
+      helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 recruits (final 50 years)."))),
       
       numericInput("nat_mort", "Natural Mortality (M):", value = 0.35, min = 0.05, max = 1.0, step = 0.01),
       helpText(tags$small(tags$em("Annual natural mortality rate"))),
@@ -208,7 +209,9 @@ ui <- fluidPage(
                  br(),
                  plotlyOutput("ypr_plot", height = "300px"),
                  plotlyOutput("spr_plot", height = "300px"),
+                 plotlyOutput("psd_plot", height = "300px"),
                  plotlyOutput("psdm_plot", height = "300px"),
+                 plotlyOutput("qpr_plot", height = "300px"),
                  plotlyOutput("mpr_plot", height = "300px"),
                  plotlyOutput("tpr_plot", height = "300px"),
                  uiOutput("param_hist_ui")
@@ -216,7 +219,7 @@ ui <- fluidPage(
         
         tabPanel("Time Series",
                  br(),
-                 plotlyOutput("timeseries_plot", height = "1050px")
+                 plotlyOutput("timeseries_plot", height = "1400px")
         ),
         
         tabPanel("Population Structure",
@@ -234,7 +237,7 @@ ui <- fluidPage(
                  plotlyOutput("length_frequency", height = "400px"),
                  br(),
                  h4("Vulnerability by Length"),
-                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Gold line: memorable-size cutoff (VulMem); PSD-M counts fish at or above memorable length among fish at or above stock length, and MPR counts them per 100 recruits. Brown line: trophy-size cutoff; TPR counts fish at or above trophy length per 100 recruits."),
+                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Green line: quality-size cutoff; PSD counts fish at or above quality length among fish at or above stock length, and QPR counts them per 100 recruits. Gold line: memorable-size cutoff (VulMem); PSD-M counts fish at or above memorable length among fish at or above stock length, and MPR counts them per 100 recruits. Brown line: trophy-size cutoff; TPR counts fish at or above trophy length per 100 recruits."),
                  plotlyOutput("vulnerability_plot", height = "400px")
         ),
         
@@ -246,7 +249,9 @@ ui <- fluidPage(
                  h4("Comparison Plots"),
                  plotlyOutput("compare_ypr", height = "400px"),
                  plotlyOutput("compare_spr", height = "400px"),
+                 plotlyOutput("compare_psd", height = "400px"),
                  plotlyOutput("compare_psdm", height = "400px"),
+                 plotlyOutput("compare_qpr", height = "400px"),
                  plotlyOutput("compare_mpr", height = "400px"),
                  plotlyOutput("compare_tpr", height = "400px"),
                  br(),
@@ -290,7 +295,9 @@ ui <- fluidPage(
                  ),
                  plotlyOutput("yield_curve_plot", height = "400px"),
                  plotlyOutput("spr_curve_plot", height = "400px"),
+                 plotlyOutput("psd_curve_plot", height = "400px"),
                  plotlyOutput("psdm_curve_plot", height = "400px"),
+                 plotlyOutput("qpr_curve_plot", height = "400px"),
                  plotlyOutput("mpr_curve_plot", height = "400px"),
                  plotlyOutput("tpr_curve_plot", height = "400px")
         ),
@@ -352,7 +359,9 @@ ui <- fluidPage(
                    tags$li(strong("SPR:"), "Spawning Potential Ratio - stock egg production relative to the unfished equilibrium; values > 1 occur in favourable recruitment years"),
                    tags$li(strong("Equilibrium Recruitment:"), "Recruits at equilibrium under DDR"),
                    tags$li(strong("Population Structure:"), "Age and length distributions with 95% prediction intervals"),
+                   tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Gabelhouse 1984 quality length by default; Guy et al. 2007)"),
                    tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984; Guy et al. 2007)"),
+                   tags$li(strong("QPR:"), "Quality fish per 100 recruits: quality-size fish in the population, summed over the final 50 years and divided by recruits over the same years (Gabelhouse 1984 quality length by default)."),
                    tags$li(strong("MPR:"), "Memorable fish per 100 recruits: memorable-size fish in the population, summed over the final 50 years and divided by recruits over the same years. It is a per-recruit count like YPR, so it does not depend on how many smaller fish are present."),
                    tags$li(strong("TPR:"), "Trophy fish per 100 recruits: the same count for trophy-size fish (Gabelhouse 1984 trophy length by default).")
                  ),
@@ -471,6 +480,7 @@ server <- function(input, output, session) {
         Capsize          = input$capsize,  Harvlim = input$harvlim,
         mat_size         = input$mat_size, memorable_size = input$memorable_size, stock_size = input$stock_size,
         trophy_size      = input$trophy_size,
+        quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
         enable_slot      = isTRUE(input$enable_slot),
@@ -488,7 +498,7 @@ server <- function(input, output, session) {
         Growth_matrix  = gm$Growth_matrix, recruit_dist  = gm$recruit_dist,
         Vulcap_bins    = vc$Vulcap_bins,   Vulharv_bins  = vc$Vulharv_bins,
         trophyvul_bins = vc$trophyvul_bins, stockvul_bins = vc$stockvul_bins, Fec_bins     = vc$Fec_bins,
-        trophy_bins    = vc$trophy_bins,
+        trophy_bins    = vc$trophy_bins,   quality_bins  = vc$quality_bins,
         Wt_bins        = vc$Wt_bins,       S_bins        = vc$S_bins,
         Amax = Amax, Ymax = Ymax,
         Ro = input$R0, rec_cv = input$rec_cv,
@@ -526,6 +536,7 @@ server <- function(input, output, session) {
         ypr_list <- vector("list", n); spr_list  <- vector("list", n)
         psdm_list <- vector("list", n); egg_list <- vector("list", n)
         mpr_list  <- vector("list", n); tpr_list <- vector("list", n)
+        psd_list  <- vector("list", n); qpr_list <- vector("list", n)
         for (k in seq_len(n)) {
           if (k %% max(1L, n %/% 20L) == 0)
             incProgress(0, detail = paste("Uncertainty sample", k, "of", n))
@@ -543,6 +554,7 @@ server <- function(input, output, session) {
               Capsize          = input$capsize,    Harvlim        = input$harvlim,
               mat_size         = input$mat_size,   memorable_size = input$memorable_size, stock_size = input$stock_size,
               trophy_size      = input$trophy_size,
+              quality_size     = input$quality_size,
               wl_a             = input$wl_a,       wl_b           = input$wl_b,
               nat_mort         = input$nat_mort,   fec_exp        = fec_exp,
               enable_slot      = isTRUE(input$enable_slot),
@@ -565,7 +577,7 @@ server <- function(input, output, session) {
             Growth_matrix  = gm_k$Growth_matrix,   recruit_dist   = gm_k$recruit_dist,
             Vulcap_bins    = vc_k$Vulcap_bins,     Vulharv_bins   = vc_k$Vulharv_bins,
             trophyvul_bins = vc_k$trophyvul_bins, stockvul_bins = vc_k$stockvul_bins,  Fec_bins       = vc_k$Fec_bins,
-            trophy_bins    = vc_k$trophy_bins,
+            trophy_bins    = vc_k$trophy_bins,   quality_bins  = vc_k$quality_bins,
             Wt_bins        = vc_k$Wt_bins,         S_bins         = S_bins_k,
             Amax = Amax, Ymax = Ymax,
             Ro = input$R0, rec_cv = input$rec_cv,
@@ -580,13 +592,20 @@ server <- function(input, output, session) {
           spr_list[[k]]  <- sim_k$all_SPR
           psdm_list[[k]] <- sim_k$all_PSDM
           mpr_list[[k]]  <- sim_k$all_MPR
-          tpr_list[[k]]  <- sim_k$all_TPR
+          # [k] <- list() keeps a NULL (no trophy or quality length) in place
+          tpr_list[k]    <- list(sim_k$all_TPR)
+          psd_list[k]    <- list(sim_k[["all_PSD"]])
+          qpr_list[k]    <- list(sim_k[["all_QPR"]])
           egg_list[[k]]  <- sim_k$all_EggProd
           df_k <- sim_k$sim_df
           unc_list[[k]] <- data.frame(
             YPR                 = mean(df_k$YPR,                 na.rm = TRUE),
             SPR                 = mean(df_k$SPR,                 na.rm = TRUE),
+            PSD                 = if (all(is.na(df_k$PSD))) NA_real_ else
+                                    mean(df_k$PSD, na.rm = TRUE),
             PSDM                = mean(df_k$PSDM,                na.rm = TRUE),
+            QPR                 = if (all(is.na(df_k$QPR))) NA_real_ else
+                                    mean(df_k$QPR, na.rm = TRUE),
             MPR                 = mean(df_k$MPR,                 na.rm = TRUE),
             TPR                 = if (all(is.na(df_k$TPR))) NA_real_ else
                                     mean(df_k$TPR, na.rm = TRUE),
@@ -603,7 +622,10 @@ server <- function(input, output, session) {
           summarize_uncertainty_timeseries(ypr_list, spr_list, psdm_list,
                                            egg_list, Ymax, mpr_list = mpr_list,
                                            # NULL when no trophy length is set
-                                           tpr_list = if (is.null(tpr_list[[1]])) NULL else tpr_list)
+                                           tpr_list = if (is.null(tpr_list[[1]])) NULL else tpr_list,
+                                           # NULL when no quality length is set
+                                           psd_list = if (is.null(psd_list[[1]])) NULL else psd_list,
+                                           qpr_list = if (is.null(qpr_list[[1]])) NULL else qpr_list)
         )
       } else {
         uncertainty_results(NULL)
@@ -657,9 +679,17 @@ server <- function(input, output, session) {
         cat("\n")
         for (w in checks$warnings) cat(paste0("  ⚠️  WARNING: ", w, "\n"))
       }
+      if (!all(is.na(results[["PSD"]])))
+        cat(sprintf("  PSD:              %.4f ± %.4f\n",
+                    mean(results[["PSD"]], na.rm = TRUE),
+                    sd(results[["PSD"]], na.rm = TRUE)))
       cat(sprintf("  PSD-M:            %.4f ± %.4f\n",
                   mean(results$PSDM, na.rm = TRUE),
                   sd(results$PSDM, na.rm = TRUE)))
+      if (!all(is.na(results[["QPR"]])))
+        cat(sprintf("  QPR:              %.2f ± %.2f quality fish per 100 recruits\n",
+                    mean(results[["QPR"]], na.rm = TRUE),
+                    sd(results[["QPR"]], na.rm = TRUE)))
       cat(sprintf("  MPR:              %.2f ± %.2f memorable fish per 100 recruits\n",
                   mean(results$MPR, na.rm = TRUE),
                   sd(results$MPR, na.rm = TRUE)))
@@ -677,7 +707,9 @@ server <- function(input, output, session) {
                   paste(unc_parts, collapse = " + ")))
       ypr_row  <- unc_summary[unc_summary$metric == "YPR",                 ]
       spr_row  <- unc_summary[unc_summary$metric == "SPR",                 ]
+      psd_row  <- unc_summary[unc_summary$metric == "PSD",                 ]
       psdm_row <- unc_summary[unc_summary$metric == "PSDM",                ]
+      qpr_row  <- unc_summary[unc_summary$metric == "QPR",                 ]
       mpr_row  <- unc_summary[unc_summary$metric == "MPR",                 ]
       tpr_row  <- unc_summary[unc_summary$metric == "TPR",                 ]
       mln_row  <- unc_summary[unc_summary$metric == "MeanLengthHarvested", ]
@@ -695,8 +727,14 @@ server <- function(input, output, session) {
         cat("\n")
         for (w in checks$warnings) cat(paste0("  ⚠️  WARNING: ", w, "\n"))
       }
+      if (nrow(psd_row) == 1)
+        cat(sprintf("  PSD:              %.4f [%.4f, %.4f]\n",
+                    psd_row$median, psd_row$lower95, psd_row$upper95))
       cat(sprintf("  PSD-M:            %.4f [%.4f, %.4f]\n",
                   psdm_row$median, psdm_row$lower95, psdm_row$upper95))
+      if (nrow(qpr_row) == 1)
+        cat(sprintf("  QPR:              %.2f [%.2f, %.2f] quality fish per 100 recruits\n",
+                    qpr_row$median, qpr_row$lower95, qpr_row$upper95))
       cat(sprintf("  MPR:              %.2f [%.2f, %.2f] memorable fish per 100 recruits\n",
                   mpr_row$median, mpr_row$lower95, mpr_row$upper95))
       if (nrow(tpr_row) == 1)
@@ -755,6 +793,31 @@ server <- function(input, output, session) {
     ggplotly(p)
   })
 
+  output$psd_plot <- renderPlotly({
+    req(sim_results())
+    unc        <- uncertainty_results()
+    plot_data  <- if (!is.null(unc)) unc else sim_results()
+    req(any(!is.na(plot_data[["PSD"]])))   # no quality length set
+    sub        <- if (!is.null(unc)) {
+      unc_parts <- c(
+        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+      )
+      paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
+    } else NULL
+    quality_inches <- round(input$quality_size / 25.4, 1)
+    p <- ggplot(plot_data, aes(x = "", y = PSD)) +
+      geom_violin(fill = "seagreen", alpha = 0.7, color = "black") +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      labs(title = paste0("PSD (quality ≥", quality_inches, " inches)"),
+           subtitle = sub,
+           x = "", y = "PSD") +
+      theme_minimal() +
+      theme(axis.text.x = element_blank())
+    ggplotly(p)
+  })
+
   output$psdm_plot <- renderPlotly({
     req(sim_results())
     unc        <- uncertainty_results()
@@ -774,6 +837,31 @@ server <- function(input, output, session) {
       labs(title = paste0("PSD-M (memorable ≥", memorable_inches, " inches)"),
            subtitle = sub,
            x = "", y = "PSD-M") +
+      theme_minimal() +
+      theme(axis.text.x = element_blank())
+    ggplotly(p)
+  })
+
+  output$qpr_plot <- renderPlotly({
+    req(sim_results())
+    unc        <- uncertainty_results()
+    plot_data  <- if (!is.null(unc)) unc else sim_results()
+    req(any(!is.na(plot_data[["QPR"]])))   # no quality length set
+    sub        <- if (!is.null(unc)) {
+      unc_parts <- c(
+        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+      )
+      paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
+    } else NULL
+    quality_inches <- round(input$quality_size / 25.4, 1)
+    p <- ggplot(plot_data, aes(x = "", y = QPR)) +
+      geom_violin(fill = "mediumseagreen", alpha = 0.7, color = "black") +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      labs(title = paste0("Quality Fish per 100 Recruits (quality ≥", quality_inches, " inches)"),
+           subtitle = sub,
+           x = "", y = "Quality fish per 100 recruits") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
     ggplotly(p)
@@ -881,6 +969,20 @@ server <- function(input, output, session) {
            x = "", y = "SPR") +
       theme_minimal()
     memorable_inches <- round(input$memorable_size / 25.4, 1)
+    has_psd <- "PSD_mean" %in% names(ts_data)
+    if (has_psd) {
+      quality_inches <- round(input$quality_size / 25.4, 1)
+      p2q <- ggplot(ts_data, aes(x = Year, y = PSD_mean)) +
+        annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
+                 fill = "gray", alpha = 0.2) +
+        band_geom("PSD_lower", "PSD_upper", "seagreen") +
+        geom_line(color = "seagreen", size = 1) +
+        geom_vline(xintercept = burnin_years_plot, linetype = "dotted", color = "gray40", alpha = 0.7) +
+        labs(title = paste0("PSD (quality ≥", quality_inches, "\") Over Time"),
+             subtitle = band_lbl,
+             x = "", y = "PSD") +
+        theme_minimal()
+    }
     p3 <- ggplot(ts_data, aes(x = Year, y = PSDM_mean)) +
       annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
                fill = "gray", alpha = 0.2) +
@@ -891,6 +993,19 @@ server <- function(input, output, session) {
            subtitle = band_lbl,
            x = "", y = "PSD-M") +
       theme_minimal()
+    has_qpr <- "QPR_mean" %in% names(ts_data)
+    if (has_qpr) {
+      p3q <- ggplot(ts_data, aes(x = Year, y = QPR_mean)) +
+        annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
+                 fill = "gray", alpha = 0.2) +
+        band_geom("QPR_lower", "QPR_upper", "mediumseagreen") +
+        geom_line(color = "mediumseagreen", size = 1) +
+        geom_vline(xintercept = burnin_years_plot, linetype = "dotted", color = "gray40", alpha = 0.7) +
+        labs(title = "Quality Fish per 100 Recruits Over Time",
+             subtitle = band_lbl,
+             x = "", y = "QPR") +
+        theme_minimal()
+    }
     p3b <- ggplot(ts_data, aes(x = Year, y = MPR_mean)) +
       annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
                fill = "gray", alpha = 0.2) +
@@ -924,7 +1039,8 @@ server <- function(input, output, session) {
            subtitle = paste0("Absolute egg output | Gray: burn-in | ", band_lbl),
            x = "Year", y = "Egg production") +
       theme_minimal()
-    panels <- c(list(ggplotly(p1), ggplotly(p2), ggplotly(p3), ggplotly(p3b)),
+    panels <- c(list(ggplotly(p1), ggplotly(p2)), if (has_psd) list(ggplotly(p2q)),
+                list(ggplotly(p3)), if (has_qpr) list(ggplotly(p3q)), list(ggplotly(p3b)),
                 if (has_tpr) list(ggplotly(p3c)), list(ggplotly(p4)))
     subplot(panels, nrows = length(panels), shareX = TRUE, titleY = TRUE) %>%
       layout(
@@ -1040,31 +1156,48 @@ server <- function(input, output, session) {
     )
     vul_long <- rbind(capture_data, harvest_data, trophy_data)
     has_tro  <- !is.null(length_data$VulTrophy)
+    has_qual <- !is.null(length_data[["VulQuality"]])
     if (has_tro)
       vul_long <- rbind(vul_long, data.frame(
         Length        = length_data$Length + 6,
         Vulnerability = length_data$VulTrophy,
         Type          = "VulTrophy"
       ))
+    if (has_qual)
+      vul_long <- rbind(vul_long, data.frame(
+        Length        = length_data$Length + 8,
+        Vulnerability = length_data[["VulQuality"]],
+        Type          = "VulQuality"
+      ))
     length_range <- range(length_data$Length, na.rm = TRUE)
     x_max <- ceiling(length_range[2] * 1.05 / 100) * 100
     memorable_mm <- input$memorable_size
-    vul_cols <- c(VulCapture = "blue", VulHarvest = "red", VulMem = "goldenrod", VulTrophy = "sienna")
-    vul_labs <- c(VulCapture = "Capture", VulHarvest = "Harvest", VulMem = "Memorable", VulTrophy = "Trophy")
-    vul_keep <- if (has_tro) names(vul_cols) else names(vul_cols)[1:3]
+    vul_cols <- c(VulCapture = "blue", VulHarvest = "red", VulQuality = "seagreen",
+                  VulMem = "goldenrod", VulTrophy = "sienna")
+    vul_labs <- c(VulCapture = "Capture", VulHarvest = "Harvest", VulQuality = "Quality",
+                  VulMem = "Memorable", VulTrophy = "Trophy")
+    vul_keep <- c("VulCapture", "VulHarvest", if (has_qual) "VulQuality", "VulMem",
+                  if (has_tro) "VulTrophy")
+    thr      <- c(if (has_qual) "quality", "memorable", if (has_tro) "trophy")
+    thr_text <- if (length(thr) == 1) "line: memorable size threshold." else
+      paste0("lines: ", paste(head(thr, -1), collapse = ", "), " and ", tail(thr, 1),
+             " size thresholds.")
     p <- ggplot(vul_long, aes(x = Length, y = Vulnerability, color = Type)) +
       geom_line(size = 1.2) +
       geom_vline(xintercept = memorable_mm, linetype = "dashed", color = "goldenrod", alpha = 0.6) +
       annotate("text", x = memorable_mm + 15, y = 0.5, label = "Memorable\nthreshold",
                color = "goldenrod", size = 3, hjust = 0) +
+      (if (has_qual) list(
+        geom_vline(xintercept = input$quality_size, linetype = "dashed", color = "seagreen", alpha = 0.6),
+        annotate("text", x = input$quality_size + 15, y = 0.7, label = "Quality\nthreshold",
+                 color = "seagreen", size = 3, hjust = 0))) +
       (if (has_tro) list(
         geom_vline(xintercept = input$trophy_size, linetype = "dashed", color = "sienna", alpha = 0.6),
         annotate("text", x = input$trophy_size + 15, y = 0.3, label = "Trophy\nthreshold",
                  color = "sienna", size = 3, hjust = 0))) +
       scale_x_continuous(limits = c(0, x_max), breaks = seq(0, x_max, by = 100), expand = c(0, 0)) +
       labs(title = "Vulnerability Curves by Length",
-           subtitle = paste0("Curves slightly offset for visibility. Dashed line",
-                             if (has_tro) "s: memorable and trophy size thresholds." else ": memorable size threshold."),
+           subtitle = paste0("Curves slightly offset for visibility. Dashed ", thr_text),
            x = "Total Length (mm)", y = "Vulnerability",
            color = "Type") +
       scale_color_manual(values = vul_cols[vul_keep], breaks = vul_keep,
@@ -1118,8 +1251,12 @@ server <- function(input, output, session) {
       YPR_sd = sd(results$YPR, na.rm = TRUE),
       SPR_mean = mean(results$SPR, na.rm = TRUE),
       SPR_sd = sd(results$SPR, na.rm = TRUE),
+      PSD_mean = if (all(is.na(results[["PSD"]]))) NA_real_ else mean(results[["PSD"]], na.rm = TRUE),
+      PSD_sd = if (all(is.na(results[["PSD"]]))) NA_real_ else sd(results[["PSD"]], na.rm = TRUE),
       PSDM_mean = mean(results$PSDM, na.rm = TRUE),
       PSDM_sd = sd(results$PSDM, na.rm = TRUE),
+      QPR_mean = if (all(is.na(results[["QPR"]]))) NA_real_ else mean(results[["QPR"]], na.rm = TRUE),
+      QPR_sd = if (all(is.na(results[["QPR"]]))) NA_real_ else sd(results[["QPR"]], na.rm = TRUE),
       MPR_mean = mean(results$MPR, na.rm = TRUE),
       MPR_sd = sd(results$MPR, na.rm = TRUE),
       TPR_mean = if (all(is.na(results$TPR))) NA_real_ else mean(results$TPR, na.rm = TRUE),
@@ -1175,10 +1312,12 @@ server <- function(input, output, session) {
                       scenarios$Linf[i],
                       scenarios$K[i]))
         }
-        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSDM=%.4f, MPR=%.2f, TPR=%.3f\n\n",
+        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSD=%.4f, PSD-M=%.4f, QPR=%.2f, MPR=%.2f, TPR=%.3f\n\n",
                     scenarios$YPR_mean[i],
                     scenarios$SPR_mean[i],
+                    scenarios$PSD_mean[i],
                     scenarios$PSDM_mean[i],
+                    scenarios$QPR_mean[i],
                     scenarios$MPR_mean[i],
                     scenarios$TPR_mean[i]))
       }
@@ -1215,6 +1354,21 @@ server <- function(input, output, session) {
     ggplotly(p)
   })
 
+  output$compare_psd <- renderPlotly({
+    details <- detailed_results()
+    req(nrow(details) > 0, any(!is.na(details[["PSD"]])))
+    p <- ggplot(details, aes(x = Scenario, y = PSD, fill = Scenario)) +
+      geom_violin(alpha = 0.7) +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      labs(title = "PSD Comparison",
+           x = "Scenario", y = "PSD") +
+      theme_minimal() +
+      theme(axis.text.x = element_text(angle = 45, hjust = 1),
+            legend.position = "none")
+    ggplotly(p)
+  })
+
   output$compare_psdm <- renderPlotly({
     details <- detailed_results()
     req(nrow(details) > 0)
@@ -1224,6 +1378,21 @@ server <- function(input, output, session) {
       stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
       labs(title = "PSD-M Comparison",
            x = "Scenario", y = "PSD-M") +
+      theme_minimal() +
+      theme(axis.text.x = element_text(angle = 45, hjust = 1),
+            legend.position = "none")
+    ggplotly(p)
+  })
+
+  output$compare_qpr <- renderPlotly({
+    details <- detailed_results()
+    req(nrow(details) > 0, any(!is.na(details[["QPR"]])))
+    p <- ggplot(details, aes(x = Scenario, y = QPR, fill = Scenario)) +
+      geom_violin(alpha = 0.7) +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      labs(title = "Quality Fish per 100 Recruits Comparison",
+           x = "Scenario", y = "Quality fish per 100 recruits") +
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
@@ -1270,20 +1439,24 @@ server <- function(input, output, session) {
                                         paste0("protect ", MLL_inches, "-", Slot_upper_inches, "\"")),
                                  paste0(MLL_inches, "\" min"))) %>%
       select(Scenario, Exploitation, Regulation, Linf, K,
-             YPR_mean, SPR_mean, PSDM_mean, MPR_mean, TPR_mean) %>%
+             YPR_mean, SPR_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean) %>%
       rename(
         `U (%)` = Exploitation,
         `L∞` = Linf,
         `YPR` = YPR_mean,
         `SPR` = SPR_mean,
+        PSD = PSD_mean,
         `PSD-M` = PSDM_mean,
+        QPR = QPR_mean,
         MPR = MPR_mean,
         TPR = TPR_mean
       ) %>%
       mutate(`U (%)` = round(`U (%)` * 100, 1),
              YPR = round(YPR, 4),
              SPR = round(SPR, 4),
+             PSD = round(PSD, 4),
              `PSD-M` = round(`PSD-M`, 4),
+             QPR = round(QPR, 2),
              MPR = round(MPR, 2),
              TPR = round(TPR, 3))
   }, striped = TRUE, hover = TRUE, bordered = TRUE)
@@ -1311,6 +1484,7 @@ server <- function(input, output, session) {
         Capsize          = input$capsize,  Harvlim = input$harvlim,
         mat_size         = input$mat_size, memorable_size = input$memorable_size, stock_size = input$stock_size,
         trophy_size      = input$trophy_size,
+        quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
         enable_slot      = isTRUE(input$enable_slot),
@@ -1330,7 +1504,7 @@ server <- function(input, output, session) {
         Growth_matrix  = gm$Growth_matrix, recruit_dist  = gm$recruit_dist,
         Vulcap_bins    = vc$Vulcap_bins,   Vulharv_bins  = vc$Vulharv_bins,
         trophyvul_bins = vc$trophyvul_bins, stockvul_bins = vc$stockvul_bins, Fec_bins     = vc$Fec_bins,
-        trophy_bins    = vc$trophy_bins,
+        trophy_bins    = vc$trophy_bins,   quality_bins  = vc$quality_bins,
         Wt_bins        = vc$Wt_bins,       S_bins        = vc$S_bins,
         Amax = Amax, Ymax = Ymax_yield,
         Ro = input$R0, rec_cv = input$rec_cv,
@@ -1429,6 +1603,25 @@ server <- function(input, output, session) {
     ggplotly(p)
   })
 
+  output$psd_curve_plot <- renderPlotly({
+    curve_data <- yield_curve_data()
+    req(!is.null(curve_data), any(!is.na(curve_data$PSD_mean)))
+    curve_data$PSD_lower <- pmax(0, curve_data$PSD_mean - 1.96 * curve_data$PSD_sd)
+    curve_data$PSD_upper <- pmin(1, curve_data$PSD_mean + 1.96 * curve_data$PSD_sd)
+    quality_inches <- round(input$quality_size / 25.4, 1)
+    p <- ggplot(curve_data, aes(x = U * 100, y = PSD_mean)) +
+      geom_line(color = "seagreen", size = 1.5) +
+      geom_ribbon(aes(ymin = PSD_lower, ymax = PSD_upper),
+                  alpha = 0.2, fill = "seagreen") +
+      geom_point(color = "seagreen", size = 2) +
+      labs(title = paste0("PSD (quality ≥", quality_inches, "\") vs Exploitation Rate"),
+           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           x = "Exploitation Rate (%)",
+           y = "PSD") +
+      theme_minimal()
+    ggplotly(p)
+  })
+
   output$psdm_curve_plot <- renderPlotly({
     curve_data <- yield_curve_data()
     req(!is.null(curve_data))
@@ -1444,6 +1637,25 @@ server <- function(input, output, session) {
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
            x = "Exploitation Rate (%)",
            y = "PSD-M") +
+      theme_minimal()
+    ggplotly(p)
+  })
+
+  output$qpr_curve_plot <- renderPlotly({
+    curve_data <- yield_curve_data()
+    req(!is.null(curve_data), any(!is.na(curve_data$QPR_mean)))
+    curve_data$QPR_lower <- pmax(0, curve_data$QPR_mean - 1.96 * curve_data$QPR_sd)
+    curve_data$QPR_upper <- curve_data$QPR_mean + 1.96 * curve_data$QPR_sd
+    quality_inches <- round(input$quality_size / 25.4, 1)
+    p <- ggplot(curve_data, aes(x = U * 100, y = QPR_mean)) +
+      geom_line(color = "mediumseagreen", size = 1.5) +
+      geom_ribbon(aes(ymin = QPR_lower, ymax = QPR_upper),
+                  alpha = 0.2, fill = "mediumseagreen") +
+      geom_point(color = "mediumseagreen", size = 2) +
+      labs(title = paste0("Quality Fish per 100 Recruits (quality ≥", quality_inches, "\") vs Exploitation Rate"),
+           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           x = "Exploitation Rate (%)",
+           y = "Quality fish per 100 recruits") +
       theme_minimal()
     ggplotly(p)
   })

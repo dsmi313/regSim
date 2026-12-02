@@ -1,5 +1,31 @@
 # regSim 0.2.0
 
+* New size-structure outputs: PSD (the proportion of stock-size fish that are
+  quality size, averaged over the final 50 years like PSD-M) and quality fish
+  per 100 recruits (`QPR`, computed like `MPR` with the quality length as the
+  cutoff). QPR counts a fish in every year it is quality size, so it can
+  exceed 100. Species presets gain `quality_size`, the Gabelhouse (1984a)
+  quality length (crappies 200 mm, Walleye 380, Largemouth Bass 300,
+  Smallmouth Bass 280, Channel Catfish 410, Blue Catfish 510).
+  `make_vulnerability_curves()` takes an optional `quality_size` and returns
+  `quality_bins`; `run_population_simulation()` takes `quality_bins` and adds
+  `PSD` and `QPR` to `sim_df` (all three code paths, `NA` when no quality
+  length is given) and `all_PSD` and `all_QPR` to the full output.
+  `run_yield_curve()`, `run_uncertainty_simulation()`,
+  `summarize_timeseries()`, `summarize_uncertainty_timeseries()` (new optional
+  `psd_list` and `qpr_list`), `summarize_uncertainty_results()` and
+  `summarize_length_data()` (`VulQuality`) carry them through. The app has a
+  Quality Size input between Stock Size and Memorable Size (set by the species
+  presets) and shows PSD and QPR on the Results Summary, Time Series,
+  Population Structure, Compare Scenarios and Yield Curves tabs.
+* The simulation scripts pass the quality length, so the results files gain
+  `PSD` and `QPR` columns; the scripts stop if the installed regSim does not
+  report them, and the figure scripts stop if a results file predates them.
+  `all_results_summary.csv` reports PSD, PSD-M, QPR, MPR and TPR, and
+  `supplementary_table_sensitivity.csv` adds PSD, PSD-M and QPR. The second
+  figure for each species is now PSD, MPR and TPR
+  (`figures/<species>_psd_mpr_tpr.png`, and the same in `supp figures`), with
+  PSD on a linear axis in whole numbers. Rerun `scripts/sim_everything.R`.
 * The app's About tab shows the regSim version. Input ranges now cover every
   species preset (memorable size up to 1,500 mm, L-infinity up to 2,000 mm,
   t0 down to -3; the catfish presets were outside the old ranges). The app

@@ -8,9 +8,9 @@
 #'   \code{"lmb_south"}, \code{"smb"},
 #'   \code{"channel_catfish"}, or \code{"blue_catfish"}.
 #'
-#' Stock, memorable and trophy lengths (\code{stock_size},
-#' \code{memorable_size}, \code{trophy_size}) are the Gabelhouse (1984a)
-#' metric lengths.
+#' Stock, quality, memorable and trophy lengths (\code{stock_size},
+#' \code{quality_size}, \code{memorable_size}, \code{trophy_size}) are the
+#' Gabelhouse (1984a) metric lengths.
 #'
 #' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 #' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
@@ -26,7 +26,7 @@
 get_species_preset <- function(species) {
   presets <- list(
     white_crappie = list(
-      wl_a = 2.40991e-6, wl_b = 3.38, mat_size = 180, memorable_size = 300, stock_size = 130, trophy_size = 380,
+      wl_a = 2.40991e-6, wl_b = 3.38, mat_size = 180, memorable_size = 300, stock_size = 130, quality_size = 200, trophy_size = 380,
       # nat_mort = vbk (M = K) for crappie
       linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.374,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
@@ -38,7 +38,7 @@ get_species_preset <- function(species) {
       label = "Loaded White Crappie parameters (Smith et al. 2025)"
     ),
     black_crappie = list(
-      wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180, memorable_size = 300, stock_size = 130, trophy_size = 380,
+      wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180, memorable_size = 300, stock_size = 130, quality_size = 200, trophy_size = 380,
       # nat_mort = vbk (M = K) for crappie
       linf = 381, vbk = 0.19, t0 = 0.34, nat_mort = 0.19,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
@@ -50,7 +50,7 @@ get_species_preset <- function(species) {
       label = "Loaded Black Crappie parameters (FishBase median)"
     ),
     walleye = list(
-      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 356, memorable_size = 630, stock_size = 250, trophy_size = 760,
+      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 356, memorable_size = 630, stock_size = 250, quality_size = 380, trophy_size = 760,
       harvlim = 356,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 683, vbk = 0.31, t0 = -0.52, nat_mort = 0.31 * 1.5,
@@ -64,7 +64,7 @@ get_species_preset <- function(species) {
       label = "Loaded Walleye parameters (FishBase median)"
     ),
     lmb_north = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 203, memorable_size = 510, stock_size = 200, trophy_size = 630,
+      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 203, memorable_size = 510, stock_size = 200, quality_size = 300, trophy_size = 630,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N found no
@@ -85,7 +85,7 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (North) parameters (northern growth pool median)"
     ),
     lmb_south = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 203, memorable_size = 510, stock_size = 200, trophy_size = 630,
+      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 203, memorable_size = 510, stock_size = 200, quality_size = 300, trophy_size = 630,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N found no
@@ -106,7 +106,7 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (South) parameters (southern growth pool median)"
     ),
     smb = list(
-      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 254, memorable_size = 430, stock_size = 180, trophy_size = 510,
+      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 254, memorable_size = 430, stock_size = 180, quality_size = 280, trophy_size = 510,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.39), NOT the Jensen M = 1.5 K default. B&N found no
@@ -123,7 +123,7 @@ get_species_preset <- function(species) {
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
     ),
     channel_catfish = list(
-      wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356, memorable_size = 710, stock_size = 280, trophy_size = 910,
+      wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356, memorable_size = 710, stock_size = 280, quality_size = 410, trophy_size = 910,
       harvlim = 305,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 592, vbk = 0.17, t0 = -0.62, nat_mort = 0.17 * 1.5,
@@ -135,7 +135,7 @@ get_species_preset <- function(species) {
       label = "Loaded Channel Catfish parameters (FishBase median)"
     ),
     blue_catfish = list(
-      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 350, memorable_size = 890, stock_size = 300, trophy_size = 1140,
+      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 350, memorable_size = 890, stock_size = 300, quality_size = 510, trophy_size = 1140,
       harvlim = 305,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 1300, vbk = 0.079, t0 = -1.3, nat_mort = 0.079 * 1.5,

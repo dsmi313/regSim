@@ -14,16 +14,18 @@
 #   Growth CV 0.10 and 0.20 (from the main results files)
 #   Other runs      scripts/sensitivity_results.rds        (sensitivity_runs.R)
 #
-# Size structure is reported as MPR and TPR: memorable-size and trophy-size
-# fish in the population per 100 recruits (final 50 years). PSD-M stays in
-# all_results_summary.csv for reference only.
+# Size structure in the figures is PSD (quality-size fish as a proportion of
+# stock-size fish), MPR and TPR (memorable-size and trophy-size fish in the
+# population per 100 recruits), all over the final 50 years. The CSV files
+# also report PSD-M (memorable-size fish as a proportion of stock-size fish)
+# and QPR (quality-size fish per 100 recruits).
 #
 # Outputs:
-#   figures/<species>_spr_ypr.png          SPR and YPR, and MPR and TPR (log
-#   figures/<species>_mpr_tpr.png          axes), by regulation at three
-#                                          exploitation rates, one row per
-#                                          growth rate; species = crappie,
-#                                          walleye, lmb
+#   figures/<species>_spr_ypr.png          SPR and YPR, and PSD, MPR and TPR
+#   figures/<species>_psd_mpr_tpr.png      (MPR and TPR on log axes), by
+#                                          regulation at three exploitation
+#                                          rates, one row per growth rate;
+#                                          species = crappie, walleye, lmb
 #   all_results_summary.csv                every run, every combination: mean,
 #                                          2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
@@ -59,16 +61,21 @@ summarise_results <- function(df, analysis) {
       SPR_q975  = quantile(SPR,  0.975),  SPR_sd  = sd(SPR),
       YPR_mean  = mean(YPR),  YPR_q025  = quantile(YPR,  0.025),
       YPR_q975  = quantile(YPR,  0.975),  YPR_sd  = sd(YPR),
+      # PSD: proportion of stock-size fish that are quality size
+      PSD_mean  = mean(PSD),  PSD_q025  = quantile(PSD,  0.025),
+      PSD_q975  = quantile(PSD,  0.975),  PSD_sd  = sd(PSD),
+      # PSD-M: proportion of stock-size fish that are memorable size
+      PSDM_mean = mean(PSDM), PSDM_q025 = quantile(PSDM, 0.025),
+      PSDM_q975 = quantile(PSDM, 0.975), PSDM_sd = sd(PSDM),
+      # QPR: quality-size fish in the population per 100 recruits
+      QPR_mean  = mean(QPR),  QPR_q025  = quantile(QPR,  0.025),
+      QPR_q975  = quantile(QPR,  0.975),  QPR_sd  = sd(QPR),
       # MPR: memorable-size fish in the population per 100 recruits
       MPR_mean  = mean(MPR),  MPR_q025  = quantile(MPR,  0.025),
       MPR_q975  = quantile(MPR,  0.975),  MPR_sd  = sd(MPR),
       # TPR: trophy-size fish in the population per 100 recruits
       TPR_mean  = mean(TPR),  TPR_q025  = quantile(TPR,  0.025),
       TPR_q975  = quantile(TPR,  0.975),  TPR_sd  = sd(TPR),
-      # PSD-M: proportion of stock-size fish that are memorable size (kept
-      # for reference; the figures and Table S1 use MPR and TPR)
-      PSDM_mean = mean(PSDM), PSDM_q025 = quantile(PSDM, 0.025),
-      PSDM_q975 = quantile(PSDM, 0.975), PSDM_sd = sd(PSDM),
       n = n(),
       .groups = "drop"
     )
@@ -92,13 +99,13 @@ rm(crappie_all, walleye_all, lmb_all)
 
 dir.create("figures", showWarnings = FALSE)
 
-# Two figures per species (SPR and YPR; MPR and TPR), each with one row per
-# growth rate (Largemouth Bass: southern presets, see R/growth_presets.R).
+# Two figures per species (SPR and YPR; PSD, MPR and TPR), each with one row
+# per growth rate (Largemouth Bass: southern presets, see R/growth_presets.R).
 # Regulations and exploitation rates for each species are in species_figs
 # (scripts/figure_functions.R).
 main <- list(white_crappie = crappie, walleye = walleye, lmb_south = lmb)
-for (sp in names(main)) for (metrics in list(c("SPR", "YPR"), c("MPR", "TPR"))) {
-  size <- violin_size(3)
+for (sp in names(main)) for (metrics in figure_sets) {
+  size <- violin_size(3, length(metrics))
   ggsave(sprintf("figures/%s_%s.png", species_figs[[sp]]$tag,
                  tolower(paste(metrics, collapse = "_"))),
          make_violin_figure(main[[sp]], sp, metrics),
@@ -130,14 +137,15 @@ all_summary |>
   write.csv("all_results_summary.csv", row.names = FALSE)
 
 # ── Supplementary table: each sensitivity run vs the main result ─────────────
-# SPR in percent, difference in percentage points; YPR in kg, MPR in memorable
-# fish per 100 recruits and TPR in trophy fish per 100 recruits, differences
-# as percent change from the main result.
+# SPR, PSD and PSD-M in percent, differences in percentage points; YPR in kg,
+# and QPR, MPR and TPR in quality, memorable and trophy fish per 100 recruits,
+# differences as percent change from the main result.
 main_ref <- all_summary |>
   filter(analysis == "Main") |>
   select(species, scenario, growth_preset, U, DisMort,
          SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean,
-         TPR_main = TPR_mean)
+         TPR_main = TPR_mean, QPR_main = QPR_mean, PSD_main = PSD_mean,
+         PSDM_main = PSDM_mean)
 
 # The no-dome runs also include growth CV 0.10 and 0.20; only CV 0.15 is
 # compared here so each row changes one assumption.
@@ -146,7 +154,8 @@ all_summary |>
          growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
   select(species, analysis, scenario, growth_preset, U, DisMort,
          SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean,
-         TPR_sens = TPR_mean) |>
+         TPR_sens = TPR_mean, QPR_sens = QPR_mean, PSD_sens = PSD_mean,
+         PSDM_sens = PSDM_mean) |>
   left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "DisMort")) |>
   transmute(
     Species            = species,
@@ -161,6 +170,17 @@ all_summary |>
     YPR_main_kg        = round(YPR_main, 3),
     YPR_sens_kg        = round(YPR_sens, 3),
     YPR_change_pct     = round(100 * (YPR_sens - YPR_main) / YPR_main, 1),
+    PSD_main_pct       = round(100 * PSD_main, 1),
+    PSD_sens_pct       = round(100 * PSD_sens, 1),
+    PSD_diff_points    = round(100 * (PSD_sens - PSD_main), 1),
+    PSDM_main_pct      = round(100 * PSDM_main, 1),
+    PSDM_sens_pct      = round(100 * PSDM_sens, 1),
+    PSDM_diff_points   = round(100 * (PSDM_sens - PSDM_main), 1),
+    QPR_main_per100    = round(QPR_main, 2),
+    QPR_sens_per100    = round(QPR_sens, 2),
+    QPR_change_pct     = ifelse(QPR_main > 0,
+                                round(100 * (QPR_sens - QPR_main) / QPR_main, 1),
+                                NA_real_),
     MPR_main_per100    = round(MPR_main, 2),
     MPR_sens_per100    = round(MPR_sens, 2),
     MPR_change_pct     = ifelse(MPR_main > 0,

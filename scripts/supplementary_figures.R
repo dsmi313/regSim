@@ -14,8 +14,9 @@
 #                                    dome 560-620 mm, largemouth bass dome
 #
 # Outputs (folder "supp figures"):
-#   <sensitivity>_<species>_spr_ypr.png SPR and YPR, and MPR and TPR,
-#   <sensitivity>_<species>_mpr_tpr.png violins with one row per growth rate
+#   <sensitivity>_<species>_spr_ypr.png     SPR and YPR, and PSD, MPR and
+#   <sensitivity>_<species>_psd_mpr_tpr.png TPR, violins with one row per
+#                                           growth rate
 #                                       (Fixed M: slow and fast only, since
 #                                       moderate growth is the main run)
 #   figure_index.csv                    one row per figure, for captions
@@ -43,21 +44,21 @@ slug <- function(x) gsub("[^a-z0-9]+", "_", tolower(x))
 
 index <- list()
 
-# The two violin figures (SPR and YPR; MPR and TPR) for one species in one
+# The two violin figures (SPR and YPR; PSD, MPR and TPR) for one species in one
 # sensitivity run, recorded in the index.
 save_supp <- function(df, species_key, sensitivity) {
   cfg     <- species_figs[[species_key]]
   df      <- mutate(df, scenario = short_scenario(scenario))
   growths <- intersect(growth_levels, unique(df$growth_preset))
-  size    <- violin_size(length(growths))
-  for (metrics in list(c("SPR", "YPR"), c("MPR", "TPR"))) {
+  for (metrics in figure_sets) {
+    size <- violin_size(length(growths), length(metrics))
     f <- sprintf("%s_%s_%s.png", slug(sensitivity), cfg$tag,
                  tolower(paste(metrics, collapse = "_")))
     ggsave(file.path(supp_dir, f), make_violin_figure(df, species_key, metrics),
            width = size[1], height = size[2], dpi = 300)
     index[[length(index) + 1]] <<- data.frame(
       file = f, species = species_name[[species_key]], sensitivity = sensitivity,
-      figure = paste(metrics, collapse = " and "),
+      figure = sub(",([^,]*)$", " and\\1", paste(metrics, collapse = ", ")),
       growth = paste(growths, collapse = ", "))
   }
   cat(sprintf("  %-24s %-16s done\n", sensitivity, species_name[[species_key]]))

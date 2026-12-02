@@ -102,10 +102,13 @@ sample_mortality_parameters <- function(nat_mort, U, DisMort, cv, n) {
 #'   memorable).
 #' @param trophy_bins Trophy-size share passed to
 #'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} TPR.
+#' @param quality_bins Quality-size share passed to
+#'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} PSD
+#'   and QPR.
 #' @param progress_fn Optional \code{function(k, n)} for progress reporting.
 #'
 #' @return A data.frame with \code{nsim} rows and columns \code{YPR},
-#'   \code{SPR}, \code{PSDM}, \code{MPR}, \code{TPR},
+#'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
 #'   \code{MeanLengthHarvested}, \code{nat_mort}, \code{U}, \code{DisMort}.
 #' @export
 run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
@@ -121,7 +124,8 @@ run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
                                        enable_depensation = FALSE,
                                        progress_fn        = NULL,
                                        stockvul_bins      = NULL,
-                                       trophy_bins        = NULL) {
+                                       trophy_bins        = NULL,
+                                       quality_bins       = NULL) {
   params  <- sample_mortality_parameters(nat_mort, U, DisMort, cv, nsim)
   results <- vector("list", nsim)
 
@@ -137,7 +141,7 @@ run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
       Growth_matrix  = Growth_matrix,   recruit_dist  = recruit_dist,
       Vulcap_bins    = Vulcap_bins,     Vulharv_bins  = Vulharv_bins,
       trophyvul_bins = trophyvul_bins,   stockvul_bins = stockvul_bins,  Fec_bins      = Fec_bins,
-      trophy_bins    = trophy_bins,
+      trophy_bins    = trophy_bins,     quality_bins  = quality_bins,
       Wt_bins        = Wt_bins,         S_bins        = S_bins_k,
       Amax           = Amax,            Ymax          = Ymax,
       Ro             = Ro,              rec_cv        = rec_cv,
@@ -154,7 +158,11 @@ run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
     results[[k]] <- data.frame(
       YPR                 = mean(df_k$YPR,                 na.rm = TRUE),
       SPR                 = mean(df_k$SPR,                 na.rm = TRUE),
+      PSD                 = if (all(is.na(df_k$PSD))) NA_real_ else
+                              mean(df_k$PSD, na.rm = TRUE),
       PSDM                = mean(df_k$PSDM,                na.rm = TRUE),
+      QPR                 = if (all(is.na(df_k$QPR))) NA_real_ else
+                              mean(df_k$QPR, na.rm = TRUE),
       MPR                 = mean(df_k$MPR,                 na.rm = TRUE),
       TPR                 = if (all(is.na(df_k$TPR))) NA_real_ else
                               mean(df_k$TPR, na.rm = TRUE),
@@ -222,16 +230,20 @@ sample_growth_parameters <- function(Linf, vbk, cv, n) {
 #'   draw; when given, \code{MPR_*} columns are added.
 #' @param tpr_list Optional list of \code{all_TPR} matrices, one per parameter
 #'   draw; when given, \code{TPR_*} columns are added.
+#' @param psd_list,qpr_list Optional lists of \code{all_PSD} and
+#'   \code{all_QPR} matrices, one per parameter draw; when given,
+#'   \code{PSD_*} and \code{QPR_*} columns are added.
 #'
 #' @return A data.frame with one row per year and \code{median}/\code{lower}/
 #'   \code{upper} columns for each metric (\code{YPR_*}, \code{SPR_*},
-#'   \code{PSDM_*}, \code{EggProd_*}, and \code{MPR_*} and \code{TPR_*}
-#'   when those lists are given).
+#'   \code{PSDM_*}, \code{EggProd_*}, and \code{MPR_*}, \code{TPR_*},
+#'   \code{PSD_*} and \code{QPR_*} when those lists are given).
 #' @importFrom stats median quantile
 #' @export
 summarize_uncertainty_timeseries <- function(ypr_list, spr_list, psdm_list,
                                              egg_list, Ymax, mpr_list = NULL,
-                                             tpr_list = NULL) {
+                                             tpr_list = NULL, psd_list = NULL,
+                                             qpr_list = NULL) {
   band <- function(mat_list) {
     pooled <- do.call(cbind, mat_list)  # Ymax x (ndraws * nsim_inner)
     list(
@@ -258,6 +270,14 @@ summarize_uncertainty_timeseries <- function(ypr_list, spr_list, psdm_list,
     t <- band(tpr_list)
     out$TPR_med <- t$med; out$TPR_lower <- t$lower; out$TPR_upper <- t$upper
   }
+  if (!is.null(psd_list)) {
+    q <- band(psd_list)
+    out$PSD_med <- q$med; out$PSD_lower <- q$lower; out$PSD_upper <- q$upper
+  }
+  if (!is.null(qpr_list)) {
+    r <- band(qpr_list)
+    out$QPR_med <- r$med; out$QPR_lower <- r$lower; out$QPR_upper <- r$upper
+  }
   out
 }
 
@@ -275,10 +295,12 @@ summarize_uncertainty_timeseries <- function(ypr_list, spr_list, psdm_list,
 #' @importFrom stats median quantile
 #' @export
 summarize_uncertainty_results <- function(results_df) {
-  metrics <- intersect(c("YPR", "SPR", "PSDM", "MPR", "TPR"), names(results_df))
-  # TPR is all NA when no trophy length was given; leave it out then.
-  if ("TPR" %in% metrics && all(is.na(results_df$TPR)))
-    metrics <- setdiff(metrics, "TPR")
+  metrics <- intersect(c("YPR", "SPR", "PSD", "PSDM", "QPR", "MPR", "TPR"), names(results_df))
+  # TPR, PSD and QPR are all NA when no trophy or quality length was given;
+  # leave them out then.
+  for (m in c("TPR", "PSD", "QPR"))
+    if (m %in% metrics && all(is.na(results_df[[m]])))
+      metrics <- setdiff(metrics, m)
   rows <- lapply(metrics, function(m) {
     x <- results_df[[m]]
     data.frame(
