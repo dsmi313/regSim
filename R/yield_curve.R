@@ -2,8 +2,9 @@
 #'
 #' Sweeps a set of exploitation rates, running
 #' \code{\link{run_population_simulation}} at each and aggregating the replicate
-#' results into per-rate means and standard deviations for YPR, SPR, proportion
-#' memorable, equilibrium recruitment, and total yield.
+#' results into per-rate means and standard deviations for YPR, SPR, PSD-M,
+#' memorable fish per 100 recruits (MPR), equilibrium recruitment, and total
+#' yield.
 #'
 #' @param bin_midpoints,length_bins Length-bin midpoints and edges (mm).
 #' @param Growth_matrix,recruit_dist Outputs of \code{\link{make_growth_matrix}}.
@@ -26,8 +27,8 @@
 #'   exploitation rate (e.g. to drive a Shiny progress bar).
 #'
 #' @return A data.frame with one row per exploitation rate and columns
-#'   \code{U}, plus mean/sd (and replicate count) for YPR, SPR, proportion
-#'   memorable, recruitment, and total yield.
+#'   \code{U}, plus mean/sd (and replicate count) for YPR, SPR, PSD-M, MPR,
+#'   recruitment, and total yield.
 #' @importFrom stats sd
 #' @export
 run_yield_curve <- function(bin_midpoints, length_bins,
@@ -52,6 +53,8 @@ run_yield_curve <- function(bin_midpoints, length_bins,
     SPR_n           = integer(n_points),
     PSDM_mean       = numeric(n_points), PSDM_sd       = numeric(n_points),
     PSDM_n          = integer(n_points),
+    MPR_mean        = numeric(n_points), MPR_sd        = numeric(n_points),
+    MPR_n           = integer(n_points),
     Recruit_mean    = numeric(n_points), Recruit_sd    = numeric(n_points),
     TotalYield_mean = numeric(n_points), TotalYield_sd = numeric(n_points)
   )
@@ -87,6 +90,9 @@ run_yield_curve <- function(bin_midpoints, length_bins,
     curve_results$PSDM_mean[u_idx]       <- mean(df$PSDM,       na.rm = TRUE)
     curve_results$PSDM_sd[u_idx]         <- sd(df$PSDM,         na.rm = TRUE)
     curve_results$PSDM_n[u_idx]          <- nsim
+    curve_results$MPR_mean[u_idx]        <- mean(df$MPR,        na.rm = TRUE)
+    curve_results$MPR_sd[u_idx]          <- sd(df$MPR,          na.rm = TRUE)
+    curve_results$MPR_n[u_idx]           <- nsim
     curve_results$Recruit_mean[u_idx]    <- mean(df$Recruit,    na.rm = TRUE)
     curve_results$Recruit_sd[u_idx]      <- sd(df$Recruit,      na.rm = TRUE)
     curve_results$TotalYield_mean[u_idx] <- mean(total_yield_vals, na.rm = TRUE)

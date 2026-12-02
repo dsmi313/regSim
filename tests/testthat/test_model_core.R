@@ -166,9 +166,11 @@ test_that("run_population_simulation returns expected structure (full output)", 
                  c(inp, collect_full_output = TRUE))
 
   expect_named(out, c("sim_df", "burnin_years",
-                      "all_YPR", "all_SPR", "all_PSDM", "all_EggProd",
+                      "all_YPR", "all_SPR", "all_PSDM", "all_MPR", "all_EggProd",
                       "all_Abundance", "all_AgeAbundance"),
                ignore.order = TRUE)
+  expect_named(out$sim_df, c("sim", "YPR", "SPR", "PSDM", "MPR",
+                             "MeanLengthHarvested", "Recruit"))
   expect_equal(nrow(out$sim_df), inp$nsim)
   expect_equal(ncol(out$all_YPR), inp$nsim)
   expect_equal(nrow(out$all_YPR), inp$Ymax)
@@ -257,7 +259,53 @@ test_that("fast path sim_df columns are finite and biologically plausible", {
   expect_true(all(df$SPR    >= 0))
   expect_true(all(df$YPR    >= 0, na.rm = TRUE))
   expect_true(all(df$PSDM   >= 0 & df$PSDM   <= 1, na.rm = TRUE))
+  expect_true(all(is.finite(df$MPR) & df$MPR >= 0))
   expect_true(all(df$Recruit > 0, na.rm = TRUE))
+})
+
+# Two bins; every fish moves to the memorable bin at age 2 and survival is 0.5
+# per year with no fishing, so each recruit adds 0.5 + 0.25 = 0.75 memorable
+# fish to the population (ages 2 and 3): MPR = 75 per 100 recruits.
+make_mpr_inputs <- function() {
+  list(
+    bin_midpoints = c(5, 15), length_bins = c(0, 10, 20),
+    Growth_matrix = matrix(c(0, 0, 1, 1), 2, 2), recruit_dist = c(1, 0),
+    Vulcap_bins = c(0, 0), Vulharv_bins = c(0, 0), trophyvul_bins = c(0, 1),
+    Fec_bins = c(0, 1), Wt_bins = c(0, 0), S_bins = c(0.5, 0.5),
+    Amax = 3L, Ymax = 100L, Ro = 1000, rec_cv = 0, U = 0, DisMort = 0, nsim = 1
+  )
+}
+
+test_that("MPR is memorable fish in the population per 100 recruits", {
+  inp <- make_mpr_inputs()
+  vectorized <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  full       <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  # DDR at U = 0 keeps recruitment at Ro and runs the year-by-year loop
+  loop       <- do.call(run_population_simulation,
+                        c(inp, collect_full_output = FALSE, enable_ddr = TRUE))
+  expect_equal(vectorized$sim_df$MPR, 75)
+  expect_equal(full$sim_df$MPR, 75)
+  expect_equal(loop$sim_df$MPR, 75)
+})
+
+test_that("annual MPR time series averages to the reported MPR", {
+  inp <- make_wc_inputs(nsim = 10)
+  set.seed(23)
+  out <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  idx <- (inp$Ymax - 49L):inp$Ymax
+  expect_equal(colMeans(out$all_MPR[idx, , drop = FALSE]), out$sim_df$MPR)
+})
+
+test_that("MPR does not depend on the stock-size length, unlike PSD-M", {
+  g  <- make_wc_grid()
+  vc <- make_vulnerability_curves(g$bin_midpoints, 204, 254, 180, 305,
+                                  2.40991e-6, 3.38, 0.374, 1.27, stock_size = 127)
+  inp <- make_wc_inputs(nsim = 1); inp$rec_cv <- 0
+  all_fish <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  inp$stockvul_bins <- vc$stockvul_bins
+  stock    <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  expect_equal(stock$sim_df$MPR, all_fish$sim_df$MPR)
+  expect_false(isTRUE(all.equal(stock$sim_df$PSDM, all_fish$sim_df$PSDM)))
 })
 
 test_that("stochastic YPR is not inflated relative to deterministic YPR", {

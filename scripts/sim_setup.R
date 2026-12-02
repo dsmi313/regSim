@@ -14,14 +14,27 @@
 library(future.apply)
 library(progressr)
 
-# Stop before any runs if the installed regSim still uses the old logistic
-# PSD-M curves (reinstall regSim from this repo first).
+# Stop before any runs if the installed regSim is out of date: it still uses
+# the old logistic PSD-M curves, or it does not report MPR (memorable fish per
+# 100 recruits). Reinstall regSim from this repo first.
 local({
   vc <- regSim::make_vulnerability_curves(c(295, 305), 100, 0, 100, 300,
                                           1e-5, 3, 0.3, 1)
   if (!isTRUE(all.equal(vc$trophyvul_bins, c(0, 1))))
     stop("The installed regSim uses the old logistic PSD-M. Reinstall it from ",
          "this repo (devtools::install()) and run the script again.")
+  out <- regSim::run_population_simulation(
+    bin_midpoints = c(295, 305), length_bins = c(290, 300, 310),
+    Growth_matrix = diag(2), recruit_dist = c(1, 0),
+    Vulcap_bins = vc$Vulcap_bins, Vulharv_bins = vc$Vulharv_bins,
+    trophyvul_bins = vc$trophyvul_bins, Fec_bins = vc$Fec_bins,
+    Wt_bins = vc$Wt_bins, S_bins = vc$S_bins, Amax = 2, Ymax = 30,
+    Ro = 100, rec_cv = 0, U = 0, DisMort = 0, nsim = 1,
+    collect_full_output = FALSE)
+  if (!"MPR" %in% names(out$sim_df))
+    stop("The installed regSim does not report MPR (memorable fish per 100 ",
+         "recruits). Reinstall it from this repo (devtools::install()) and run ",
+         "the script again.")
 })
 
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())

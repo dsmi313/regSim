@@ -15,6 +15,10 @@
 #   Growth CV 0.10 and 0.20 (from the main results files)
 #   Other runs      scripts/sensitivity_results.rds        (sensitivity_runs.R)
 #
+# Size structure is reported as MPR: memorable-size fish in the population per
+# 100 recruits (final 50 years). PSD-M stays in all_results_summary.csv for
+# reference only.
+#
 # Outputs:
 #   figures/*.png                          Figures 1-6 (main results)
 #   all_results_summary.csv                every run, every combination: mean,
@@ -39,7 +43,11 @@ summarise_results <- function(df, analysis) {
       SPR_q975  = quantile(SPR,  0.975),  SPR_sd  = sd(SPR),
       YPR_mean  = mean(YPR),  YPR_q025  = quantile(YPR,  0.025),
       YPR_q975  = quantile(YPR,  0.975),  YPR_sd  = sd(YPR),
-      # PSD-M: proportion of stock-size fish that are memorable size
+      # MPR: memorable-size fish in the population per 100 recruits
+      MPR_mean  = mean(MPR),  MPR_q025  = quantile(MPR,  0.025),
+      MPR_q975  = quantile(MPR,  0.975),  MPR_sd  = sd(MPR),
+      # PSD-M: proportion of stock-size fish that are memorable size (kept
+      # for reference; the figures and Table S1 use MPR)
       PSDM_mean = mean(PSDM), PSDM_q025 = quantile(PSDM, 0.025),
       PSDM_q975 = quantile(PSDM, 0.975), PSDM_sd = sd(PSDM),
       n = n(),
@@ -120,12 +128,13 @@ all_summary |>
   write.csv("all_results_summary.csv", row.names = FALSE)
 
 # ── Supplementary table: each sensitivity run vs the main result ─────────────
-# SPR and PSD-M in percent, differences in percentage points; YPR in kg,
-# difference as percent change from the main result.
+# SPR in percent, difference in percentage points; YPR in kg and MPR in
+# memorable fish per 100 recruits, differences as percent change from the
+# main result.
 main_ref <- all_summary |>
   filter(analysis == "Main") |>
   select(species, scenario, growth_preset, U, DisMort,
-         SPR_main = SPR_mean, YPR_main = YPR_mean, PSDM_main = PSDM_mean)
+         SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean)
 
 # The no-dome runs also include growth CV 0.10 and 0.20; only CV 0.15 is
 # compared here so each row changes one assumption.
@@ -133,7 +142,7 @@ all_summary |>
   filter(analysis != "Main",
          growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
   select(species, analysis, scenario, growth_preset, U, DisMort,
-         SPR_sens = SPR_mean, YPR_sens = YPR_mean, PSDM_sens = PSDM_mean) |>
+         SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean) |>
   left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "DisMort")) |>
   transmute(
     Species            = species,
@@ -148,9 +157,11 @@ all_summary |>
     YPR_main_kg        = round(YPR_main, 3),
     YPR_sens_kg        = round(YPR_sens, 3),
     YPR_change_pct     = round(100 * (YPR_sens - YPR_main) / YPR_main, 1),
-    PSDM_main_pct      = round(100 * PSDM_main, 1),
-    PSDM_sens_pct      = round(100 * PSDM_sens, 1),
-    PSDM_diff_points   = round(100 * (PSDM_sens - PSDM_main), 1)
+    MPR_main_per100    = round(MPR_main, 2),
+    MPR_sens_per100    = round(MPR_sens, 2),
+    MPR_change_pct     = ifelse(MPR_main > 0,
+                                round(100 * (MPR_sens - MPR_main) / MPR_main, 1),
+                                NA_real_)
   ) |>
   arrange(Species, Sensitivity, Scenario, Growth, U) |>
   write.csv("supplementary_table_sensitivity.csv", row.names = FALSE)

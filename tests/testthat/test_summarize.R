@@ -38,6 +38,16 @@ test_that("summarize_timeseries means match rowMeans of the input", {
   expect_equal(ts$EggProd_mean, rowMeans(s$all_EggProd))
 })
 
+test_that("summarize_timeseries adds MPR columns when all_MPR is present", {
+  s  <- make_fake_sim_out(Ymax = 5, nsim = 4)
+  expect_false("MPR_mean" %in% names(summarize_timeseries(s, Ymax = 5)))
+  s$all_MPR <- matrix(seq_len(20) / 2, 5, 4)
+  ts <- summarize_timeseries(s, Ymax = 5)
+  expect_equal(ts$MPR_mean, rowMeans(s$all_MPR))
+  expect_true(all(ts$MPR_lower >= 0))
+  expect_true(all(ts$MPR_lower <= ts$MPR_mean & ts$MPR_mean <= ts$MPR_upper))
+})
+
 test_that("summarize_timeseries lower bounds are clamped at 0 and PSDM_upper at 1", {
   s  <- make_fake_sim_out()
   ts <- summarize_timeseries(s, Ymax = 5)
