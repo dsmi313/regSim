@@ -265,12 +265,33 @@ make_violin_figure <- function(df, scen_levels, target_U,
             align = "h", axis = "tb")
 }
 
+# Log10 y-axis for the MPR and TPR figure, from the lowest to the highest
+# value shown (lo, hi). The axis runs from the tick at or below the lowest
+# value to the tick at or above the highest, so every panel has a labelled
+# tick at both ends. Ticks are denser when the panel spans less of a decade.
+# A log axis cannot reach zero.
+log_y_axis <- function(lo, hi) {
+  span  <- log10(hi / lo)
+  steps <- if (span < 0.8) c(1, 1.5, 2, 3, 4, 5, 7)
+           else if (span < 1.3) c(1, 1.5, 2, 3, 5, 7)
+           else c(1, 2, 3, 5)
+  ticks <- sort(as.vector(outer(steps, 10^(-3:3))))
+  # 5% tolerance: a bar just past a tick does not add a whole extra tick
+  t_lo <- max(ticks[ticks <= lo * 1.05])
+  t_hi <- min(ticks[ticks >= hi / 1.05])
+  scale_y_log10(limits = c(min(t_lo, lo), max(t_hi, hi)),
+                breaks = ticks[ticks >= t_lo & ticks <= t_hi],
+                labels = scales::label_number(drop0trailing = TRUE))
+}
+
 # MPR and TPR (memorable and trophy fish per 100 recruits) for every
 # regulation at the exploitation rates in the violin figures, at one growth
 # rate. `results` is a named list of per-replicate results with short scenario
 # labels, named by species key (see species_figs); one row per species, in
 # list order. Points are means and bars the 2.5% and 97.5% quantiles across
-# replicates, as in the violin figures.
+# replicates, as in the violin figures. The y-axis is log10 so that the
+# regulations stay readable at high U, where all values are small; equal
+# vertical gaps are equal ratios.
 make_mpr_tpr_figure <- function(results, growth = "moderate") {
   panels <- list(); legends <- list()
   for (sp in names(results)) {
@@ -287,7 +308,12 @@ make_mpr_tpr_figure <- function(results, growth = "moderate") {
              U_label  = factor(scales::percent(U, accuracy = 1),
                                levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
     dodge <- position_dodge(width = 0.6)
+    if (any(summ$MPR_lo <= 0 | summ$TPR_lo <= 0))
+      warning(species_name[[sp]], ": a 2.5% quantile of MPR or TPR is 0, which ",
+              "the log axis cannot show; that bar is dropped.")
     for (m in c("MPR", "TPR")) {
+      shown <- unlist(summ[c(paste0(m, "_lo"), paste0(m, "_hi"))])
+      shown <- shown[shown > 0]
       p <- ggplot(summ, aes(x = U_label, y = .data[[paste0(m, "_mean")]],
                             colour = scenario)) +
         geom_errorbar(aes(ymin = .data[[paste0(m, "_lo")]], ymax = .data[[paste0(m, "_hi")]]),
@@ -296,7 +322,7 @@ make_mpr_tpr_figure <- function(results, growth = "moderate") {
         scale_colour_manual(values = scenario_colors(cfg$scen_levels),
                             labels = italicize_DU, name = NULL) +
         guides(colour = guide_legend(override.aes = list(size = 2.5))) +
-        scale_y_continuous(limits = c(0, NA)) +
+        log_y_axis(min(shown), max(shown)) +
         labs(x = NULL, y = m) +
         theme_bw(base_size = 12) +
         theme(legend.position    = "none",

@@ -25,7 +25,8 @@
   New Figure 4 (`figures/mpr_tpr.png`, from `make_mpr_tpr_figure()`) shows
   MPR and TPR for all three species at moderate growth: one row per species,
   means with 2.5% and 97.5% quantiles for each regulation at each U, in the
-  same regulation colors as the violins. The line figures (now SPR, YPR, MPR
+  same regulation colors as the violins, on a log10 y-axis (ticks at both
+  ends of every panel) so the regulations stay readable at high U. The line figures (now SPR, YPR, MPR
   and TPR against U by growth) move to the supplement, including the main
   results (`supp figures/main_line_<species>.png`).
 * Manuscript and supplementary figures set the variables *D* and *U* in
