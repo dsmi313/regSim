@@ -48,6 +48,27 @@ test_that("summarize_timeseries adds MPR columns when all_MPR is present", {
   expect_true(all(ts$MPR_lower <= ts$MPR_mean & ts$MPR_mean <= ts$MPR_upper))
 })
 
+test_that("summarize_timeseries adds PSD columns when all_PSD is present", {
+  s  <- make_fake_sim_out(Ymax = 5, nsim = 4)
+  expect_false("PSD_mean" %in% names(summarize_timeseries(s, Ymax = 5)))
+  s$all_PSD <- matrix(seq_len(20) / 25, 5, 4)
+  ts <- summarize_timeseries(s, Ymax = 5)
+  expect_equal(ts$PSD_mean, rowMeans(s$all_PSD))
+  # A proportion: the band stays within 0 and 1
+  expect_true(all(ts$PSD_lower >= 0 & ts$PSD_upper <= 1))
+  expect_true(all(ts$PSD_lower <= ts$PSD_mean & ts$PSD_mean <= ts$PSD_upper))
+})
+
+test_that("summarize_timeseries adds QPR columns when all_QPR is present", {
+  s  <- make_fake_sim_out(Ymax = 5, nsim = 4)
+  expect_false("QPR_mean" %in% names(summarize_timeseries(s, Ymax = 5)))
+  s$all_QPR <- matrix(seq_len(20), 5, 4)
+  ts <- summarize_timeseries(s, Ymax = 5)
+  expect_equal(ts$QPR_mean, rowMeans(s$all_QPR))
+  expect_true(all(ts$QPR_lower >= 0))
+  expect_true(all(ts$QPR_lower <= ts$QPR_mean & ts$QPR_mean <= ts$QPR_upper))
+})
+
 test_that("summarize_timeseries adds TPR columns when all_TPR is present", {
   s  <- make_fake_sim_out(Ymax = 5, nsim = 4)
   expect_false("TPR_mean" %in% names(summarize_timeseries(s, Ymax = 5)))
@@ -84,6 +105,9 @@ test_that("summarize_length_data binds selectivity curves and abundance stats", 
   expect_equal(ld$VulHarvest, vc$Vulharv_bins)
   expect_equal(ld$Abundance_mean, rowMeans(s$all_Abundance))
   expect_true(all(ld$Abundance_lower >= 0))
+  expect_false("VulQuality" %in% names(ld))
+  vc$quality_bins <- c(0, 0.5, 1)
+  expect_equal(summarize_length_data(s, c(50, 150, 250), vc)$VulQuality, c(0, 0.5, 1))
 })
 
 # ---- summarize_age_data ------------------------------------------------------

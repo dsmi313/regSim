@@ -112,6 +112,21 @@ test_that("trophy length is a cutoff too, and is NULL unless given", {
     b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27, trophy_size = NA)$trophy_bins)
 })
 
+test_that("quality length is a cutoff too, and is NULL unless given", {
+  g  <- make_wc_grid()
+  b  <- g$bin_midpoints
+  vc <- make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27, quality_size = 200
+  )
+  expect_equal(vc$quality_bins, as.numeric(b >= 200))
+  # The memorable cutoff is unchanged by the quality length
+  expect_equal(vc$trophyvul_bins, as.numeric(b >= 300))
+  expect_null(make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27)$quality_bins)
+  expect_null(make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27, quality_size = NA)$quality_bins)
+})
+
 test_that("make_vulnerability_curves fecundity and weight are non-negative", {
   g  <- make_wc_grid()
   vc <- make_vulnerability_curves(
@@ -150,7 +165,7 @@ test_that("make_vulnerability_curves returns expected named list", {
     g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
   )
   expected_names <- c("Vulcap_bins", "Vulharv_bins", "trophyvul_bins", "trophy_bins",
-                      "stockvul_bins", "Fec_bins", "Wt_bins", "M_bins", "S_bins",
+                      "quality_bins", "stockvul_bins", "Fec_bins", "Wt_bins", "M_bins", "S_bins",
                       "maturity_ogive_bins")
   expect_named(vc, expected_names, ignore.order = TRUE)
 })
@@ -185,10 +200,13 @@ test_that("run_population_simulation returns expected structure (full output)", 
                       "all_YPR", "all_SPR", "all_PSDM", "all_MPR", "all_EggProd",
                       "all_Abundance", "all_AgeAbundance"),
                ignore.order = TRUE)
-  expect_named(out$sim_df, c("sim", "YPR", "SPR", "PSDM", "MPR", "TPR",
+  expect_named(out$sim_df, c("sim", "YPR", "SPR", "PSD", "PSDM", "QPR", "MPR", "TPR",
                              "MeanLengthHarvested", "Recruit"))
-  # No trophy length: TPR is NA and there is no all_TPR
+  # No trophy or quality length: TPR, PSD and QPR are NA, with no all_TPR,
+  # all_PSD or all_QPR
   expect_true(all(is.na(out$sim_df$TPR)))
+  expect_true(all(is.na(out$sim_df$PSD)))
+  expect_true(all(is.na(out$sim_df$QPR)))
   expect_equal(nrow(out$sim_df), inp$nsim)
   expect_equal(ncol(out$all_YPR), inp$nsim)
   expect_equal(nrow(out$all_YPR), inp$Ymax)
@@ -362,6 +380,68 @@ test_that("TPR matches between the fast and full paths and averages to all_TPR",
   expect_true(all(full$sim_df$TPR > 0 & full$sim_df$TPR < full$sim_df$MPR))
   idx <- (inp$Ymax - 49L):inp$Ymax
   expect_equal(colMeans(full$all_TPR[idx, , drop = FALSE]), full$sim_df$TPR)
+})
+
+# make_tpr_inputs() with stock-size fish in bins 2 and 3 and quality-size
+# fish in bin 3. Each year there are 500 fish in bin 2 and 250 in bin 3, so
+# PSD = 250 / 750 = 1/3 and PSD-M (memorable = bins 2 and 3) = 1. Quality
+# fish per recruit = 0.25 (age 3), so QPR = 25 per 100 recruits.
+make_psd_inputs <- function() {
+  inp <- make_tpr_inputs()
+  inp$stockvul_bins <- c(0, 1, 1)
+  inp$quality_bins  <- c(0, 0, 1)
+  inp
+}
+
+test_that("PSD is quality-size fish as a proportion of stock-size fish", {
+  inp <- make_psd_inputs()
+  vectorized <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  full       <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  loop       <- do.call(run_population_simulation,
+                        c(inp, collect_full_output = FALSE, enable_ddr = TRUE))
+  for (out in list(vectorized, full, loop)) {
+    expect_equal(out$sim_df$PSD, 1 / 3)
+    expect_equal(out$sim_df$PSDM, 1)
+    expect_equal(out$sim_df$QPR, 25)
+  }
+  expect_true(all(c("all_PSD", "all_QPR") %in% names(full)))
+})
+
+test_that("PSD is NA on every path when no quality bins are given", {
+  inp <- make_psd_inputs()
+  inp$quality_bins <- NULL
+  vectorized <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  full       <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  loop       <- do.call(run_population_simulation,
+                        c(inp, collect_full_output = FALSE, enable_ddr = TRUE))
+  for (out in list(vectorized, full, loop)) {
+    expect_true(is.na(out$sim_df$PSD))
+    expect_true(is.na(out$sim_df$QPR))
+    expect_equal(out$sim_df$PSDM, 1)
+  }
+  expect_false(any(c("all_PSD", "all_QPR") %in% names(full)))
+})
+
+test_that("PSD matches between the fast and full paths and averages to all_PSD", {
+  inp <- make_wc_inputs(nsim = 10)
+  vc  <- make_vulnerability_curves(
+    make_wc_grid()$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+    stock_size = 130, quality_size = 200)
+  inp$stockvul_bins <- vc$stockvul_bins
+  inp$quality_bins  <- vc$quality_bins
+  set.seed(31)
+  full <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  set.seed(31)
+  fast <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  expect_equal(fast$sim_df$PSD, full$sim_df$PSD, tolerance = 1e-8)
+  expect_equal(fast$sim_df$QPR, full$sim_df$QPR, tolerance = 1e-8)
+  # Quality length (200 mm) is below memorable length (305 mm), so PSD > PSD-M
+  # and QPR > MPR
+  expect_true(all(full$sim_df$PSD > full$sim_df$PSDM & full$sim_df$PSD < 1))
+  expect_true(all(full$sim_df$QPR > full$sim_df$MPR))
+  idx <- (inp$Ymax - 49L):inp$Ymax
+  expect_equal(colMeans(full$all_PSD[idx, , drop = FALSE]), full$sim_df$PSD)
+  expect_equal(colMeans(full$all_QPR[idx, , drop = FALSE]), full$sim_df$QPR)
 })
 
 test_that("annual MPR time series averages to the reported MPR", {

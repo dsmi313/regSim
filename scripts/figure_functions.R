@@ -10,14 +10,18 @@ library(ggplot2)
 library(cowplot)
 
 # Results saved before the PSD-M rename have a "Prop" column; read either.
-# Results saved before regSim reported MPR and TPR (memorable and trophy fish
-# per 100 recruits) cannot make the figures and tables, so stop with a message.
+# Results saved before regSim reported MPR, TPR, QPR and PSD (memorable,
+# trophy and quality fish per 100 recruits, and quality-size fish as a
+# proportion of stock-size fish) cannot make the figures and tables, so stop
+# with a message. [[ ]] matches names exactly ($ would match PSD to PSDM).
 read_results <- function(path) {
   df <- readRDS(path)
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
-  if (!all(c("MPR", "TPR") %in% names(df)) || all(is.na(df$TPR)))
-    stop(path, " has no MPR or TPR values. Reinstall regSim from this repo and ",
-         "rerun the simulations (scripts/sim_everything.R).")
+  need <- c("MPR", "TPR", "QPR", "PSD")
+  missing <- need[!need %in% names(df) | vapply(need, \(m) all(is.na(df[[m]])), logical(1))]
+  if (length(missing))
+    stop(path, " has no ", paste(missing, collapse = ", "), " values. Reinstall regSim ",
+         "from this repo and rerun the simulations (scripts/sim_everything.R).")
   df
 }
 
@@ -87,7 +91,7 @@ legend_of <- function(p) {
 growth_levels <- c("slow", "moderate", "fast")
 growth_labels <- c(slow = "Slow", moderate = "Moderate", fast = "Fast")
 
-# Log10 y-axis for MPR, TPR and YPR (species_figs), from the lowest to the highest value shown
+# Log10 y-axis for QPR, MPR, TPR and YPR (species_figs), from the lowest to the highest value shown
 # (lo, hi). Each end of the axis is stretched to the next tick mark when that
 # tick is close (within 0.1 log units, about 26%), so panels get a labelled
 # tick at or near both ends without a band of empty space. Ticks are denser
@@ -111,16 +115,20 @@ log_y_axis <- function(lo, hi) {
 
 # Axis title and y-axis for each output, from all the values a figure shows
 # so the growth rows share one scale. SPR runs from 0 (with the 30%
-# reference line). MPR and TPR, and YPR where species_figs says so, use log10
+# reference line) and PSD is fitted to the data and labeled 0 to 100. QPR,
+# MPR and TPR, and YPR where species_figs says so, use log10
 # axes so the regulations stay readable where values are small (equal
 # vertical gaps are equal ratios); other YPR axes are fitted to the data.
-metric_title <- c(SPR = "SPR", YPR = "YPR (kg)", MPR = "MPR", TPR = "TPR")
+metric_title <- c(SPR = "SPR", YPR = "YPR (kg)", PSD = "PSD", QPR = "QPR", MPR = "MPR", TPR = "TPR")
 metric_y_axis <- function(metric, values, ypr_log = FALSE) {
   if (metric == "SPR")
     return(scale_y_continuous(labels = scales::percent_format(),
                               limits = c(0, max(values))))
   if (metric == "YPR" && !ypr_log)
     return(scale_y_continuous(limits = range(values)))
+  # PSD is a proportion; label it 0 to 100 as field PSD is reported
+  if (metric == "PSD")
+    return(scale_y_continuous(limits = range(values), labels = \(x) round(100 * x)))
   if (any(values <= 0))
     warning(metric, " has values of 0, which the log axis cannot show.")
   v <- values[values > 0]
@@ -129,7 +137,7 @@ metric_y_axis <- function(metric, values, ypr_log = FALSE) {
 
 # Violin figure for one species: one row per growth rate (slow, moderate,
 # fast; those present in `df`) and one column per output in `metrics` (e.g.
-# c("SPR", "YPR") or c("MPR", "TPR")), with violins for each regulation side
+# c("SPR", "YPR") or c("PSD", "MPR", "TPR")), with violins for each regulation side
 # by side at each exploitation rate in species_figs. Each column has one
 # y-axis scale for all growth rows, so growth rates compare directly. `df` is
 # that species' per-replicate results with short scenario labels. Black
@@ -196,5 +204,11 @@ make_violin_figure <- function(df, species_key, metrics,
     theme(plot.background = element_rect(fill = "white", colour = NA))
 }
 
-# Size (width, height in inches) of a violin figure with n growth rows.
-violin_size <- function(n) c(9, 2.9 * n + 0.3)
+# Size (width, height in inches) of a violin figure with n growth rows and
+# k output columns.
+violin_size <- function(n, k = 2) c(4 * k + 1, 2.9 * n + 0.3)
+
+# The two figures for each species: SPR and YPR, then size structure (PSD,
+# and memorable and trophy fish per 100 recruits). QPR and PSD-M are in the
+# CSV files.
+figure_sets <- list(c("SPR", "YPR"), c("PSD", "MPR", "TPR"))
