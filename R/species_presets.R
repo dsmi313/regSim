@@ -77,7 +77,8 @@ get_species_preset <- function(species) {
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       fec_exp = 1.18,
-      # No dome: tag returns show no decline for large bass (Pullen 2024), and
+      # No dome: capture and fishing mortality rates from tag returns did not
+      # differ between 350-500-mm and longer bass (Kerns et al. 2015), and
       # the largest bass can be exploited more (Allen et al. 2008, citing
       # Henry 2003). Placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 510, dome_half = 591,
@@ -97,7 +98,8 @@ get_species_preset <- function(species) {
       linf = 619, vbk = 0.254, t0 = -0.33, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       fec_exp = 1.18,
-      # No dome: tag returns show no decline for large bass (Pullen 2024), and
+      # No dome: capture and fishing mortality rates from tag returns did not
+      # differ between 350-500-mm and longer bass (Kerns et al. 2015), and
       # the largest bass can be exploited more (Allen et al. 2008, citing
       # Henry 2003). Placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 510, dome_half = 619,

@@ -1,41 +1,43 @@
 # regSim
 
 An interactive Shiny app for fisheries regulation analysis: yield per recruit,
-spawning potential ratio, and MSY-type yield curves.
+spawning potential ratio, size structure, and MSY-type yield curves.
+
+Version 0.2.0. See `NEWS.md` for changes.
 
 ## Why this matters
 
 Managers often need to evaluate how changes in length limits, slot limits,
 exploitation, discard mortality, and growth affect yield and spawning potential
 before implementing a regulation. Field data can't answer those questions
-quickly — the lag between a regulation change and a measurable population
+quickly: the lag between a regulation change and a measurable population
 response can be years or decades. regSim gives a transparent simulation
 interface for exploring those tradeoffs without writing code.
 
 **Regulation scenarios you can test**
 
-- **Minimum-length limit** — set the size at which fish become harvestable
-- **Protective slot limit** — protect fish within a size range (e.g. 12–16 in),
-  harvest allowed above and below
-- **Harvest slot limit** — harvest restricted to fish *within* the slot,
+- **Minimum-length limit:** set the size at which fish become harvestable
+- **Protective slot limit:** protect fish within a size range (e.g. 12 to 16
+  in), harvest allowed above and below
+- **Harvest slot limit:** harvest restricted to fish *within* the slot,
   protecting large broodstock
-- **Maximum-length limit** — cap harvest size to protect large, highly fecund
+- **Maximum-length limit:** cap harvest size to protect large, highly fecund
   fish
 
 **Exploitation and mortality controls**
 
-- **Exploitation rate (U)** — fraction of vulnerable fish harvested each year
-- **Discard mortality** — mortality of released fish; important for
+- **Exploitation rate (U):** fraction of vulnerable fish harvested each year
+- **Discard mortality:** mortality of released fish; important for
   catch-and-release fisheries and regulations that require release of certain
   size classes
 
 **Growth and biology**
 
-- **Species presets** (white crappie, black crappie, walleye, largemouth bass
-  north and south, smallmouth bass, channel catfish, blue catfish) with slow /
-  moderate / fast growth scenarios. The largemouth bass growth records are in
-  `inst/extdata/lmb_growth_presets.xlsx`
-- **Growth CV** — coefficient of variation in length at age (default 0.15),
+- **Species presets** (White Crappie, Black Crappie, Walleye, Largemouth Bass
+  north and south, Smallmouth Bass, Channel Catfish, Blue Catfish) with slow,
+  moderate, and fast growth scenarios. The Largemouth Bass growth records are
+  in `inst/extdata/lmb_growth_presets.xlsx`
+- **Growth CV:** coefficient of variation in length at age (default 0.15),
   held constant across ages. Fish keep their relative size as they age, so
   the spread of lengths grows with age and some fish grow past L∞ (the length
   grid runs to 1.6 × L∞). Higher values produce less modal length-frequency
@@ -43,23 +45,23 @@ interface for exploring those tradeoffs without writing code.
 
 **Outputs and metrics**
 
-- **YPR (Yield Per Recruit)** — total harvest weight (kg) divided by total
+- **YPR (yield per recruit):** total harvest weight (kg) divided by total
   recruitment over the final 50 years of each replicate
-- **SPR (Spawning Potential Ratio)** — egg production under fishing as a
+- **SPR (spawning potential ratio):** egg production under fishing as a
   fraction of unfished equilibrium egg production. Values below 0.30 are often
   used as a warning threshold, though appropriate reference points are
   species- and system-specific. Single replicates can exceed 1 during runs of
   strong recruitment.
-- **PSD-M** — proportional size distribution of memorable-size fish: the
+- **PSD-M:** proportional size distribution of memorable-size fish: the
   proportion of stock-size fish that are memorable size (Gabelhouse 1984
   length categories; Guy et al. 2007)
-- **MPR (memorable fish per 100 recruits)** — memorable-size fish in the
+- **MPR (memorable fish per 100 recruits):** memorable-size fish in the
   population summed over the final 50 years, divided by recruitment over the
   same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
   not change with the number of smaller fish. **TPR (trophy fish per 100
   recruits)** is the same count for trophy-size fish (Gabelhouse 1984 trophy
   lengths in the species presets)
-- **MSY-type yield curve** — exploitation sweep that identifies the U
+- **MSY-type yield curve:** exploitation sweep that identifies the U
   maximising total yield and the corresponding SPR
 
 ## Parameter uncertainty
@@ -112,13 +114,13 @@ remotes::install_github("dsmi313/regSim", upgrade=F)
 regSim::run_app()
 ```
 
-That's it — no need to clone the repository or source any files manually. The
+That's it: no need to clone the repository or source any files manually. The
 Shiny app and all modeling functions ship inside the package. Dependencies
 (`shiny`, `dplyr`, `tidyr`, `ggplot2`, `plotly`) are installed automatically.
 
 ## Scripted use
 
-regSim is a real R package, not just a Shiny app — every modeling function is
+regSim is a real R package, not just a Shiny app: every modeling function is
 exported, so you can build inputs and run the model directly from scripts:
 
 ```r
@@ -147,7 +149,31 @@ str(growth)
 From there, `make_vulnerability_curves()` turns regulation settings into
 selectivity ogives, `run_population_simulation()` runs the stochastic
 age-structured simulation, and `run_yield_curve()` sweeps exploitation to
-locate the MSY-type peak — all without launching the app.
+locate the MSY-type peak, all without launching the app.
+
+## Case-study simulations and figures
+
+The `scripts/` folder holds the White Crappie, Walleye, and Largemouth Bass
+case studies used in the regSim methods manuscript. Running
+
+```r
+source("scripts/sim_everything.R")
+```
+
+reruns every simulation (10,000 replicates per combination, four parallel
+workers, progress in `worker.log`) and then builds the figures and tables:
+
+- `figures/`: six violin figures, two per species (`<species>_spr_ypr.png`
+  and `<species>_mpr_tpr.png`), each with one row per growth rate and the
+  regulations side by side at three exploitation rates
+- `supp figures/`: the same two figures for every species in every
+  sensitivity run, plus `figure_index.csv` for captions
+- `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
+  `supplementary_table_sensitivity_runs.csv`
+
+Each script also runs on its own. The scripts work from the regSim folder; if
+R is somewhere else, they move to `Shiny/regSim` in the computer's OneDrive
+folder.
 
 ## Development
 
@@ -178,6 +204,8 @@ chmod +x run.sh
 | `inst/shiny/app.R` | Packaged Shiny app, launched by `regSim::run_app()` |
 | `app.R` | Root development copy, run with `shiny::runApp("app.R")` |
 | `R/` | Exported modeling functions for growth, vulnerability, simulation, summaries, and yield curves |
+| `inst/extdata/` | Largemouth Bass growth records and the script that refits them |
+| `scripts/` | Case-study simulations and the manuscript and supplementary figures |
 | `tests/` | `testthat` unit tests, run by GitHub Actions |
 
 For dependency metadata, see `DESCRIPTION`.

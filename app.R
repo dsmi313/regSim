@@ -13,6 +13,10 @@ source("R/yield_curve.R")
 source("R/validation_checks.R")
 source("R/uncertainty.R")
 
+# Version shown on the About tab (from DESCRIPTION in this development copy)
+app_version <- tryCatch(read.dcf("DESCRIPTION", fields = "Version")[1, 1],
+                        error = function(e) "development")
+
 # UI Definition
 ui <- fluidPage(
   titlePanel("Length-Structured Population Model: YPR Analysis"),
@@ -82,9 +86,9 @@ ui <- fluidPage(
       selectInput("growth_preset", "Load Preset:",
                   choices = c("Custom" = "custom", "Slow" = "slow", "Moderate" = "moderate", "Fast" = "fast"),
                   selected = "moderate"),
-      numericInput("linf", "L∞ (mm):", value = 353, min = 250, max = 900, step = 1),
+      numericInput("linf", "L∞ (mm):", value = 353, min = 250, max = 2000, step = 1),
       numericInput("vbk", "K:", value = 0.374, min = 0.01, max = 1.5, step = 0.001),
-      numericInput("t0", "t0:", value = 0.197, min = -1.0, max = 2.0, step = 0.001),
+      numericInput("t0", "t0:", value = 0.197, min = -3.0, max = 2.0, step = 0.001),
       
       numericInput("growth_cv", "Growth CV (length at age):", value = 0.15, min = 0.0, max = 1.0, step = 0.05),
       helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
@@ -113,7 +117,7 @@ ui <- fluidPage(
           "The dome lowers capture vulnerability of the largest fish. Vulnerability is 99% of the ascending curve at the first length ",
           "and 50% at the second, and keeps falling above that. ",
           "The dome is on by default for crappie (300 and 360 mm; Miranda and Dorr 2000) and Walleye (430 and 600 mm; Serns and Kempinger 1981), ",
-          "which have size-specific angler return data. It is off for other species; largemouth bass tag returns show no decline for large fish (Pullen 2024). ",
+          "which have size-specific angler return data. It is off for other species; for Largemouth Bass, capture and fishing mortality rates from angler tag returns did not differ between 350 to 500 mm and longer fish (Kerns et al. 2015). ",
           "If turned on for those species, the placeholder starts the decline at memorable length and reaches 50% at L-infinity, with no supporting data.")))
       ),
       
@@ -298,6 +302,7 @@ ui <- fluidPage(
         tabPanel("About",
                  br(),
                  h3("Length-Structured Population Model with Growth Variability"),
+                 p(em(paste("regSim version", app_version))),
                  p("This Shiny app implements a length-structured population model with individual growth variability, originally developed for:"),
                  p(em("Smith, D.R., Bennett, D.L., Norman, J.D., Allen, M.S. 2025. Live-imaging sonar use in Texas crappie fisheries: Examining population-level responses due to potential increases in exploitation. Fisheries, vuae015. ",
                       a(href = "https://doi.org/10.1093/fshmag/vuae015", "https://doi.org/10.1093/fshmag/vuae015"))),
@@ -318,7 +323,7 @@ ui <- fluidPage(
                  h4("Largemouth Bass growth presets: North and South"),
                  p("Largemouth Bass grow differently with latitude: southern populations grow faster in their first years, and northern populations grow slower and live longer (Beamesderfer and North 1995; Helser and Lai 2004). The app therefore offers two Largemouth Bass options. Choose the one closest to your water body."),
                  tags$ul(
-                   tags$li(strong("Records:"), "Each option is built from published von Bertalanffy growth estimates. Both use the state means of Beamesderfer and North (1995, Table A.2; the same values FishBase lists). The northern option adds two Lake Rebecca, Minnesota records and a second Ontario record from FishBase (26 records in all). The southern option adds the Allen and Pine (2000) curve, Neely Henry Reservoir, Alabama (Pullen 2024), Lakes Rhodhiss and Glenville, North Carolina (NCWRC surveys), and six Florida lakes refit from Porak et al. (1986) (21 records in all)."),
+                   tags$li(strong("Records:"), "Each option is built from published von Bertalanffy growth estimates: the state means compiled by Beamesderfer and North (1995, Table A.2), which are also the FishBase records, plus single-population fits (e.g., Allen and Pine 2000; six Florida lakes refit from Porak et al. 1986). The northern option has 26 records and the southern option 21."),
                    tags$li(strong("Region:"), "South = 37 degrees N or below; North = above 37 degrees N. New Mexico (33 degrees N) is grouped with the North because of its high elevation (1,396 m) and slow growth."),
                    tags$li(strong("Linf and K:"), "Slow growth pairs the 75th percentile of Linf with the 25th percentile of K; moderate uses the medians; fast pairs the 25th percentile of Linf with the 75th percentile of K. Pairing large Linf with low K follows the negative correlation between the two among Largemouth Bass populations (Helser and Lai 2004)."),
                    tags$li(strong("t0:"), "Set the same way (slow = 25th percentile, moderate = median, fast = 75th percentile) from records with an estimated t0. Beamesderfer and North fixed t0 at -0.024, so state t0 values come from refitting their Table A.1 mean lengths at age with t0 estimated."),
@@ -335,7 +340,7 @@ ui <- fluidPage(
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
                    tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt stock-recruitment with configurable steepness"),
-                   tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish, as reported for crappie angling (Miranda and Dorr 2000)"),
+                   tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
                    tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
@@ -374,7 +379,7 @@ ui <- fluidPage(
                  p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass; growth-based M regressions were found inappropriate for point estimates in these species.)"),
                  p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
                  p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
-                 p("Pullen, T.J. 2024. Effects of size-selective catch-and-release angling on population size structure of two black bass species in an Alabama reservoir. MS thesis, Auburn University.")
+                 p("Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E. Hightower. 2015. Estimating regional fishing mortality for freshwater systems: a Florida Largemouth Bass example. North American Journal of Fisheries Management 35:681-689. (Source for sigmoid Largemouth Bass capture: rates did not differ between 350 to 500 mm and longer fish.)")
         )
       )
     )
