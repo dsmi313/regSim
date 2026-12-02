@@ -3,7 +3,7 @@
 # Shared setup for the simulation scripts (crappie_sim.R, crappie_sim_dome.R,
 # walleye_sim.R, walleye_sim_dome.R, lmb_sim.R, sensitivity_runs.R). Each one
 # sources this file, so it runs on its own or from scripts/sim_everything.R.
-# Run from the repo root.
+# Sourced from the regSim folder (each script moves there first).
 #
 # Options (set with options() before running a script):
 #   regsim.workers  parallel workers (default: all available cores)
@@ -15,26 +15,31 @@ library(future.apply)
 library(progressr)
 
 # Stop before any runs if the installed regSim is out of date: it still uses
-# the old logistic PSD-M curves, or it does not report MPR (memorable fish per
-# 100 recruits). Reinstall regSim from this repo first.
+# the old logistic PSD-M curves, or it does not report MPR and TPR (memorable
+# and trophy fish per 100 recruits). Reinstall regSim from this repo first.
 local({
   vc <- regSim::make_vulnerability_curves(c(295, 305), 100, 0, 100, 300,
                                           1e-5, 3, 0.3, 1)
   if (!isTRUE(all.equal(vc$trophyvul_bins, c(0, 1))))
     stop("The installed regSim uses the old logistic PSD-M. Reinstall it from ",
          "this repo (devtools::install()) and run the script again.")
+  outdated <- paste("The installed regSim does not report MPR and TPR",
+                    "(memorable and trophy fish per 100 recruits). Reinstall it",
+                    "from this repo (devtools::install()) and run the script again.")
+  if (!"trophy_size" %in% names(formals(regSim::make_vulnerability_curves)))
+    stop(outdated)
+  vc <- regSim::make_vulnerability_curves(c(295, 305), 100, 0, 100, 300,
+                                          1e-5, 3, 0.3, 1, trophy_size = 300)
   out <- regSim::run_population_simulation(
     bin_midpoints = c(295, 305), length_bins = c(290, 300, 310),
     Growth_matrix = diag(2), recruit_dist = c(1, 0),
     Vulcap_bins = vc$Vulcap_bins, Vulharv_bins = vc$Vulharv_bins,
-    trophyvul_bins = vc$trophyvul_bins, Fec_bins = vc$Fec_bins,
-    Wt_bins = vc$Wt_bins, S_bins = vc$S_bins, Amax = 2, Ymax = 30,
-    Ro = 100, rec_cv = 0, U = 0, DisMort = 0, nsim = 1,
+    trophyvul_bins = vc$trophyvul_bins, trophy_bins = vc$trophy_bins,
+    Fec_bins = vc$Fec_bins, Wt_bins = vc$Wt_bins, S_bins = vc$S_bins,
+    Amax = 2, Ymax = 30, Ro = 100, rec_cv = 0, U = 0, DisMort = 0, nsim = 1,
     collect_full_output = FALSE)
-  if (!"MPR" %in% names(out$sim_df))
-    stop("The installed regSim does not report MPR (memorable fish per 100 ",
-         "recruits). Reinstall it from this repo (devtools::install()) and run ",
-         "the script again.")
+  if (!all(c("MPR", "TPR") %in% names(out$sim_df)) || anyNA(out$sim_df$TPR))
+    stop(outdated)
 })
 
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())

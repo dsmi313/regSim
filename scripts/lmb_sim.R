@@ -37,6 +37,19 @@
 #                                walleye_simulations_df,
 #                                lmb_simulations_df)
 
+# Work from the regSim folder: stay there if R is already in it, otherwise go
+# to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
+# comes from the system, so this works under any Windows user name.
+local({
+  if (!file.exists("scripts/sim_setup.R")) {
+    dir <- file.path(Sys.getenv("OneDrive", file.path(Sys.getenv("USERPROFILE"), "OneDrive")),
+                     "Shiny", "regSim")
+    if (!dir.exists(dir))
+      stop("Can't find the regSim folder. Open R in it, or put it at ", dir)
+    setwd(dir)
+  }
+})
+
 library(regSim)
 library(dplyr)
 # Workers, progress bar, and the worker.log progress log
@@ -206,6 +219,7 @@ for (i in seq_len(nrow(combos))) {
       mat_size       = sp$mat_size,
       memorable_size = sp$memorable_size,
       stock_size       = sp$stock_size,
+      trophy_size      = sp$trophy_size,
       wl_a           = sp$wl_a,
       wl_b           = sp$wl_b,
       nat_mort       = growth_presets_list[[combo$growth_preset]]$nat_mort,
@@ -248,6 +262,7 @@ results_list <- with_progress({
       Vulharv_bins        = vc$Vulharv_bins,
       trophyvul_bins      = vc$trophyvul_bins,
       stockvul_bins       = vc$stockvul_bins,
+      trophy_bins         = vc$trophy_bins,
       Fec_bins            = vc$Fec_bins,
       Wt_bins             = vc$Wt_bins,
       S_bins              = vc$S_bins,

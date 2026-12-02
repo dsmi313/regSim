@@ -40,7 +40,7 @@ test_that("ymax equals amax + 120 for all species", {
 
 test_that("all species presets contain required fields", {
   required <- c("wl_a", "wl_b", "mat_size", "memorable_size", "stock_size",
-                "linf", "vbk", "t0", "nat_mort",
+                "trophy_size", "linf", "vbk", "t0", "nat_mort",
                 "rec_cv", "amax", "ymax", "capsize",
                 "fec_exp", "label")
   species <- c("white_crappie", "black_crappie", "walleye",
@@ -67,16 +67,20 @@ test_that("all numeric preset values are positive", {
   }
 })
 
-test_that("stock and memorable sizes are Gabelhouse (1984a) metric lengths", {
+test_that("stock, memorable and trophy sizes are Gabelhouse (1984a) metric lengths", {
   stock <- c(white_crappie = 130, black_crappie = 130, walleye = 250, lmb_north = 200, lmb_south = 200,
              smb = 180, channel_catfish = 280, blue_catfish = 300)
   memorable <- c(white_crappie = 300, black_crappie = 300, walleye = 630, lmb_north = 510, lmb_south = 510,
                  smb = 430, channel_catfish = 710, blue_catfish = 890)
+  trophy <- c(white_crappie = 380, black_crappie = 380, walleye = 760, lmb_north = 630, lmb_south = 630,
+              smb = 510, channel_catfish = 910, blue_catfish = 1140)
   for (sp in names(stock)) {
     p <- get_species_preset(sp)
     expect_equal(p$stock_size, stock[[sp]])
     expect_equal(p$memorable_size, memorable[[sp]])
+    expect_equal(p$trophy_size, trophy[[sp]])
     expect_lt(p$stock_size, p$memorable_size)
+    expect_lt(p$memorable_size, p$trophy_size)
   }
 })
 

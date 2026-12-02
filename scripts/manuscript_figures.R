@@ -1,10 +1,9 @@
 # scripts/manuscript_figures.R
 #
-# Builds manuscript Figures 1-6 (violin and line figures for White Crappie,
-# Walleye and Largemouth Bass, at growth CV = main_cv) and two CSV files from
-# the .rds files written by the simulation scripts. Run from the repo root.
-# Figure functions are in scripts/figure_functions.R; the matching
-# supplementary figures come from scripts/supplementary_figures.R.
+# Builds the six manuscript figures and the CSV files from the .rds files
+# written by the simulation scripts, at growth CV = main_cv.
+# Figure functions are in scripts/figure_functions.R; the same figures for
+# each sensitivity run come from scripts/supplementary_figures.R.
 #
 # Main results (figures):
 #   White Crappie   scripts/crappie_sim_results_dome.rds  (crappie_sim_dome.R)
@@ -15,12 +14,16 @@
 #   Growth CV 0.10 and 0.20 (from the main results files)
 #   Other runs      scripts/sensitivity_results.rds        (sensitivity_runs.R)
 #
-# Size structure is reported as MPR: memorable-size fish in the population per
-# 100 recruits (final 50 years). PSD-M stays in all_results_summary.csv for
-# reference only.
+# Size structure is reported as MPR and TPR: memorable-size and trophy-size
+# fish in the population per 100 recruits (final 50 years). PSD-M stays in
+# all_results_summary.csv for reference only.
 #
 # Outputs:
-#   figures/*.png                          Figures 1-6 (main results)
+#   figures/<species>_spr_ypr.png          SPR and YPR, and MPR and TPR (log
+#   figures/<species>_mpr_tpr.png          axes), by regulation at three
+#                                          exploitation rates, one row per
+#                                          growth rate; species = crappie,
+#                                          walleye, lmb
 #   all_results_summary.csv                every run, every combination: mean,
 #                                          2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
@@ -28,9 +31,22 @@
 #   supplementary_table_sensitivity_runs.csv  what each sensitivity run
 #                                          changed and why
 
+# Work from the regSim folder: stay there if R is already in it, otherwise go
+# to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
+# comes from the system, so this works under any Windows user name.
+local({
+  if (!file.exists("scripts/sim_setup.R")) {
+    dir <- file.path(Sys.getenv("OneDrive", file.path(Sys.getenv("USERPROFILE"), "OneDrive")),
+                     "Shiny", "regSim")
+    if (!dir.exists(dir))
+      stop("Can't find the regSim folder. Open R in it, or put it at ", dir)
+    setwd(dir)
+  }
+})
+
 source("scripts/figure_functions.R")
 
-# Growth CV (length at age) shown in Figures 1-6 and used as the main case.
+# Growth CV (length at age) shown in the figures and used as the main case.
 main_cv <- 0.15
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
@@ -46,8 +62,11 @@ summarise_results <- function(df, analysis) {
       # MPR: memorable-size fish in the population per 100 recruits
       MPR_mean  = mean(MPR),  MPR_q025  = quantile(MPR,  0.025),
       MPR_q975  = quantile(MPR,  0.975),  MPR_sd  = sd(MPR),
+      # TPR: trophy-size fish in the population per 100 recruits
+      TPR_mean  = mean(TPR),  TPR_q025  = quantile(TPR,  0.025),
+      TPR_q975  = quantile(TPR,  0.975),  TPR_sd  = sd(TPR),
       # PSD-M: proportion of stock-size fish that are memorable size (kept
-      # for reference; the figures and Table S1 use MPR)
+      # for reference; the figures and Table S1 use MPR and TPR)
       PSDM_mean = mean(PSDM), PSDM_q025 = quantile(PSDM, 0.025),
       PSDM_q975 = quantile(PSDM, 0.975), PSDM_sd = sd(PSDM),
       n = n(),
@@ -73,35 +92,18 @@ rm(crappie_all, walleye_all, lmb_all)
 
 dir.create("figures", showWarnings = FALSE)
 
-line_crappie <- make_line_figure(crappie,
-                                 c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"))
-line_walleye <- make_line_figure(walleye,
-                                 c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"))
-line_lmb <- make_line_figure(lmb,
-                             c("Min. 305 mm, low D", "Min. 305 mm, high D",
-                               "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"))
-
-violin_crappie <- make_violin_figure(crappie,
-                                     c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
-                                     target_U = c(0.30, 0.50, 0.70))
-violin_walleye <- make_violin_figure(walleye,
-                                     c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"),
-                                     target_U = c(0.15, 0.30, 0.50),
-                                     ypr_from_zero = TRUE, dot_size = 0.18)
-violin_lmb <- make_violin_figure(lmb,
-                                 c("Min. 305 mm, low D", "Min. 305 mm, high D",
-                                   "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"),
-                                 target_U = c(0.10, 0.25, 0.50),
-                                 # Southern moderate growth (lmb_south presets;
-                                 # see R/growth_presets.R)
-                                 growth = "moderate")
-
-ggsave("figures/line_crappie.png",   line_crappie,   width = 10, height = 7, dpi = 300)
-ggsave("figures/line_walleye.png",   line_walleye,   width = 9,  height = 7, dpi = 300)
-ggsave("figures/line_lmb.png",       line_lmb,       width = 12, height = 7, dpi = 300)
-ggsave("figures/violin_crappie.png", violin_crappie, width = 10, height = 9, dpi = 300)
-ggsave("figures/violin_walleye.png", violin_walleye, width = 10, height = 7, dpi = 300)
-ggsave("figures/violin_lmb.png",     violin_lmb,     width = 14, height = 9, dpi = 300)
+# Two figures per species (SPR and YPR; MPR and TPR), each with one row per
+# growth rate (Largemouth Bass: southern presets, see R/growth_presets.R).
+# Regulations and exploitation rates for each species are in species_figs
+# (scripts/figure_functions.R).
+main <- list(white_crappie = crappie, walleye = walleye, lmb_south = lmb)
+for (sp in names(main)) for (metrics in list(c("SPR", "YPR"), c("MPR", "TPR"))) {
+  size <- violin_size(3)
+  ggsave(sprintf("figures/%s_%s.png", species_figs[[sp]]$tag,
+                 tolower(paste(metrics, collapse = "_"))),
+         make_violin_figure(main[[sp]], sp, metrics),
+         width = size[1], height = size[2], dpi = 300)
+}
 
 
 # ── Sensitivity results ──────────────────────────────────────────────────────
@@ -128,13 +130,14 @@ all_summary |>
   write.csv("all_results_summary.csv", row.names = FALSE)
 
 # ── Supplementary table: each sensitivity run vs the main result ─────────────
-# SPR in percent, difference in percentage points; YPR in kg and MPR in
-# memorable fish per 100 recruits, differences as percent change from the
-# main result.
+# SPR in percent, difference in percentage points; YPR in kg, MPR in memorable
+# fish per 100 recruits and TPR in trophy fish per 100 recruits, differences
+# as percent change from the main result.
 main_ref <- all_summary |>
   filter(analysis == "Main") |>
   select(species, scenario, growth_preset, U, DisMort,
-         SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean)
+         SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean,
+         TPR_main = TPR_mean)
 
 # The no-dome runs also include growth CV 0.10 and 0.20; only CV 0.15 is
 # compared here so each row changes one assumption.
@@ -142,7 +145,8 @@ all_summary |>
   filter(analysis != "Main",
          growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
   select(species, analysis, scenario, growth_preset, U, DisMort,
-         SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean) |>
+         SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean,
+         TPR_sens = TPR_mean) |>
   left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "DisMort")) |>
   transmute(
     Species            = species,
@@ -161,6 +165,11 @@ all_summary |>
     MPR_sens_per100    = round(MPR_sens, 2),
     MPR_change_pct     = ifelse(MPR_main > 0,
                                 round(100 * (MPR_sens - MPR_main) / MPR_main, 1),
+                                NA_real_),
+    TPR_main_per100    = round(TPR_main, 3),
+    TPR_sens_per100    = round(TPR_sens, 3),
+    TPR_change_pct     = ifelse(TPR_main > 0,
+                                round(100 * (TPR_sens - TPR_main) / TPR_main, 1),
                                 NA_real_)
   ) |>
   arrange(Species, Sensitivity, Scenario, Growth, U) |>

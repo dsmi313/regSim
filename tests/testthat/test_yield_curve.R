@@ -22,8 +22,23 @@ test_that("run_yield_curve returns one row per U with expected columns", {
                  c(make_yc_inputs(), list(U_values = c(0, 0.3, 0.6))))
   expect_equal(nrow(out), 3)
   expect_equal(out$U, c(0, 0.3, 0.6))
-  expect_true(all(c("YPR_mean", "SPR_mean", "PSDM_mean", "MPR_mean",
+  expect_true(all(c("YPR_mean", "SPR_mean", "PSDM_mean", "MPR_mean", "TPR_mean",
                     "Recruit_mean", "TotalYield_mean") %in% names(out)))
+  # No trophy bins: TPR is NA with no replicates counted
+  expect_true(all(is.na(out$TPR_mean)) && all(out$TPR_n == 0))
+})
+
+test_that("run_yield_curve reports TPR when trophy bins are given", {
+  set.seed(13)
+  inp <- make_yc_inputs()
+  inp$trophy_bins <- make_vulnerability_curves(
+    inp$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+    trophy_size = 330)$trophy_bins
+  out <- do.call(run_yield_curve, c(inp, list(U_values = c(0, 0.5))))
+  expect_true(all(out$TPR_mean > 0 & out$TPR_mean < out$MPR_mean))
+  expect_true(all(out$TPR_n == 10))
+  # More harvest leaves fewer trophy fish
+  expect_lt(out$TPR_mean[2], out$TPR_mean[1])
 })
 
 test_that("run_yield_curve records nsim in the *_n columns", {

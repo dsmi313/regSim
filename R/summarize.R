@@ -4,12 +4,13 @@
 #' \code{\link{run_population_simulation}} (run with
 #' \code{collect_full_output = TRUE}) into yearly means, standard deviations, and
 #' 95\% prediction intervals for YPR, SPR, PSD-M, memorable fish per 100
-#' recruits (MPR), and spawning stock biomass.
+#' recruits (MPR), trophy fish per 100 recruits (TPR), and spawning stock
+#' biomass.
 #'
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_YPR}, \code{all_SPR},
 #'   \code{all_PSDM}, \code{all_EggProd}, and \code{burnin_years};
-#'   \code{all_MPR} adds the MPR columns).
+#'   \code{all_MPR} adds the MPR columns and \code{all_TPR} the TPR columns).
 #' @param Ymax Number of years simulated.
 #'
 #' @return A data.frame with one row per year, containing mean/sd/lower/upper
@@ -41,6 +42,12 @@ summarize_timeseries <- function(sim_out, Ymax) {
     ts_data$MPR_lower <- pmax(0, ts_data$MPR_mean - 1.96 * ts_data$MPR_sd)
     ts_data$MPR_upper <- ts_data$MPR_mean + 1.96 * ts_data$MPR_sd
   }
+  if (!is.null(sim_out$all_TPR)) {
+    ts_data$TPR_mean  <- rowMeans(sim_out$all_TPR, na.rm = TRUE)
+    ts_data$TPR_sd    <- apply(sim_out$all_TPR, 1, sd, na.rm = TRUE)
+    ts_data$TPR_lower <- pmax(0, ts_data$TPR_mean - 1.96 * ts_data$TPR_sd)
+    ts_data$TPR_upper <- ts_data$TPR_mean + 1.96 * ts_data$TPR_sd
+  }
   ts_data$EggProd_lower <- pmax(0, ts_data$EggProd_mean - 1.96 * ts_data$EggProd_sd)
   ts_data$EggProd_upper <- ts_data$EggProd_mean + 1.96 * ts_data$EggProd_sd
   ts_data
@@ -58,9 +65,11 @@ summarize_timeseries <- function(sim_out, Ymax) {
 #' @param bin_midpoints Numeric vector of length-bin midpoints (mm).
 #' @param vc The selectivity list from \code{\link{make_vulnerability_curves}}
 #'   (uses \code{Wt_bins}, \code{Vulcap_bins}, \code{Vulharv_bins},
-#'   \code{trophyvul_bins}).
+#'   \code{trophyvul_bins}, and \code{trophy_bins} when present).
 #'
-#' @return A data.frame with one row per length bin.
+#' @return A data.frame with one row per length bin. \code{VulMem} is the share
+#'   of each bin at or above memorable length; \code{VulTrophy} (only when
+#'   \code{vc$trophy_bins} is present) is the share at or above trophy length.
 #' @importFrom stats sd median quantile
 #' @export
 summarize_length_data <- function(sim_out, bin_midpoints, vc) {
@@ -78,6 +87,7 @@ summarize_length_data <- function(sim_out, bin_midpoints, vc) {
     VulHarvest       = vc$Vulharv_bins,
     VulMem           = vc$trophyvul_bins
   )
+  if (!is.null(vc$trophy_bins)) length_data$VulTrophy <- vc$trophy_bins
   length_data$Abundance_lower <- pmax(0,
     length_data$Abundance_mean - 1.96 * length_data$Abundance_sd)
   length_data$Abundance_upper <-

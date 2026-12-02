@@ -8,11 +8,25 @@
 # and finishes, and one line per finished combination with how long it took.
 # Follow it with `tail -f worker.log` in a terminal, or open it in RStudio.
 #
-# Run from the repo root.
+# Runs from the regSim folder; if R is somewhere else, the script moves to
+# Shiny/regSim in this computer's OneDrive folder.
 #
 # Outputs: the .rds files written by each simulation script, then the tables
 # and figures written by scripts/manuscript_figures.R and
 # scripts/supplementary_figures.R.
+
+# Work from the regSim folder: stay there if R is already in it, otherwise go
+# to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
+# comes from the system, so this works under any Windows user name.
+local({
+  if (!file.exists("scripts/sim_setup.R")) {
+    dir <- file.path(Sys.getenv("OneDrive", file.path(Sys.getenv("USERPROFILE"), "OneDrive")),
+                     "Shiny", "regSim")
+    if (!dir.exists(dir))
+      stop("Can't find the regSim folder. Open R in it, or put it at ", dir)
+    setwd(dir)
+  }
+})
 
 options(regsim.workers = 4, regsim.log = "worker.log")
 

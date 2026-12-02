@@ -3,8 +3,8 @@
 #' Sweeps a set of exploitation rates, running
 #' \code{\link{run_population_simulation}} at each and aggregating the replicate
 #' results into per-rate means and standard deviations for YPR, SPR, PSD-M,
-#' memorable fish per 100 recruits (MPR), equilibrium recruitment, and total
-#' yield.
+#' memorable fish per 100 recruits (MPR), trophy fish per 100 recruits (TPR),
+#' equilibrium recruitment, and total yield.
 #'
 #' @param bin_midpoints,length_bins Length-bin midpoints and edges (mm).
 #' @param Growth_matrix,recruit_dist Outputs of \code{\link{make_growth_matrix}}.
@@ -23,12 +23,14 @@
 #' @param stockvul_bins Stock-size curve passed to
 #'   \code{\link{run_population_simulation}} (denominator of proportion
 #'   memorable).
+#' @param trophy_bins Trophy-size share passed to
+#'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} TPR.
 #' @param progress_fn Optional \code{function(u_idx, n_points)} called once per
 #'   exploitation rate (e.g. to drive a Shiny progress bar).
 #'
 #' @return A data.frame with one row per exploitation rate and columns
 #'   \code{U}, plus mean/sd (and replicate count) for YPR, SPR, PSD-M, MPR,
-#'   recruitment, and total yield.
+#'   TPR, recruitment, and total yield.
 #' @importFrom stats sd
 #' @export
 run_yield_curve <- function(bin_midpoints, length_bins,
@@ -42,7 +44,8 @@ run_yield_curve <- function(bin_midpoints, length_bins,
                             steepness         = 0.7,
                             enable_depensation = FALSE,
                             progress_fn       = NULL,
-                            stockvul_bins      = NULL) {
+                            stockvul_bins      = NULL,
+                            trophy_bins        = NULL) {
   n_points <- length(U_values)
 
   curve_results <- data.frame(
@@ -55,6 +58,8 @@ run_yield_curve <- function(bin_midpoints, length_bins,
     PSDM_n          = integer(n_points),
     MPR_mean        = numeric(n_points), MPR_sd        = numeric(n_points),
     MPR_n           = integer(n_points),
+    TPR_mean        = numeric(n_points), TPR_sd        = numeric(n_points),
+    TPR_n           = integer(n_points),
     Recruit_mean    = numeric(n_points), Recruit_sd    = numeric(n_points),
     TotalYield_mean = numeric(n_points), TotalYield_sd = numeric(n_points)
   )
@@ -67,6 +72,7 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       Growth_matrix  = Growth_matrix,    recruit_dist  = recruit_dist,
       Vulcap_bins    = Vulcap_bins,      Vulharv_bins  = Vulharv_bins,
       trophyvul_bins = trophyvul_bins,   stockvul_bins = stockvul_bins,   Fec_bins      = Fec_bins,
+      trophy_bins    = trophy_bins,
       Wt_bins        = Wt_bins,          S_bins        = S_bins,
       Amax = Amax, Ymax = Ymax,
       Ro = Ro, rec_cv = rec_cv,
@@ -93,6 +99,10 @@ run_yield_curve <- function(bin_midpoints, length_bins,
     curve_results$MPR_mean[u_idx]        <- mean(df$MPR,        na.rm = TRUE)
     curve_results$MPR_sd[u_idx]          <- sd(df$MPR,          na.rm = TRUE)
     curve_results$MPR_n[u_idx]           <- nsim
+    has_tpr <- !all(is.na(df$TPR))
+    curve_results$TPR_mean[u_idx]        <- if (has_tpr) mean(df$TPR, na.rm = TRUE) else NA_real_
+    curve_results$TPR_sd[u_idx]          <- if (has_tpr) sd(df$TPR,   na.rm = TRUE) else NA_real_
+    curve_results$TPR_n[u_idx]           <- if (has_tpr) nsim else 0L
     curve_results$Recruit_mean[u_idx]    <- mean(df$Recruit,    na.rm = TRUE)
     curve_results$Recruit_sd[u_idx]      <- sd(df$Recruit,      na.rm = TRUE)
     curve_results$TotalYield_mean[u_idx] <- mean(total_yield_vals, na.rm = TRUE)

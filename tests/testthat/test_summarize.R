@@ -48,6 +48,16 @@ test_that("summarize_timeseries adds MPR columns when all_MPR is present", {
   expect_true(all(ts$MPR_lower <= ts$MPR_mean & ts$MPR_mean <= ts$MPR_upper))
 })
 
+test_that("summarize_timeseries adds TPR columns when all_TPR is present", {
+  s  <- make_fake_sim_out(Ymax = 5, nsim = 4)
+  expect_false("TPR_mean" %in% names(summarize_timeseries(s, Ymax = 5)))
+  s$all_TPR <- matrix(seq_len(20) / 10, 5, 4)
+  ts <- summarize_timeseries(s, Ymax = 5)
+  expect_equal(ts$TPR_mean, rowMeans(s$all_TPR))
+  expect_true(all(ts$TPR_lower >= 0))
+  expect_true(all(ts$TPR_lower <= ts$TPR_mean & ts$TPR_mean <= ts$TPR_upper))
+})
+
 test_that("summarize_timeseries lower bounds are clamped at 0 and PSDM_upper at 1", {
   s  <- make_fake_sim_out()
   ts <- summarize_timeseries(s, Ymax = 5)
