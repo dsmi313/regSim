@@ -292,7 +292,7 @@ make_mpr_tpr_figure <- function(results, growth = "moderate") {
                             colour = scenario)) +
         geom_errorbar(aes(ymin = .data[[paste0(m, "_lo")]], ymax = .data[[paste0(m, "_hi")]]),
                       width = 0, linewidth = 0.5, position = dodge, show.legend = FALSE) +
-        geom_point(size = 1.1, position = dodge) +
+        geom_point(size = 0.8, position = dodge) +
         scale_colour_manual(values = scenario_colors(cfg$scen_levels),
                             labels = italicize_DU, name = NULL) +
         guides(colour = guide_legend(override.aes = list(size = 2.5))) +
