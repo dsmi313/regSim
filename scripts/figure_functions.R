@@ -133,7 +133,7 @@ make_line_figure <- function(df, scen_levels) {
                           labels = growth_labels) +
     scale_x_continuous(labels = scales::percent_format()) +
     scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "Memorable fish\nper 100 recruits", x = "Exploitation rate (U)") +
+    labs(y = "MPR", x = "Exploitation rate (U)") +
     base_theme +
     theme(
       legend.position = "bottom",
@@ -209,7 +209,7 @@ make_violin_figure <- function(df, scen_levels, target_U,
     theme(axis.text.y = element_text(),
           plot.margin = margin(5.5, 5.5, 5.5, 20))
   p_ypr  <- make_vp("YPR",  "YPR (kg)", from_zero = ypr_from_zero)
-  p_mpr  <- make_vp("MPR",  "Memorable fish\nper 100 recruits")
+  p_mpr  <- make_vp("MPR",  "MPR")
 
   # Species names go in the manuscript figure captions, not on the figure.
   plot_grid(p_spr, p_ypr, p_mpr, ncol = 3,
