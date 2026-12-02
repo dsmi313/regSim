@@ -219,7 +219,8 @@ log_line("Started crappie_sim.R: ", n_combos, " combinations x ", nsim, " replic
          sim_workers, " workers")
 
 # ── Main simulation loop ──────────────────────────────────────────────────────
-# sim_df columns: sim, YPR, SPR, PSDM, MeanLengthHarvested, Recruit
+# sim_df columns: sim, YPR, SPR, PSDM, MPR, MeanLengthHarvested, Recruit
+#   MPR = memorable-size fish in the population per 100 recruits
 #   SPR = stock egg production relative to the unfished equilibrium
 #         (stochastic; may exceed 1 in favourable recruitment years)
 results_list <- with_progress({

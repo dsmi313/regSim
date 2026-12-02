@@ -46,6 +46,7 @@ ui <- fluidPage(
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 700, step = 5),
       numericInput("stock_size", "Stock Size (mm):", value = 130, min = 50, max = 400, step = 1),
       helpText(tags$small(tags$em("PSD-M = memorable-size fish / stock-size fish (Gabelhouse 1984 length categories; Guy et al. 2007)."))),
+      helpText(tags$small(tags$em("MPR = memorable-size fish in the population per 100 recruits (final 50 years)."))),
       helpText(tags$small(tags$em("Trophy/quality fish threshold"))),
       
       numericInput("nat_mort", "Natural Mortality (M):", value = 0.35, min = 0.05, max = 1.0, step = 0.01),
@@ -208,12 +209,13 @@ ui <- fluidPage(
                  plotlyOutput("ypr_plot", height = "300px"),
                  plotlyOutput("spr_plot", height = "300px"),
                  plotlyOutput("psdm_plot", height = "300px"),
+                 plotlyOutput("mpr_plot", height = "300px"),
                  uiOutput("param_hist_ui")
         ),
 
         tabPanel("Time Series",
                  br(),
-                 plotlyOutput("timeseries_plot", height = "700px")
+                 plotlyOutput("timeseries_plot", height = "875px")
         ),
         
         tabPanel("Population Structure",
@@ -231,7 +233,7 @@ ui <- fluidPage(
                  plotlyOutput("length_frequency", height = "400px"),
                  br(),
                  h4("Vulnerability by Length"),
-                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Gold line: memorable-size cutoff (VulMem); PSD-M counts fish at or above memorable length among fish at or above stock length."),
+                 helpText("Blue curve: probability a fish is caught (capture vulnerability). Red curve: probability a caught fish is legally harvestable. Gold line: memorable-size cutoff (VulMem); PSD-M counts fish at or above memorable length among fish at or above stock length, and MPR counts them per 100 recruits."),
                  plotlyOutput("vulnerability_plot", height = "400px")
         ),
         
@@ -244,6 +246,7 @@ ui <- fluidPage(
                  plotlyOutput("compare_ypr", height = "400px"),
                  plotlyOutput("compare_spr", height = "400px"),
                  plotlyOutput("compare_psdm", height = "400px"),
+                 plotlyOutput("compare_mpr", height = "400px"),
                  br(),
                  h4("Summary Table"),
                  tableOutput("compare_table")
@@ -285,7 +288,8 @@ ui <- fluidPage(
                  ),
                  plotlyOutput("yield_curve_plot", height = "400px"),
                  plotlyOutput("spr_curve_plot", height = "400px"),
-                 plotlyOutput("psdm_curve_plot", height = "400px")
+                 plotlyOutput("psdm_curve_plot", height = "400px"),
+                 plotlyOutput("mpr_curve_plot", height = "400px")
         ),
         
         tabPanel("About",
@@ -344,7 +348,8 @@ ui <- fluidPage(
                    tags$li(strong("SPR:"), "Spawning Potential Ratio - stock egg production relative to the unfished equilibrium; values > 1 occur in favourable recruitment years"),
                    tags$li(strong("Equilibrium Recruitment:"), "Recruits at equilibrium under DDR"),
                    tags$li(strong("Population Structure:"), "Age and length distributions with 95% prediction intervals"),
-                   tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984; Guy et al. 2007)")
+                   tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984; Guy et al. 2007)"),
+                   tags$li(strong("MPR:"), "Memorable fish per 100 recruits: memorable-size fish in the population, summed over the final 50 years and divided by recruits over the same years. It is a per-recruit count like YPR, so it does not depend on how many smaller fish are present.")
                  ),
                  br(),
                  h4("References"),
@@ -513,6 +518,7 @@ server <- function(input, output, session) {
         # full path of each parameter draw, not just its equilibrium average.
         ypr_list <- vector("list", n); spr_list  <- vector("list", n)
         psdm_list <- vector("list", n); egg_list <- vector("list", n)
+        mpr_list  <- vector("list", n)
         for (k in seq_len(n)) {
           if (k %% max(1L, n %/% 20L) == 0)
             incProgress(0, detail = paste("Uncertainty sample", k, "of", n))
@@ -564,12 +570,14 @@ server <- function(input, output, session) {
           ypr_list[[k]]  <- sim_k$all_YPR
           spr_list[[k]]  <- sim_k$all_SPR
           psdm_list[[k]] <- sim_k$all_PSDM
+          mpr_list[[k]]  <- sim_k$all_MPR
           egg_list[[k]]  <- sim_k$all_EggProd
           df_k <- sim_k$sim_df
           unc_list[[k]] <- data.frame(
             YPR                 = mean(df_k$YPR,                 na.rm = TRUE),
             SPR                 = mean(df_k$SPR,                 na.rm = TRUE),
             PSDM                = mean(df_k$PSDM,                na.rm = TRUE),
+            MPR                 = mean(df_k$MPR,                 na.rm = TRUE),
             MeanLengthHarvested = mean(df_k$MeanLengthHarvested, na.rm = TRUE),
             nat_mort = mort_samps$nat_mort[k],
             U        = mort_samps$U[k],
@@ -581,7 +589,7 @@ server <- function(input, output, session) {
         uncertainty_results(do.call(rbind, unc_list))
         uncertainty_ts_data(
           summarize_uncertainty_timeseries(ypr_list, spr_list, psdm_list,
-                                           egg_list, Ymax)
+                                           egg_list, Ymax, mpr_list = mpr_list)
         )
       } else {
         uncertainty_results(NULL)
@@ -638,6 +646,9 @@ server <- function(input, output, session) {
       cat(sprintf("  PSD-M:            %.4f ± %.4f\n",
                   mean(results$PSDM, na.rm = TRUE),
                   sd(results$PSDM, na.rm = TRUE)))
+      cat(sprintf("  MPR:              %.2f ± %.2f memorable fish per 100 recruits\n",
+                  mean(results$MPR, na.rm = TRUE),
+                  sd(results$MPR, na.rm = TRUE)))
     } else {
       unc_summary <- summarize_uncertainty_results(unc)
       unc_parts <- c(
@@ -649,6 +660,7 @@ server <- function(input, output, session) {
       ypr_row  <- unc_summary[unc_summary$metric == "YPR",                 ]
       spr_row  <- unc_summary[unc_summary$metric == "SPR",                 ]
       psdm_row <- unc_summary[unc_summary$metric == "PSDM",                ]
+      mpr_row  <- unc_summary[unc_summary$metric == "MPR",                 ]
       mln_row  <- unc_summary[unc_summary$metric == "MeanLengthHarvested", ]
       cat(sprintf("  YPR:              %.4f [%.4f, %.4f] kg\n",
                   ypr_row$median, ypr_row$lower95, ypr_row$upper95))
@@ -666,6 +678,8 @@ server <- function(input, output, session) {
       }
       cat(sprintf("  PSD-M:            %.4f [%.4f, %.4f]\n",
                   psdm_row$median, psdm_row$lower95, psdm_row$upper95))
+      cat(sprintf("  MPR:              %.2f [%.2f, %.2f] memorable fish per 100 recruits\n",
+                  mpr_row$median, mpr_row$lower95, mpr_row$upper95))
     }
   })
 
@@ -743,6 +757,30 @@ server <- function(input, output, session) {
     ggplotly(p)
   })
 
+  output$mpr_plot <- renderPlotly({
+    req(sim_results())
+    unc        <- uncertainty_results()
+    plot_data  <- if (!is.null(unc)) unc else sim_results()
+    sub        <- if (!is.null(unc)) {
+      unc_parts <- c(
+        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+      )
+      paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
+    } else NULL
+    memorable_inches <- round(input$memorable_size / 25.4, 1)
+    p <- ggplot(plot_data, aes(x = "", y = MPR)) +
+      geom_violin(fill = "goldenrod", alpha = 0.7, color = "black") +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      labs(title = paste0("Memorable Fish per 100 Recruits (memorable ≥", memorable_inches, " inches)"),
+           subtitle = sub,
+           x = "", y = "Memorable fish per 100 recruits") +
+      theme_minimal() +
+      theme(axis.text.x = element_blank())
+    ggplotly(p)
+  })
+
   output$timeseries_plot <- renderPlotly({
     req(time_series_data())
     ts_data <- time_series_data()
@@ -806,6 +844,16 @@ server <- function(input, output, session) {
            subtitle = band_lbl,
            x = "", y = "PSD-M") +
       theme_minimal()
+    p3b <- ggplot(ts_data, aes(x = Year, y = MPR_mean)) +
+      annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
+               fill = "gray", alpha = 0.2) +
+      band_geom("MPR_lower", "MPR_upper", "goldenrod") +
+      geom_line(color = "goldenrod", size = 1) +
+      geom_vline(xintercept = burnin_years_plot, linetype = "dotted", color = "gray40", alpha = 0.7) +
+      labs(title = "Memorable Fish per 100 Recruits Over Time",
+           subtitle = band_lbl,
+           x = "", y = "Memorable / 100 recruits") +
+      theme_minimal()
     p4 <- ggplot(ts_data, aes(x = Year, y = EggProd_mean)) +
       annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
                fill = "gray", alpha = 0.2) +
@@ -816,8 +864,8 @@ server <- function(input, output, session) {
            subtitle = paste0("Absolute egg output | Gray: burn-in | ", band_lbl),
            x = "Year", y = "Egg production") +
       theme_minimal()
-    subplot(ggplotly(p1), ggplotly(p2), ggplotly(p3), ggplotly(p4),
-            nrows = 4, shareX = TRUE, titleY = TRUE) %>%
+    subplot(ggplotly(p1), ggplotly(p2), ggplotly(p3), ggplotly(p3b), ggplotly(p4),
+            nrows = 5, shareX = TRUE, titleY = TRUE) %>%
       layout(
         title  = list(
           text    = paste0("Population Metrics Over Time<br>",
@@ -996,6 +1044,8 @@ server <- function(input, output, session) {
       SPR_sd = sd(results$SPR, na.rm = TRUE),
       PSDM_mean = mean(results$PSDM, na.rm = TRUE),
       PSDM_sd = sd(results$PSDM, na.rm = TRUE),
+      MPR_mean = mean(results$MPR, na.rm = TRUE),
+      MPR_sd = sd(results$MPR, na.rm = TRUE),
       stringsAsFactors = FALSE
     )
     results$Scenario <- scenario_name
@@ -1047,10 +1097,11 @@ server <- function(input, output, session) {
                       scenarios$Linf[i],
                       scenarios$K[i]))
         }
-        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSDM=%.4f\n\n",
+        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSDM=%.4f, MPR=%.2f\n\n",
                     scenarios$YPR_mean[i],
                     scenarios$SPR_mean[i],
-                    scenarios$PSDM_mean[i]))
+                    scenarios$PSDM_mean[i],
+                    scenarios$MPR_mean[i]))
       }
     }
   })
@@ -1100,6 +1151,21 @@ server <- function(input, output, session) {
     ggplotly(p)
   })
 
+  output$compare_mpr <- renderPlotly({
+    details <- detailed_results()
+    req(nrow(details) > 0)
+    p <- ggplot(details, aes(x = Scenario, y = MPR, fill = Scenario)) +
+      geom_violin(alpha = 0.7) +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      labs(title = "Memorable Fish per 100 Recruits Comparison",
+           x = "Scenario", y = "Memorable fish per 100 recruits") +
+      theme_minimal() +
+      theme(axis.text.x = element_text(angle = 45, hjust = 1),
+            legend.position = "none")
+    ggplotly(p)
+  })
+
   output$compare_table <- renderTable({
     scenarios <- saved_scenarios()
     req(nrow(scenarios) > 0)
@@ -1110,18 +1176,20 @@ server <- function(input, output, session) {
                                         paste0("protect ", MLL_inches, "-", Slot_upper_inches, "\"")),
                                  paste0(MLL_inches, "\" min"))) %>%
       select(Scenario, Exploitation, Regulation, Linf, K,
-             YPR_mean, SPR_mean, PSDM_mean) %>%
+             YPR_mean, SPR_mean, PSDM_mean, MPR_mean) %>%
       rename(
         `U (%)` = Exploitation,
         `L∞` = Linf,
         `YPR` = YPR_mean,
         `SPR` = SPR_mean,
-        `PSD-M` = PSDM_mean
+        `PSD-M` = PSDM_mean,
+        MPR = MPR_mean
       ) %>%
       mutate(`U (%)` = round(`U (%)` * 100, 1),
              YPR = round(YPR, 4),
              SPR = round(SPR, 4),
-             `PSD-M` = round(`PSD-M`, 4))
+             `PSD-M` = round(`PSD-M`, 4),
+             MPR = round(MPR, 2))
   }, striped = TRUE, hover = TRUE, bordered = TRUE)
 
   observeEvent(input$run_yield_curve, {
@@ -1278,6 +1346,25 @@ server <- function(input, output, session) {
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
            x = "Exploitation Rate (%)",
            y = "PSD-M") +
+      theme_minimal()
+    ggplotly(p)
+  })
+
+  output$mpr_curve_plot <- renderPlotly({
+    curve_data <- yield_curve_data()
+    req(!is.null(curve_data))
+    curve_data$MPR_lower <- pmax(0, curve_data$MPR_mean - 1.96 * curve_data$MPR_sd)
+    curve_data$MPR_upper <- curve_data$MPR_mean + 1.96 * curve_data$MPR_sd
+    memorable_inches <- round(input$memorable_size / 25.4, 1)
+    p <- ggplot(curve_data, aes(x = U * 100, y = MPR_mean)) +
+      geom_line(color = "goldenrod", size = 1.5) +
+      geom_ribbon(aes(ymin = MPR_lower, ymax = MPR_upper),
+                  alpha = 0.2, fill = "goldenrod") +
+      geom_point(color = "goldenrod", size = 2) +
+      labs(title = paste0("Memorable Fish per 100 Recruits (memorable ≥", memorable_inches, "\") vs Exploitation Rate"),
+           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           x = "Exploitation Rate (%)",
+           y = "Memorable fish per 100 recruits") +
       theme_minimal()
     ggplotly(p)
   })

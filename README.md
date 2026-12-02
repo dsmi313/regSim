@@ -53,6 +53,10 @@ interface for exploring those tradeoffs without writing code.
 - **PSD-M** — proportional size distribution of memorable-size fish: the
   proportion of stock-size fish that are memorable size (Gabelhouse 1984
   length categories; Guy et al. 2007)
+- **MPR (memorable fish per 100 recruits)** — memorable-size fish in the
+  population summed over the final 50 years, divided by recruitment over the
+  same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
+  not change with the number of smaller fish
 - **MSY-type yield curve** — exploitation sweep that identifies the U
   maximising total yield and the corresponding SPR
 

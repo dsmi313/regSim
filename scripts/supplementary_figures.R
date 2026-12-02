@@ -13,7 +13,8 @@
 #                                    dome 560-620 mm, largemouth bass dome
 #
 # Outputs (folder "supp figures"):
-#   <sensitivity>_line_<species>.png    SPR, YPR and PSD-M against U by growth
+#   <sensitivity>_line_<species>.png    SPR, YPR and memorable fish per 100
+#                                       recruits against U by growth
 #   <sensitivity>_violin_<species>.png  distributions at moderate growth
 #                                       (Fixed M: slow and fast growth, since
 #                                       moderate growth is the main run)

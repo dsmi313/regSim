@@ -1,5 +1,24 @@
 # regSim (development version)
 
+* New size-structure output: memorable fish per 100 recruits (`MPR`), the
+  number of memorable-size fish in the population summed over the final 50
+  years, divided by recruitment over the same years, times 100. It is a ratio
+  of sums like YPR, so it keeps the per-recruit framing, and unlike PSD-M it
+  does not rise when anglers remove smaller stock-size fish or when
+  recruitment drops. `run_population_simulation()` adds `MPR` to `sim_df` (all
+  three code paths) and `all_MPR` (annual values that average to `MPR`) to the
+  full output; `run_yield_curve()`, `run_uncertainty_simulation()`,
+  `summarize_timeseries()`, `summarize_uncertainty_timeseries()` (new optional
+  `mpr_list`) and `summarize_uncertainty_results()` carry it through. PSD-M is
+  unchanged. The app shows MPR next to PSD-M on the Results, Time Series,
+  Compare Scenarios and Yield Curves tabs.
+* The manuscript and supplementary figures now plot MPR instead of PSD-M, and
+  `supplementary_table_sensitivity.csv` reports MPR (main, sensitivity, and
+  percent change) instead of PSD-M. `all_results_summary.csv` gains MPR
+  columns and keeps PSD-M for reference. The simulation scripts stop with a
+  message if the installed regSim does not report MPR, and the figure scripts
+  stop if a results file predates it. Rerun `scripts/sim_everything.R`.
+
 * `run_population_simulation()` computes all replicates at once when
   `collect_full_output = FALSE` and density-dependent recruitment is off (the
   case-study settings). Abundance in each year is a weighted sum of earlier

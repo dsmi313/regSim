@@ -10,9 +10,14 @@ library(ggplot2)
 library(cowplot)
 
 # Results saved before the PSD-M rename have a "Prop" column; read either.
+# Results saved before regSim reported MPR (memorable fish per 100 recruits)
+# cannot make the figures, so stop with a message.
 read_results <- function(path) {
   df <- readRDS(path)
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
+  if (!"MPR" %in% names(df))
+    stop(path, " has no MPR column. Reinstall regSim from this repo and rerun ",
+         "the simulations (scripts/sim_everything.R).")
   df
 }
 
@@ -71,7 +76,7 @@ make_line_figure <- function(df, scen_levels) {
     summarise(
       SPR_mean  = mean(SPR),  SPR_lo  = quantile(SPR,  0.025), SPR_hi  = quantile(SPR,  0.975),
       YPR_mean  = mean(YPR),  YPR_lo  = quantile(YPR,  0.025), YPR_hi  = quantile(YPR,  0.975),
-      PSDM_mean = mean(PSDM), PSDM_lo = quantile(PSDM, 0.025), PSDM_hi = quantile(PSDM, 0.975),
+      MPR_mean  = mean(MPR),  MPR_lo  = quantile(MPR,  0.025), MPR_hi  = quantile(MPR,  0.975),
       .groups = "drop"
     )
   
@@ -114,10 +119,11 @@ make_line_figure <- function(df, scen_levels) {
     base_theme +
     theme(strip.text = element_blank())
   
-  p_psdm <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                   linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = PSDM_lo, ymax = PSDM_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = PSDM_mean), linewidth = 0.8) +
+  # Memorable fish in the population per 100 recruits
+  p_mpr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
+                                  linetype = growth_preset, fill = growth_preset)) +
+    geom_ribbon(aes(ymin = MPR_lo, ymax = MPR_hi), alpha = 0.12, colour = NA) +
+    geom_line(aes(y = MPR_mean), linewidth = 0.8) +
     facet_wrap(~ scenario, nrow = 1) +
     scale_colour_manual(values = growth_colors, name = "Growth",
                         labels = growth_labels) +
@@ -126,8 +132,8 @@ make_line_figure <- function(df, scen_levels) {
     scale_linetype_manual(values = growth_types, name = "Growth",
                           labels = growth_labels) +
     scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(labels = scales::percent_format(), limits = c(0, NA)) +
-    labs(y = "PSD-M", x = "Exploitation rate (U)") +
+    scale_y_continuous(limits = c(0, NA)) +
+    labs(y = "Memorable fish\nper 100 recruits", x = "Exploitation rate (U)") +
     base_theme +
     theme(
       legend.position = "bottom",
@@ -139,7 +145,7 @@ make_line_figure <- function(df, scen_levels) {
     )
   
   # Species names go in the manuscript figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_psdm, ncol = 1,
+  plot_grid(p_spr, p_ypr, p_mpr, ncol = 1,
             rel_heights = c(1, 1, 1.6),
             align = "v", axis = "lr")
 }
@@ -203,10 +209,10 @@ make_violin_figure <- function(df, scen_levels, target_U,
     theme(axis.text.y = element_text(),
           plot.margin = margin(5.5, 5.5, 5.5, 20))
   p_ypr  <- make_vp("YPR",  "YPR (kg)", from_zero = ypr_from_zero)
-  p_psdm <- make_vp("PSDM", "PSD-M", pct = TRUE)
-  
+  p_mpr  <- make_vp("MPR",  "Memorable fish\nper 100 recruits")
+
   # Species names go in the manuscript figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_psdm, ncol = 3,
+  plot_grid(p_spr, p_ypr, p_mpr, ncol = 3,
             rel_widths = c(1.4, 1, 1),
             align = "h", axis = "tb")
 }

@@ -3,12 +3,13 @@
 #' Collapses the per-year, per-replicate matrices from
 #' \code{\link{run_population_simulation}} (run with
 #' \code{collect_full_output = TRUE}) into yearly means, standard deviations, and
-#' 95\% prediction intervals for YPR, SPR, PSD-M, and spawning
-#' stock biomass.
+#' 95\% prediction intervals for YPR, SPR, PSD-M, memorable fish per 100
+#' recruits (MPR), and spawning stock biomass.
 #'
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_YPR}, \code{all_SPR},
-#'   \code{all_PSDM}, \code{all_EggProd}, and \code{burnin_years}).
+#'   \code{all_PSDM}, \code{all_EggProd}, and \code{burnin_years};
+#'   \code{all_MPR} adds the MPR columns).
 #' @param Ymax Number of years simulated.
 #'
 #' @return A data.frame with one row per year, containing mean/sd/lower/upper
@@ -34,6 +35,12 @@ summarize_timeseries <- function(sim_out, Ymax) {
   ts_data$SPR_upper  <- ts_data$SPR_mean  + 1.96 * ts_data$SPR_sd
   ts_data$PSDM_lower <- pmax(0, ts_data$PSDM_mean - 1.96 * ts_data$PSDM_sd)
   ts_data$PSDM_upper <- pmin(1, ts_data$PSDM_mean + 1.96 * ts_data$PSDM_sd)
+  if (!is.null(sim_out$all_MPR)) {
+    ts_data$MPR_mean  <- rowMeans(sim_out$all_MPR, na.rm = TRUE)
+    ts_data$MPR_sd    <- apply(sim_out$all_MPR, 1, sd, na.rm = TRUE)
+    ts_data$MPR_lower <- pmax(0, ts_data$MPR_mean - 1.96 * ts_data$MPR_sd)
+    ts_data$MPR_upper <- ts_data$MPR_mean + 1.96 * ts_data$MPR_sd
+  }
   ts_data$EggProd_lower <- pmax(0, ts_data$EggProd_mean - 1.96 * ts_data$EggProd_sd)
   ts_data$EggProd_upper <- ts_data$EggProd_mean + 1.96 * ts_data$EggProd_sd
   ts_data
