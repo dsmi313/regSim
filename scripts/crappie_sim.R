@@ -17,6 +17,19 @@
 #                                walleye_simulations_df,
 #                                lmb_simulations_df)
 
+# Work from the regSim folder: stay there if R is already in it, otherwise go
+# to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
+# comes from the system, so this works under any Windows user name.
+local({
+  if (!file.exists("scripts/sim_setup.R")) {
+    dir <- file.path(Sys.getenv("OneDrive", file.path(Sys.getenv("USERPROFILE"), "OneDrive")),
+                     "Shiny", "regSim")
+    if (!dir.exists(dir))
+      stop("Can't find the regSim folder. Open R in it, or put it at ", dir)
+    setwd(dir)
+  }
+})
+
 library(regSim)
 library(dplyr)
 # Workers, progress bar, and the worker.log progress log

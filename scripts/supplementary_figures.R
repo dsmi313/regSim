@@ -3,8 +3,7 @@
 # Supplementary figures: line figures (SPR, YPR, MPR and TPR against U by
 # growth) for the main results and every sensitivity run, and the manuscript
 # violin figures (scripts/manuscript_figures.R) for every sensitivity run.
-# Run from the repo root after the simulation scripts and
-# scripts/sensitivity_runs.R.
+# Run after the simulation scripts and scripts/sensitivity_runs.R.
 #
 # Inputs:
 #   scripts/crappie_sim_results_dome.rds, scripts/walleye_sim_results_dome.rds,
@@ -23,6 +22,19 @@
 #                                       (Fixed M: slow and fast only, since
 #                                       moderate growth is the main run)
 #   figure_index.csv                    one row per figure, for captions
+
+# Work from the regSim folder: stay there if R is already in it, otherwise go
+# to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
+# comes from the system, so this works under any Windows user name.
+local({
+  if (!file.exists("scripts/sim_setup.R")) {
+    dir <- file.path(Sys.getenv("OneDrive", file.path(Sys.getenv("USERPROFILE"), "OneDrive")),
+                     "Shiny", "regSim")
+    if (!dir.exists(dir))
+      stop("Can't find the regSim folder. Open R in it, or put it at ", dir)
+    setwd(dir)
+  }
+})
 
 source("scripts/figure_functions.R")
 

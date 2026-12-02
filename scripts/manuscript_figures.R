@@ -1,8 +1,7 @@
 # scripts/manuscript_figures.R
 #
 # Builds the six manuscript figures and the CSV files from the .rds files
-# written by the simulation scripts, at growth CV = main_cv. Run from the repo
-# root.
+# written by the simulation scripts, at growth CV = main_cv.
 # Figure functions are in scripts/figure_functions.R. The line figures (SPR,
 # YPR, MPR and TPR against U by growth) are supplementary figures and come
 # from scripts/supplementary_figures.R.
@@ -32,6 +31,19 @@
 #                                          main result for the same combination
 #   supplementary_table_sensitivity_runs.csv  what each sensitivity run
 #                                          changed and why
+
+# Work from the regSim folder: stay there if R is already in it, otherwise go
+# to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
+# comes from the system, so this works under any Windows user name.
+local({
+  if (!file.exists("scripts/sim_setup.R")) {
+    dir <- file.path(Sys.getenv("OneDrive", file.path(Sys.getenv("USERPROFILE"), "OneDrive")),
+                     "Shiny", "regSim")
+    if (!dir.exists(dir))
+      stop("Can't find the regSim folder. Open R in it, or put it at ", dir)
+    setwd(dir)
+  }
+})
 
 source("scripts/figure_functions.R")
 

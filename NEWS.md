@@ -33,6 +33,10 @@
   sensitivity run, and the line figures (now SPR, YPR, MPR and TPR against U
   by growth), including the main results
   (`supp figures/main_line_<species>.png`).
+* The scripts in `scripts/` find the regSim folder themselves: if R is not
+  already in it, they move to `Shiny/regSim` in the computer's OneDrive
+  folder, taken from the system (`OneDrive` environment variable), so they
+  run under any Windows user name.
 * Manuscript and supplementary figures set the variables *D* and *U* in
   italics (facet strips, scenario labels and the exploitation-rate axis
   title).

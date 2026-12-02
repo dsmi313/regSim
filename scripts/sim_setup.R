@@ -3,7 +3,7 @@
 # Shared setup for the simulation scripts (crappie_sim.R, crappie_sim_dome.R,
 # walleye_sim.R, walleye_sim_dome.R, lmb_sim.R, sensitivity_runs.R). Each one
 # sources this file, so it runs on its own or from scripts/sim_everything.R.
-# Run from the repo root.
+# Sourced from the regSim folder (each script moves there first).
 #
 # Options (set with options() before running a script):
 #   regsim.workers  parallel workers (default: all available cores)
