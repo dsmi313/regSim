@@ -40,22 +40,22 @@ short_scenario <- function(x) {
 species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
                   lmb_south = "Largemouth Bass")
 
-# Scenario order, exploitation rates in the violin figures, and YPR axis from
-# zero or fitted to the data, for each species.
+# Scenario order, exploitation rates in the violin figures, and whether YPR
+# is on a log10 axis (otherwise fitted to the data), for each species.
 species_figs <- list(
   white_crappie = list(
     tag = "crappie",
     scen_levels = c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
-    target_U = c(0.30, 0.50, 0.70), ypr_from_zero = FALSE),
+    target_U = c(0.30, 0.50, 0.70), ypr_log = FALSE),
   walleye = list(
     tag = "walleye",
     scen_levels = c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"),
-    target_U = c(0.15, 0.30, 0.50), ypr_from_zero = TRUE),
+    target_U = c(0.15, 0.30, 0.50), ypr_log = TRUE),
   lmb_south = list(
     tag = "lmb",
     scen_levels = c("Min. 305 mm, low D", "Min. 305 mm, high D",
                     "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"),
-    target_U = c(0.10, 0.25, 0.50), ypr_from_zero = FALSE)
+    target_U = c(0.10, 0.25, 0.50), ypr_log = TRUE)
 )
 
 # Figure text with the variables D and U in italics: plotmath labels for
@@ -87,7 +87,7 @@ legend_of <- function(p) {
 growth_levels <- c("slow", "moderate", "fast")
 growth_labels <- c(slow = "Slow", moderate = "Moderate", fast = "Fast")
 
-# Log10 y-axis for MPR and TPR, from the lowest to the highest value shown
+# Log10 y-axis for MPR, TPR and YPR (species_figs), from the lowest to the highest value shown
 # (lo, hi). Each end of the axis is stretched to the next tick mark when that
 # tick is close (within 0.1 log units, about 26%), so panels get a labelled
 # tick at or near both ends without a band of empty space. Ticks are denser
@@ -111,22 +111,20 @@ log_y_axis <- function(lo, hi) {
 
 # Axis title and y-axis for each output, from all the values a figure shows
 # so the growth rows share one scale. SPR runs from 0 (with the 30%
-# reference line); YPR from 0 or fitted to the data (species_figs); MPR and
-# TPR on log10 axes so the regulations stay readable at high U, where every
-# value is small (equal vertical gaps are equal ratios).
+# reference line). MPR and TPR, and YPR where species_figs says so, use log10
+# axes so the regulations stay readable where values are small (equal
+# vertical gaps are equal ratios); other YPR axes are fitted to the data.
 metric_title <- c(SPR = "SPR", YPR = "YPR (kg)", MPR = "MPR", TPR = "TPR")
-metric_y_axis <- function(metric, values, ypr_from_zero = FALSE) {
-  switch(metric,
-    SPR = scale_y_continuous(labels = scales::percent_format(),
-                             limits = c(0, max(values))),
-    YPR = scale_y_continuous(limits = c(if (ypr_from_zero) 0 else min(values),
-                                        max(values))),
-    {
-      if (any(values <= 0))
-        warning(metric, " has values of 0, which the log axis cannot show.")
-      v <- values[values > 0]
-      log_y_axis(min(v), max(v))
-    })
+metric_y_axis <- function(metric, values, ypr_log = FALSE) {
+  if (metric == "SPR")
+    return(scale_y_continuous(labels = scales::percent_format(),
+                              limits = c(0, max(values))))
+  if (metric == "YPR" && !ypr_log)
+    return(scale_y_continuous(limits = range(values)))
+  if (any(values <= 0))
+    warning(metric, " has values of 0, which the log axis cannot show.")
+  v <- values[values > 0]
+  log_y_axis(min(v), max(v))
 }
 
 # Violin figure for one species: one row per growth rate (slow, moderate,
@@ -148,7 +146,7 @@ make_violin_figure <- function(df, species_key, metrics,
                              levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
   growths <- intersect(growths, unique(d$growth_preset))
   axes    <- lapply(setNames(metrics, metrics), function(m)
-    metric_y_axis(m, d[[m]], ypr_from_zero = cfg$ypr_from_zero))
+    metric_y_axis(m, d[[m]], ypr_log = cfg$ypr_log))
   dodge   <- position_dodge(width = 0.85)
 
   panels <- list()

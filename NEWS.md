@@ -35,48 +35,8 @@
   crappie, walleye and lmb), each with one row per growth rate and the
   regulations side by side at each of the three exploitation rates. Each
   column shares one y-axis across the growth rows. SPR runs from 0 with the
-  30% line; MPR and TPR use log10 axes so the regulations stay readable at
-  high U. All come from `make_violin_figure(df, species_key, metrics)`,
-  which replaces the per-species violin figures and `make_mpr_tpr_figure()`.
-  The supplement has the same two figures for every species in every
-  sensitivity run (`supp figures/<run>_<species>_spr_ypr.png` and
-  `_mpr_tpr.png`). The line figures and `make_line_figure()` are gone.
-* The scripts in `scripts/` find the regSim folder themselves: if R is not
-  already in it, they move to `Shiny/regSim` in the computer's OneDrive
-  folder, taken from the system (`OneDrive` environment variable), so they
-  run under any Windows user name.
-* Manuscript and supplementary figures set the variables *D* and *U* in
-  italics (facet strips, scenario labels and the exploitation-rate axis
-  title).
-
-* New size-structure output: trophy fish per 100 recruits (`TPR`), computed
-  like `MPR` with the trophy length as the cutoff. Species presets gain
-  `trophy_size`, the Gabelhouse (1984a) trophy length (crappies 380 mm,
-  Walleye 760, Largemouth Bass 630, Smallmouth Bass 510, Channel Catfish 910,
-  Blue Catfish 1140). `make_vulnerability_curves()` takes an optional
-  `trophy_size` and returns `trophy_bins`; `run_population_simulation()` takes
-  `trophy_bins` and adds `TPR` to `sim_df` (all three code paths, `NA` when no
-  trophy length is given) and `all_TPR` to the full output.
-  `run_yield_curve()`, `run_uncertainty_simulation()`,
-  `summarize_timeseries()`, `summarize_uncertainty_timeseries()` (new optional
-  `tpr_list`), `summarize_uncertainty_results()` and
-  `summarize_length_data()` (`VulTrophy`) carry it through. The app has a
-  Trophy Size input (set by the species presets) and shows TPR next to MPR on
-  the Results, Time Series, Population Structure, Compare Scenarios and Yield
-  Curves tabs.
-* The simulation scripts pass the trophy length, so the results files gain a
-  `TPR` column. `all_results_summary.csv` and
-  `supplementary_table_sensitivity.csv` report TPR next to MPR. The simulation
-  scripts stop if the installed regSim does not report TPR, and the figure
-  scripts stop if a results file predates it. Rerun
-  `scripts/sim_everything.R`.
-* New figure layout. The manuscript has six violin figures, two per species
-  (`figures/<species>_spr_ypr.png` and `figures/<species>_mpr_tpr.png`, for
-  crappie, walleye and lmb), each with one row per growth rate and the
-  regulations side by side at each of the three exploitation rates. Each
-  column shares one y-axis across the growth rows. SPR runs from 0 with the
-  30% line; MPR and TPR use log10 axes so the regulations stay readable at
-  high U. All come from `make_violin_figure(df, species_key, metrics)`,
+  30% line; MPR and TPR, and YPR for Walleye and Largemouth Bass, use log10
+  axes so small values stay readable (crappie YPR stays linear). All come from `make_violin_figure(df, species_key, metrics)`,
   which replaces the per-species violin figures and `make_mpr_tpr_figure()`.
   The supplement has the same two figures for every species in every
   sensitivity run (`supp figures/<run>_<species>_spr_ypr.png` and
