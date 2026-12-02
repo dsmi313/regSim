@@ -1,5 +1,14 @@
-# regSim (development version)
+# regSim 0.2.0
 
+* The app's About tab shows the regSim version. Input ranges now cover every
+  species preset (memorable size up to 1,500 mm, L-infinity up to 2,000 mm,
+  t0 down to -3; the catfish presets were outside the old ranges). The app
+  cites Kerns et al. (2015), as the manuscript does, for keeping Largemouth
+  Bass capture sigmoid (capture and fishing mortality rates from angler tag
+  returns did not differ between 350 to 500 mm and longer fish), in place of
+  Pullen (2024).
+* README updated for TPR, the case-study scripts and figures, and the package
+  layout.
 * New size-structure output: trophy fish per 100 recruits (`TPR`), computed
   like `MPR` with the trophy length as the cutoff. Species presets gain
   `trophy_size`, the Gabelhouse (1984a) trophy length (crappies 380 mm,
@@ -174,8 +183,6 @@
   regenerate the Largemouth Bass results and figures.
 * Comments now say the black bass M values (0.46 and 0.43) are the
   Beamesderfer and North (1995) Table 2 means; the medians are 0.42 and 0.39.
-
-# regSim 0.2.0
 
 * Walleye and Largemouth Bass growth presets updated to the current FishBase
   quartiles (records not flagged questionable, pulled Nov 23, 2026): K at the
