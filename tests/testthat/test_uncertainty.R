@@ -92,6 +92,13 @@ test_that("summarize_uncertainty_timeseries pools draws into per-year bands", {
   expect_true(all(c("MPR_med", "MPR_lower", "MPR_upper") %in% names(band_mpr)))
   expect_true(all(band_mpr$MPR_lower <= band_mpr$MPR_med &
                   band_mpr$MPR_med   <= band_mpr$MPR_upper))
+  expect_false("TPR_med" %in% names(band_mpr))
+
+  band_tpr <- summarize_uncertainty_timeseries(ypr, spr, psdm, egg, Ymax,
+                                               tpr_list = mk(2))
+  expect_true(all(c("TPR_med", "TPR_lower", "TPR_upper") %in% names(band_tpr)))
+  expect_true(all(band_tpr$TPR_lower <= band_tpr$TPR_med &
+                  band_tpr$TPR_med   <= band_tpr$TPR_upper))
 })
 
 test_that("summarize_uncertainty_results includes MPR when present", {
@@ -105,4 +112,11 @@ test_that("summarize_uncertainty_results includes MPR when present", {
   )
   summ <- summarize_uncertainty_results(fake)
   expect_equal(summ$metric, c("YPR", "SPR", "PSDM", "MPR", "MeanLengthHarvested"))
+  # TPR is reported when present and left out when it is all NA
+  fake$TPR <- runif(100, 0.1, 2)
+  expect_equal(summarize_uncertainty_results(fake)$metric,
+               c("YPR", "SPR", "PSDM", "MPR", "TPR", "MeanLengthHarvested"))
+  fake$TPR <- NA_real_
+  expect_equal(summarize_uncertainty_results(fake)$metric,
+               c("YPR", "SPR", "PSDM", "MPR", "MeanLengthHarvested"))
 })

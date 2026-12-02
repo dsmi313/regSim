@@ -10,14 +10,14 @@ library(ggplot2)
 library(cowplot)
 
 # Results saved before the PSD-M rename have a "Prop" column; read either.
-# Results saved before regSim reported MPR (memorable fish per 100 recruits)
-# cannot make the figures, so stop with a message.
+# Results saved before regSim reported MPR and TPR (memorable and trophy fish
+# per 100 recruits) cannot make the figures and tables, so stop with a message.
 read_results <- function(path) {
   df <- readRDS(path)
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
-  if (!"MPR" %in% names(df))
-    stop(path, " has no MPR column. Reinstall regSim from this repo and rerun ",
-         "the simulations (scripts/sim_everything.R).")
+  if (!all(c("MPR", "TPR") %in% names(df)) || all(is.na(df$TPR)))
+    stop(path, " has no MPR or TPR values. Reinstall regSim from this repo and ",
+         "rerun the simulations (scripts/sim_everything.R).")
   df
 }
 
@@ -60,6 +60,25 @@ species_figs <- list(
     line_size = c(12, 7), violin_size = c(14, 9))
 )
 
+# Figure text with the variables D and U in italics: plotmath labels for
+# strips, axis text and legends ("Slot 305-508 mm, high D", "U = 10%").
+# bold = TRUE keeps bold text (the strips are bold).
+italicize_DU <- function(x, bold = FALSE) {
+  ital <- if (bold) "bolditalic" else "italic"
+  txt <- vapply(as.character(x), function(s) {
+    parts  <- regmatches(s, gregexpr("\\b[DU]\\b", s), invert = NA)[[1]]
+    parts  <- parts[nzchar(parts)]
+    pieces <- ifelse(parts %in% c("D", "U"), sprintf('%s("%s")', ital, parts),
+                     encodeString(parts, quote = '"'))
+    sprintf(if (bold) "bold(paste(%s))" else "paste(%s)", paste(pieces, collapse = ", "))
+  }, character(1), USE.NAMES = FALSE)
+  parse(text = txt)
+}
+# Facet labeller version (like label_parsed), bold to match the strip theme
+label_DU <- function(labels)
+  lapply(unname(label_value(labels)), lapply, italicize_DU, bold = TRUE)
+u_axis_title <- expression(paste("Exploitation rate (", italic(U), ")"))
+
 growth_colors <- c(slow = "#4575b4", moderate = "#d73027", fast = "#1a9641")
 growth_types  <- c(slow = "dotted",  moderate = "solid",   fast = "dashed")
 growth_levels <- c("slow", "moderate", "fast")
@@ -96,7 +115,7 @@ make_line_figure <- function(df, scen_levels) {
     geom_ribbon(aes(ymin = SPR_lo, ymax = SPR_hi), alpha = 0.12, colour = NA) +
     geom_line(aes(y = SPR_mean), linewidth = 0.8) +
     geom_hline(yintercept = 0.30, linetype = "dashed", colour = "grey40", linewidth = 0.5) +
-    facet_wrap(~ scenario, nrow = 1) +
+    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
     scale_colour_manual(values = growth_colors) +
     scale_fill_manual(values = growth_colors) +
     scale_linetype_manual(values = growth_types) +
@@ -109,7 +128,7 @@ make_line_figure <- function(df, scen_levels) {
                                   linetype = growth_preset, fill = growth_preset)) +
     geom_ribbon(aes(ymin = YPR_lo, ymax = YPR_hi), alpha = 0.12, colour = NA) +
     geom_line(aes(y = YPR_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1) +
+    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
     scale_colour_manual(values = growth_colors) +
     scale_fill_manual(values = growth_colors) +
     scale_linetype_manual(values = growth_types) +
@@ -124,7 +143,7 @@ make_line_figure <- function(df, scen_levels) {
                                   linetype = growth_preset, fill = growth_preset)) +
     geom_ribbon(aes(ymin = MPR_lo, ymax = MPR_hi), alpha = 0.12, colour = NA) +
     geom_line(aes(y = MPR_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1) +
+    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
     scale_colour_manual(values = growth_colors, name = "Growth",
                         labels = growth_labels) +
     scale_fill_manual(values = growth_colors, name = "Growth",
@@ -133,7 +152,7 @@ make_line_figure <- function(df, scen_levels) {
                           labels = growth_labels) +
     scale_x_continuous(labels = scales::percent_format()) +
     scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "MPR", x = "Exploitation rate (U)") +
+    labs(y = "MPR", x = u_axis_title) +
     base_theme +
     theme(
       legend.position = "bottom",
@@ -190,7 +209,8 @@ make_violin_figure <- function(df, scen_levels, target_U,
                    fun.max = function(x) quantile(x, 0.975),
                    geom = "pointrange", colour = "black",
                    size = dot_size, linewidth = 0.5) +
-      facet_wrap(~ U_label, ncol = 1, scales = "fixed") +
+      facet_wrap(~ U_label, ncol = 1, scales = "fixed", labeller = label_DU) +
+      scale_y_discrete(labels = italicize_DU) +
       scale_fill_manual(values = scen_colors) +
       labs(x = xlab) +
       base_theme

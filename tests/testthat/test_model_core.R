@@ -97,6 +97,21 @@ test_that("PSD-M curves are length cutoffs, not logistic curves", {
   expect_equal(vc2$trophyvul_bins[b == 315], 1)
 })
 
+test_that("trophy length is a cutoff too, and is NULL unless given", {
+  g  <- make_wc_grid()
+  b  <- g$bin_midpoints
+  vc <- make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27, trophy_size = 380
+  )
+  expect_equal(vc$trophy_bins, as.numeric(b >= 380))
+  # The memorable cutoff is unchanged by the trophy length
+  expect_equal(vc$trophyvul_bins, as.numeric(b >= 300))
+  expect_null(make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27)$trophy_bins)
+  expect_null(make_vulnerability_curves(
+    b, 204, 254, 180, 300, 2.40991e-6, 3.38, 0.374, 1.27, trophy_size = NA)$trophy_bins)
+})
+
 test_that("make_vulnerability_curves fecundity and weight are non-negative", {
   g  <- make_wc_grid()
   vc <- make_vulnerability_curves(
@@ -134,8 +149,9 @@ test_that("make_vulnerability_curves returns expected named list", {
   vc <- make_vulnerability_curves(
     g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
   )
-  expected_names <- c("Vulcap_bins", "Vulharv_bins", "trophyvul_bins", "stockvul_bins",
-                      "Fec_bins", "Wt_bins", "M_bins", "S_bins", "maturity_ogive_bins")
+  expected_names <- c("Vulcap_bins", "Vulharv_bins", "trophyvul_bins", "trophy_bins",
+                      "stockvul_bins", "Fec_bins", "Wt_bins", "M_bins", "S_bins",
+                      "maturity_ogive_bins")
   expect_named(vc, expected_names, ignore.order = TRUE)
 })
 
@@ -169,8 +185,10 @@ test_that("run_population_simulation returns expected structure (full output)", 
                       "all_YPR", "all_SPR", "all_PSDM", "all_MPR", "all_EggProd",
                       "all_Abundance", "all_AgeAbundance"),
                ignore.order = TRUE)
-  expect_named(out$sim_df, c("sim", "YPR", "SPR", "PSDM", "MPR",
+  expect_named(out$sim_df, c("sim", "YPR", "SPR", "PSDM", "MPR", "TPR",
                              "MeanLengthHarvested", "Recruit"))
+  # No trophy length: TPR is NA and there is no all_TPR
+  expect_true(all(is.na(out$sim_df$TPR)))
   expect_equal(nrow(out$sim_df), inp$nsim)
   expect_equal(ncol(out$all_YPR), inp$nsim)
   expect_equal(nrow(out$all_YPR), inp$Ymax)
@@ -286,6 +304,64 @@ test_that("MPR is memorable fish in the population per 100 recruits", {
   expect_equal(vectorized$sim_df$MPR, 75)
   expect_equal(full$sim_df$MPR, 75)
   expect_equal(loop$sim_df$MPR, 75)
+})
+
+# Three bins; fish reach the memorable bin at age 2 and the trophy bin at
+# age 3, with survival 0.5 per year and no fishing. Memorable fish per recruit
+# = 0.5 + 0.25 (ages 2 and 3), trophy fish per recruit = 0.25 (age 3):
+# MPR = 75 and TPR = 25 per 100 recruits.
+make_tpr_inputs <- function() {
+  list(
+    bin_midpoints = c(5, 15, 25), length_bins = c(0, 10, 20, 30),
+    Growth_matrix = matrix(c(0, 0, 0, 1, 0, 0, 0, 1, 1), 3, 3),
+    recruit_dist = c(1, 0, 0),
+    Vulcap_bins = c(0, 0, 0), Vulharv_bins = c(0, 0, 0),
+    trophyvul_bins = c(0, 1, 1), trophy_bins = c(0, 0, 1),
+    Fec_bins = c(0, 1, 1), Wt_bins = c(0, 0, 0), S_bins = c(0.5, 0.5, 0.5),
+    Amax = 3L, Ymax = 100L, Ro = 1000, rec_cv = 0, U = 0, DisMort = 0, nsim = 1
+  )
+}
+
+test_that("TPR is trophy fish in the population per 100 recruits", {
+  inp <- make_tpr_inputs()
+  vectorized <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  full       <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  loop       <- do.call(run_population_simulation,
+                        c(inp, collect_full_output = FALSE, enable_ddr = TRUE))
+  for (out in list(vectorized, full, loop)) {
+    expect_equal(out$sim_df$MPR, 75)
+    expect_equal(out$sim_df$TPR, 25)
+  }
+  expect_true("all_TPR" %in% names(full))
+})
+
+test_that("TPR is NA on every path when no trophy bins are given", {
+  inp <- make_tpr_inputs()
+  inp$trophy_bins <- NULL
+  vectorized <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  full       <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  loop       <- do.call(run_population_simulation,
+                        c(inp, collect_full_output = FALSE, enable_ddr = TRUE))
+  for (out in list(vectorized, full, loop)) {
+    expect_true(is.na(out$sim_df$TPR))
+    expect_equal(out$sim_df$MPR, 75)
+  }
+  expect_false("all_TPR" %in% names(full))
+})
+
+test_that("TPR matches between the fast and full paths and averages to all_TPR", {
+  inp <- make_wc_inputs(nsim = 10)
+  inp$trophy_bins <- make_vulnerability_curves(
+    make_wc_grid()$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+    trophy_size = 330)$trophy_bins
+  set.seed(29)
+  full <- do.call(run_population_simulation, c(inp, collect_full_output = TRUE))
+  set.seed(29)
+  fast <- do.call(run_population_simulation, c(inp, collect_full_output = FALSE))
+  expect_equal(fast$sim_df$TPR, full$sim_df$TPR, tolerance = 1e-8)
+  expect_true(all(full$sim_df$TPR > 0 & full$sim_df$TPR < full$sim_df$MPR))
+  idx <- (inp$Ymax - 49L):inp$Ymax
+  expect_equal(colMeans(full$all_TPR[idx, , drop = FALSE]), full$sim_df$TPR)
 })
 
 test_that("annual MPR time series averages to the reported MPR", {

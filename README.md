@@ -56,7 +56,9 @@ interface for exploring those tradeoffs without writing code.
 - **MPR (memorable fish per 100 recruits)** — memorable-size fish in the
   population summed over the final 50 years, divided by recruitment over the
   same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
-  not change with the number of smaller fish
+  not change with the number of smaller fish. **TPR (trophy fish per 100
+  recruits)** is the same count for trophy-size fish (Gabelhouse 1984 trophy
+  lengths in the species presets)
 - **MSY-type yield curve** — exploitation sweep that identifies the U
   maximising total yield and the corresponding SPR
 
@@ -88,7 +90,7 @@ with von Bertalanffy mean growth, age-specific growth transition matrices
 across 10-mm length bins, and lognormal recruitment that is independent of
 stock size by default. Beverton-Holt density-dependent recruitment and
 depensation (Allee effects) are optional. Vulnerability curves for capture,
-harvest, stock-size, and memorable-size fish are built from the regulation
+harvest, stock-size, memorable-size, and trophy-size fish are built from the regulation
 inputs. Harvest edges are near knife-edge; the spread of the capture curve is
 adjustable (`cap_spread`, as a fraction of the 50% capture length; the app and
 case-study scripts use 0.10 following Allen et al. 2013, and the function

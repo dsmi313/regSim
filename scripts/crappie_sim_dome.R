@@ -204,6 +204,7 @@ for (i in seq_len(nrow(combos))) {
       mat_size         = sp$mat_size,
       memorable_size   = sp$memorable_size,
       stock_size       = sp$stock_size,
+      trophy_size      = sp$trophy_size,
       wl_a             = sp$wl_a,
       wl_b             = sp$wl_b,
       nat_mort         = growth_presets_list[[combo$growth_preset]]$nat_mort,
@@ -224,8 +225,9 @@ log_line("Started crappie_sim_dome.R: ", n_combos, " combinations x ", nsim, " r
          sim_workers, " workers")
 
 # ── Main simulation loop ──────────────────────────────────────────────────────
-# sim_df columns: sim, YPR, SPR, PSDM, MPR, MeanLengthHarvested, Recruit
+# sim_df columns: sim, YPR, SPR, PSDM, MPR, TPR, MeanLengthHarvested, Recruit
 #   MPR = memorable-size fish in the population per 100 recruits
+#   TPR = trophy-size fish in the population per 100 recruits
 #   SPR = stock egg production relative to the unfished equilibrium
 #         (stochastic; may exceed 1 in favourable recruitment years)
 results_list <- with_progress({
@@ -252,6 +254,7 @@ results_list <- with_progress({
       Vulharv_bins        = vc$Vulharv_bins,
       trophyvul_bins      = vc$trophyvul_bins,
       stockvul_bins       = vc$stockvul_bins,
+      trophy_bins         = vc$trophy_bins,
       Fec_bins            = vc$Fec_bins,
       Wt_bins             = vc$Wt_bins,
       S_bins              = vc$S_bins,
