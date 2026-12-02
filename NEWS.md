@@ -21,6 +21,13 @@
   scripts stop if the installed regSim does not report TPR, and the figure
   scripts stop if a results file predates it. Rerun
   `scripts/sim_everything.R`.
+* New figure layout. Manuscript Figures 1-3 (violins) show SPR and YPR only.
+  New Figure 4 (`figures/mpr_tpr.png`, from `make_mpr_tpr_figure()`) shows
+  MPR and TPR for all three species at moderate growth: one row per species,
+  means with 2.5% and 97.5% quantiles for each regulation at each U, in the
+  same regulation colors as the violins. The line figures (now SPR, YPR, MPR
+  and TPR against U by growth) move to the supplement, including the main
+  results (`supp figures/main_line_<species>.png`).
 * Manuscript and supplementary figures set the variables *D* and *U* in
   italics (facet strips, scenario labels and the exploitation-rate axis
   title).

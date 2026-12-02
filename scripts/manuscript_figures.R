@@ -1,10 +1,10 @@
 # scripts/manuscript_figures.R
 #
-# Builds manuscript Figures 1-6 (violin and line figures for White Crappie,
-# Walleye and Largemouth Bass, at growth CV = main_cv) and two CSV files from
-# the .rds files written by the simulation scripts. Run from the repo root.
-# Figure functions are in scripts/figure_functions.R; the matching
-# supplementary figures come from scripts/supplementary_figures.R.
+# Builds manuscript Figures 1-4 and the CSV files from the .rds files written
+# by the simulation scripts, at growth CV = main_cv. Run from the repo root.
+# Figure functions are in scripts/figure_functions.R. The line figures (SPR,
+# YPR, MPR and TPR against U by growth) are supplementary figures and come
+# from scripts/supplementary_figures.R.
 #
 # Main results (figures):
 #   White Crappie   scripts/crappie_sim_results_dome.rds  (crappie_sim_dome.R)
@@ -20,7 +20,11 @@
 # all_results_summary.csv for reference only.
 #
 # Outputs:
-#   figures/*.png                          Figures 1-6 (main results)
+#   figures/violin_lmb.png, violin_walleye.png, violin_crappie.png
+#                                          Figures 1-3: SPR and YPR by
+#                                          regulation, moderate growth
+#   figures/mpr_tpr.png                    Figure 4: MPR and TPR for all three
+#                                          species, moderate growth
 #   all_results_summary.csv                every run, every combination: mean,
 #                                          2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
@@ -30,7 +34,7 @@
 
 source("scripts/figure_functions.R")
 
-# Growth CV (length at age) shown in Figures 1-6 and used as the main case.
+# Growth CV (length at age) shown in Figures 1-4 and used as the main case.
 main_cv <- 0.15
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
@@ -76,14 +80,7 @@ rm(crappie_all, walleye_all, lmb_all)
 
 dir.create("figures", showWarnings = FALSE)
 
-line_crappie <- make_line_figure(crappie,
-                                 c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"))
-line_walleye <- make_line_figure(walleye,
-                                 c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"))
-line_lmb <- make_line_figure(lmb,
-                             c("Min. 305 mm, low D", "Min. 305 mm, high D",
-                               "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"))
-
+# Figures 1-3: SPR and YPR distributions by regulation
 violin_crappie <- make_violin_figure(crappie,
                                      c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
                                      target_U = c(0.30, 0.50, 0.70))
@@ -99,12 +96,15 @@ violin_lmb <- make_violin_figure(lmb,
                                  # see R/growth_presets.R)
                                  growth = "moderate")
 
-ggsave("figures/line_crappie.png",   line_crappie,   width = 10, height = 7, dpi = 300)
-ggsave("figures/line_walleye.png",   line_walleye,   width = 9,  height = 7, dpi = 300)
-ggsave("figures/line_lmb.png",       line_lmb,       width = 12, height = 7, dpi = 300)
-ggsave("figures/violin_crappie.png", violin_crappie, width = 10, height = 9, dpi = 300)
-ggsave("figures/violin_walleye.png", violin_walleye, width = 10, height = 7, dpi = 300)
-ggsave("figures/violin_lmb.png",     violin_lmb,     width = 14, height = 9, dpi = 300)
+ggsave("figures/violin_lmb.png",     violin_lmb,     width = 10, height = 9, dpi = 300)
+ggsave("figures/violin_walleye.png", violin_walleye, width = 7,  height = 7, dpi = 300)
+ggsave("figures/violin_crappie.png", violin_crappie, width = 7,  height = 9, dpi = 300)
+
+# Figure 4: MPR and TPR, species in manuscript order
+mpr_tpr <- make_mpr_tpr_figure(list(lmb_south = lmb, walleye = walleye,
+                                    white_crappie = crappie),
+                               growth = "moderate")
+ggsave("figures/mpr_tpr.png", mpr_tpr, width = 10, height = 9, dpi = 300)
 
 
 # ── Sensitivity results ──────────────────────────────────────────────────────

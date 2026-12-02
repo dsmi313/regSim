@@ -1,8 +1,10 @@
 # scripts/supplementary_figures.R
 #
-# Supplementary figures: the same line and violin figures as the manuscript
-# (scripts/manuscript_figures.R), made for every sensitivity run. Run from the
-# repo root after the simulation scripts and scripts/sensitivity_runs.R.
+# Supplementary figures: line figures (SPR, YPR, MPR and TPR against U by
+# growth) for the main results and every sensitivity run, and the same violin
+# figures as the manuscript (scripts/manuscript_figures.R) for every
+# sensitivity run. Run from the repo root after the simulation scripts and
+# scripts/sensitivity_runs.R.
 #
 # Inputs:
 #   scripts/crappie_sim_results_dome.rds, scripts/walleye_sim_results_dome.rds,
@@ -13,9 +15,11 @@
 #                                    dome 560-620 mm, largemouth bass dome
 #
 # Outputs (folder "supp figures"):
-#   <sensitivity>_line_<species>.png    SPR, YPR and memorable fish per 100
-#                                       recruits against U by growth
-#   <sensitivity>_violin_<species>.png  distributions at moderate growth
+#   main_line_<species>.png             main results (growth CV 0.15): SPR,
+#                                       YPR, MPR and TPR against U by growth
+#   <sensitivity>_line_<species>.png    the same for each sensitivity run
+#   <sensitivity>_violin_<species>.png  SPR and YPR distributions at moderate
+#                                       growth
 #                                       (Fixed M: slow and fast growth, since
 #                                       moderate growth is the main run)
 #   figure_index.csv                    one row per figure, for captions
@@ -30,8 +34,9 @@ slug <- function(x) gsub("[^a-z0-9]+", "_", tolower(x))
 
 index <- list()
 
-# Makes the line figure and violin figure(s) for one species in one
-# sensitivity run and records them in the index.
+# Makes the line figure and violin figure(s) for one species in one run and
+# records them in the index. violin_growth = character(0) makes the line
+# figure only.
 save_supp <- function(df, species_key, sensitivity, violin_growth = "moderate") {
   cfg <- species_figs[[species_key]]
   df  <- mutate(df, scenario = short_scenario(scenario))
@@ -61,12 +66,14 @@ save_supp <- function(df, species_key, sensitivity, violin_growth = "moderate") 
   cat(sprintf("  %-24s %-16s done\n", sensitivity, species_name[[species_key]]))
 }
 
-# ── Growth CV 0.10 and 0.20 (from the main results) ─────────────────────────
-main_files <- c(white_crappie = "scripts/crappie_sim_results_dome.rds",
+# ── Main results: line figures (growth CV 0.15), then growth CV 0.10 and
+#    0.20. The main violin figures are manuscript Figures 1-3. ──────────────
+main_files <- c(lmb_south     = "scripts/lmb_sim_results.rds",
                 walleye       = "scripts/walleye_sim_results_dome.rds",
-                lmb_south     = "scripts/lmb_sim_results.rds")
+                white_crappie = "scripts/crappie_sim_results_dome.rds")
 for (sp in names(main_files)) {
   d <- read_results(main_files[[sp]])
+  save_supp(filter(d, growth_cv == 0.15), sp, "Main", violin_growth = character(0))
   for (cv in c(0.10, 0.20))
     save_supp(filter(d, growth_cv == cv), sp, sprintf("Growth CV %.2f", cv))
 }

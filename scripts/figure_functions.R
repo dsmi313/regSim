@@ -2,8 +2,9 @@
 #
 # Shared helpers for scripts/manuscript_figures.R and
 # scripts/supplementary_figures.R: reading results, short scenario labels, and
-# the line and violin figure functions. Sourced by both scripts; nothing here
-# runs on its own.
+# the figure functions (violin figures of SPR and YPR, the MPR and TPR figure,
+# and the line figures of all four outputs by growth). Sourced by both
+# scripts; nothing here runs on its own.
 
 library(dplyr)
 library(ggplot2)
@@ -40,24 +41,25 @@ short_scenario <- function(x) {
 species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
                   lmb_south = "Largemouth Bass")
 
-# Scenario order and violin settings for each species' figures.
+# Scenario order, exploitation rates shown, and figure settings for each
+# species. Sizes are width and height in inches.
 species_figs <- list(
   white_crappie = list(
     tag = "crappie",
     scen_levels = c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
     target_U = c(0.30, 0.50, 0.70), ypr_from_zero = FALSE, dot_size = 0.3,
-    line_size = c(10, 7), violin_size = c(10, 9)),
+    line_size = c(10, 9), violin_size = c(7, 9)),
   walleye = list(
     tag = "walleye",
     scen_levels = c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"),
     target_U = c(0.15, 0.30, 0.50), ypr_from_zero = TRUE, dot_size = 0.18,
-    line_size = c(9, 7), violin_size = c(10, 7)),
+    line_size = c(9, 9), violin_size = c(7, 7)),
   lmb_south = list(
     tag = "lmb",
     scen_levels = c("Min. 305 mm, low D", "Min. 305 mm, high D",
                     "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"),
     target_U = c(0.10, 0.25, 0.50), ypr_from_zero = FALSE, dot_size = 0.3,
-    line_size = c(12, 7), violin_size = c(14, 9))
+    line_size = c(12, 9), violin_size = c(10, 9))
 )
 
 # Figure text with the variables D and U in italics: plotmath labels for
@@ -79,6 +81,19 @@ label_DU <- function(labels)
   lapply(unname(label_value(labels)), lapply, italicize_DU, bold = TRUE)
 u_axis_title <- expression(paste("Exploitation rate (", italic(U), ")"))
 
+# One color per regulation, shared by the violin figures and the MPR and TPR
+# figure so a regulation keeps its color across figures.
+scenario_colors <- function(scen_levels)
+  setNames(colorRampPalette(c("#1b7837", "#762a83", "#d6604d", "#4393c3"))(length(scen_levels)),
+           scen_levels)
+
+# Legend of a plot as a grob (works with ggplot2 before and after 3.5.0).
+legend_of <- function(p) {
+  g <- ggplotGrob(p)$grobs
+  g[vapply(g, function(x) grepl("^guide-box", x$name) && !inherits(x, "zeroGrob"),
+           logical(1))][[1]]
+}
+
 growth_colors <- c(slow = "#4575b4", moderate = "#d73027", fast = "#1a9641")
 growth_types  <- c(slow = "dotted",  moderate = "solid",   fast = "dashed")
 growth_levels <- c("slow", "moderate", "fast")
@@ -96,6 +111,7 @@ make_line_figure <- function(df, scen_levels) {
       SPR_mean  = mean(SPR),  SPR_lo  = quantile(SPR,  0.025), SPR_hi  = quantile(SPR,  0.975),
       YPR_mean  = mean(YPR),  YPR_lo  = quantile(YPR,  0.025), YPR_hi  = quantile(YPR,  0.975),
       MPR_mean  = mean(MPR),  MPR_lo  = quantile(MPR,  0.025), MPR_hi  = quantile(MPR,  0.975),
+      TPR_mean  = mean(TPR),  TPR_lo  = quantile(TPR,  0.025), TPR_hi  = quantile(TPR,  0.975),
       .groups = "drop"
     )
   
@@ -144,6 +160,21 @@ make_line_figure <- function(df, scen_levels) {
     geom_ribbon(aes(ymin = MPR_lo, ymax = MPR_hi), alpha = 0.12, colour = NA) +
     geom_line(aes(y = MPR_mean), linewidth = 0.8) +
     facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
+    scale_colour_manual(values = growth_colors) +
+    scale_fill_manual(values = growth_colors) +
+    scale_linetype_manual(values = growth_types) +
+    scale_x_continuous(labels = scales::percent_format()) +
+    scale_y_continuous(limits = c(0, NA)) +
+    labs(y = "MPR") +
+    base_theme +
+    theme(strip.text = element_blank())
+
+  # Trophy fish in the population per 100 recruits
+  p_tpr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
+                                  linetype = growth_preset, fill = growth_preset)) +
+    geom_ribbon(aes(ymin = TPR_lo, ymax = TPR_hi), alpha = 0.12, colour = NA) +
+    geom_line(aes(y = TPR_mean), linewidth = 0.8) +
+    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
     scale_colour_manual(values = growth_colors, name = "Growth",
                         labels = growth_labels) +
     scale_fill_manual(values = growth_colors, name = "Growth",
@@ -152,7 +183,7 @@ make_line_figure <- function(df, scen_levels) {
                           labels = growth_labels) +
     scale_x_continuous(labels = scales::percent_format()) +
     scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "MPR", x = u_axis_title) +
+    labs(y = "TPR", x = u_axis_title) +
     base_theme +
     theme(
       legend.position = "bottom",
@@ -163,9 +194,9 @@ make_line_figure <- function(df, scen_levels) {
       plot.margin     = margin(0, 5, 10, 5)
     )
   
-  # Species names go in the manuscript figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_mpr, ncol = 1,
-            rel_heights = c(1, 1, 1.6),
+  # Species names go in the figure captions, not on the figure.
+  plot_grid(p_spr, p_ypr, p_mpr, p_tpr, ncol = 1,
+            rel_heights = c(1, 1, 1, 1.6),
             align = "v", axis = "lr")
 }
 
@@ -192,10 +223,7 @@ make_violin_figure <- function(df, scen_levels, target_U,
       axis.title.y     = element_blank()
     )
   
-  scen_colors <- setNames(
-    colorRampPalette(c("#1b7837", "#762a83", "#d6604d", "#4393c3"))(length(scen_levels)),
-    scen_levels
-  )
+  scen_colors <- scenario_colors(scen_levels)
   
   # from_zero = TRUE anchors the axis at 0 (SPR, so the 0.30 threshold reads in
   # context). Otherwise the axis fits the data, still shared across the U rows.
@@ -229,10 +257,72 @@ make_violin_figure <- function(df, scen_levels, target_U,
     theme(axis.text.y = element_text(),
           plot.margin = margin(5.5, 5.5, 5.5, 20))
   p_ypr  <- make_vp("YPR",  "YPR (kg)", from_zero = ypr_from_zero)
-  p_mpr  <- make_vp("MPR",  "MPR")
 
   # Species names go in the manuscript figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_mpr, ncol = 3,
-            rel_widths = c(1.4, 1, 1),
+  # MPR and TPR are in the MPR and TPR figure (make_mpr_tpr_figure).
+  plot_grid(p_spr, p_ypr, ncol = 2,
+            rel_widths = c(1.4, 1),
             align = "h", axis = "tb")
+}
+
+# MPR and TPR (memorable and trophy fish per 100 recruits) for every
+# regulation at the exploitation rates in the violin figures, at one growth
+# rate. `results` is a named list of per-replicate results with short scenario
+# labels, named by species key (see species_figs); one row per species, in
+# list order. Points are means and bars the 2.5% and 97.5% quantiles across
+# replicates, as in the violin figures.
+make_mpr_tpr_figure <- function(results, growth = "moderate") {
+  panels <- list(); legends <- list()
+  for (sp in names(results)) {
+    cfg  <- species_figs[[sp]]
+    summ <- results[[sp]] |>
+      filter(growth_preset == growth, U %in% cfg$target_U) |>
+      group_by(scenario, U) |>
+      summarise(across(c(MPR, TPR), list(mean = mean,
+                                         lo   = \(x) quantile(x, 0.025),
+                                         hi   = \(x) quantile(x, 0.975))),
+                .groups = "drop") |>
+      mutate(scenario = factor(scenario, levels = cfg$scen_levels),
+             # U as evenly spaced groups, regulations side by side
+             U_label  = factor(scales::percent(U, accuracy = 1),
+                               levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
+    dodge <- position_dodge(width = 0.6)
+    for (m in c("MPR", "TPR")) {
+      p <- ggplot(summ, aes(x = U_label, y = .data[[paste0(m, "_mean")]],
+                            colour = scenario)) +
+        geom_errorbar(aes(ymin = .data[[paste0(m, "_lo")]], ymax = .data[[paste0(m, "_hi")]]),
+                      width = 0, linewidth = 0.5, position = dodge, show.legend = FALSE) +
+        geom_point(size = 1.1, position = dodge) +
+        scale_colour_manual(values = scenario_colors(cfg$scen_levels),
+                            labels = italicize_DU, name = NULL) +
+        guides(colour = guide_legend(override.aes = list(size = 2.5))) +
+        scale_y_continuous(limits = c(0, NA)) +
+        labs(x = NULL, y = m) +
+        theme_bw(base_size = 12) +
+        theme(legend.position    = "none",
+              panel.grid.minor   = element_blank(),
+              panel.grid.major.x = element_blank())
+      panels[[length(panels) + 1]] <- p
+    }
+    # Plotmath legend labels are right-aligned unless told otherwise
+    legends[[sp]] <- legend_of(p + theme(legend.position = "right",
+                                         legend.text = element_text(hjust = 0)))
+  }
+
+  widths <- c(1, 1, 0.62)   # MPR panel, TPR panel, legend
+  al     <- align_plots(plotlist = panels, align = "hv", axis = "tblr")
+  rows   <- lapply(seq_along(results), function(i) {
+    title <- ggdraw() + draw_label(species_name[[names(results)[i]]], fontface = "bold",
+                                   size = 13, x = 0.01, hjust = 0)
+    body  <- plot_grid(al[[2 * i - 1]], al[[2 * i]], legends[[i]], nrow = 1,
+                       rel_widths = widths)
+    plot_grid(title, body, ncol = 1, rel_heights = c(0.1, 1))
+  })
+  # One x-axis title, centred under the two panel columns
+  xlab <- ggdraw() + draw_label(u_axis_title, size = 12, x = 1 / sum(widths))
+  # White background: the titles and legends have none of their own, and a
+  # transparent PNG shows seams between the pieces
+  plot_grid(plotlist = c(rows, list(xlab)), ncol = 1,
+            rel_heights = c(rep(1, length(rows)), 0.08)) +
+    theme(plot.background = element_rect(fill = "white", colour = NA))
 }
