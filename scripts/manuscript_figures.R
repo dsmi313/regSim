@@ -2,9 +2,8 @@
 #
 # Builds the six manuscript figures and the CSV files from the .rds files
 # written by the simulation scripts, at growth CV = main_cv.
-# Figure functions are in scripts/figure_functions.R. The line figures (SPR,
-# YPR, MPR and TPR against U by growth) are supplementary figures and come
-# from scripts/supplementary_figures.R.
+# Figure functions are in scripts/figure_functions.R; the same figures for
+# each sensitivity run come from scripts/supplementary_figures.R.
 #
 # Main results (figures):
 #   White Crappie   scripts/crappie_sim_results_dome.rds  (crappie_sim_dome.R)

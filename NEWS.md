@@ -30,9 +30,8 @@
   high U. All come from `make_violin_figure(df, species_key, metrics)`,
   which replaces the per-species violin figures and `make_mpr_tpr_figure()`.
   The supplement has the same two figures for every species in every
-  sensitivity run, and the line figures (now SPR, YPR, MPR and TPR against U
-  by growth), including the main results
-  (`supp figures/main_line_<species>.png`).
+  sensitivity run (`supp figures/<run>_<species>_spr_ypr.png` and
+  `_mpr_tpr.png`). The line figures and `make_line_figure()` are gone.
 * The scripts in `scripts/` find the regSim folder themselves: if R is not
   already in it, they move to `Shiny/regSim` in the computer's OneDrive
   folder, taken from the system (`OneDrive` environment variable), so they

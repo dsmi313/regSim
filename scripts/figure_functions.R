@@ -2,9 +2,8 @@
 #
 # Shared helpers for scripts/manuscript_figures.R and
 # scripts/supplementary_figures.R: reading results, short scenario labels, and
-# the figure functions (violin figures for one species with growth rates in
-# rows and outputs in columns, and the line figures of all four outputs by
-# growth). Sourced by both scripts; nothing here runs on its own.
+# the violin figure function (one species, growth rates in rows, outputs in
+# columns). Sourced by both scripts; nothing here runs on its own.
 
 library(dplyr)
 library(ggplot2)
@@ -41,45 +40,36 @@ short_scenario <- function(x) {
 species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
                   lmb_south = "Largemouth Bass")
 
-# Scenario order, exploitation rates in the violin figures, YPR axis from
-# zero or fitted to the data, and line figure size (width and height in
-# inches) for each species.
+# Scenario order, exploitation rates in the violin figures, and YPR axis from
+# zero or fitted to the data, for each species.
 species_figs <- list(
   white_crappie = list(
     tag = "crappie",
     scen_levels = c("No regulation", "Min. 254 mm", "Max. 305 mm", "Slot 254-356 mm"),
-    target_U = c(0.30, 0.50, 0.70), ypr_from_zero = FALSE,
-    line_size = c(10, 9)),
+    target_U = c(0.30, 0.50, 0.70), ypr_from_zero = FALSE),
   walleye = list(
     tag = "walleye",
     scen_levels = c("Min. 356 mm", "Min. 457 mm", "Slot 356-457 mm"),
-    target_U = c(0.15, 0.30, 0.50), ypr_from_zero = TRUE,
-    line_size = c(9, 9)),
+    target_U = c(0.15, 0.30, 0.50), ypr_from_zero = TRUE),
   lmb_south = list(
     tag = "lmb",
     scen_levels = c("Min. 305 mm, low D", "Min. 305 mm, high D",
                     "Slot 305-508 mm, low D", "Slot 305-508 mm, high D"),
-    target_U = c(0.10, 0.25, 0.50), ypr_from_zero = FALSE,
-    line_size = c(12, 9))
+    target_U = c(0.10, 0.25, 0.50), ypr_from_zero = FALSE)
 )
 
 # Figure text with the variables D and U in italics: plotmath labels for
-# strips, axis text and legends ("Slot 305-508 mm, high D", "U = 10%").
-# bold = TRUE keeps bold text (the strips are bold).
-italicize_DU <- function(x, bold = FALSE) {
-  ital <- if (bold) "bolditalic" else "italic"
+# legends ("Slot 305-508 mm, high D") and the exploitation-rate axis title.
+italicize_DU <- function(x) {
   txt <- vapply(as.character(x), function(s) {
     parts  <- regmatches(s, gregexpr("\\b[DU]\\b", s), invert = NA)[[1]]
     parts  <- parts[nzchar(parts)]
-    pieces <- ifelse(parts %in% c("D", "U"), sprintf('%s("%s")', ital, parts),
+    pieces <- ifelse(parts %in% c("D", "U"), sprintf('italic("%s")', parts),
                      encodeString(parts, quote = '"'))
-    sprintf(if (bold) "bold(paste(%s))" else "paste(%s)", paste(pieces, collapse = ", "))
+    sprintf("paste(%s)", paste(pieces, collapse = ", "))
   }, character(1), USE.NAMES = FALSE)
   parse(text = txt)
 }
-# Facet labeller version (like label_parsed), bold to match the strip theme
-label_DU <- function(labels)
-  lapply(unname(label_value(labels)), lapply, italicize_DU, bold = TRUE)
 u_axis_title <- expression(paste("Exploitation rate (", italic(U), ")"))
 
 # One color per regulation, so a regulation keeps its color across figures.
@@ -94,111 +84,8 @@ legend_of <- function(p) {
            logical(1))][[1]]
 }
 
-growth_colors <- c(slow = "#4575b4", moderate = "#d73027", fast = "#1a9641")
-growth_types  <- c(slow = "dotted",  moderate = "solid",   fast = "dashed")
 growth_levels <- c("slow", "moderate", "fast")
 growth_labels <- c(slow = "Slow", moderate = "Moderate", fast = "Fast")
-
-make_line_figure <- function(df, scen_levels) {
-  
-  summary_df <- df |>
-    mutate(
-      growth_preset = factor(growth_preset, levels = growth_levels),
-      scenario      = factor(scenario, levels = scen_levels)
-    ) |>
-    group_by(scenario, growth_preset, U) |>
-    summarise(
-      SPR_mean  = mean(SPR),  SPR_lo  = quantile(SPR,  0.025), SPR_hi  = quantile(SPR,  0.975),
-      YPR_mean  = mean(YPR),  YPR_lo  = quantile(YPR,  0.025), YPR_hi  = quantile(YPR,  0.975),
-      MPR_mean  = mean(MPR),  MPR_lo  = quantile(MPR,  0.025), MPR_hi  = quantile(MPR,  0.975),
-      TPR_mean  = mean(TPR),  TPR_lo  = quantile(TPR,  0.025), TPR_hi  = quantile(TPR,  0.975),
-      .groups = "drop"
-    )
-  
-  base_theme <- theme_bw(base_size = 14) +
-    theme(
-      strip.background = element_blank(),
-      strip.text       = element_text(face = "bold"),
-      legend.position  = "none",
-      panel.grid.minor = element_blank(),
-      axis.title.x     = element_blank(),
-      axis.text.x      = element_blank(),
-      axis.ticks.x     = element_blank()
-    )
-  
-  p_spr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                  linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = SPR_lo, ymax = SPR_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = SPR_mean), linewidth = 0.8) +
-    geom_hline(yintercept = 0.30, linetype = "dashed", colour = "grey40", linewidth = 0.5) +
-    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
-    scale_colour_manual(values = growth_colors) +
-    scale_fill_manual(values = growth_colors) +
-    scale_linetype_manual(values = growth_types) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(labels = scales::percent_format(), limits = c(0, NA)) +
-    labs(y = "SPR") +
-    base_theme
-  
-  p_ypr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                  linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = YPR_lo, ymax = YPR_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = YPR_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
-    scale_colour_manual(values = growth_colors) +
-    scale_fill_manual(values = growth_colors) +
-    scale_linetype_manual(values = growth_types) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "YPR (kg)") +
-    base_theme +
-    theme(strip.text = element_blank())
-  
-  # Memorable fish in the population per 100 recruits
-  p_mpr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                  linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = MPR_lo, ymax = MPR_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = MPR_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
-    scale_colour_manual(values = growth_colors) +
-    scale_fill_manual(values = growth_colors) +
-    scale_linetype_manual(values = growth_types) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "MPR") +
-    base_theme +
-    theme(strip.text = element_blank())
-
-  # Trophy fish in the population per 100 recruits
-  p_tpr <- ggplot(summary_df, aes(x = U, colour = growth_preset,
-                                  linetype = growth_preset, fill = growth_preset)) +
-    geom_ribbon(aes(ymin = TPR_lo, ymax = TPR_hi), alpha = 0.12, colour = NA) +
-    geom_line(aes(y = TPR_mean), linewidth = 0.8) +
-    facet_wrap(~ scenario, nrow = 1, labeller = label_DU) +
-    scale_colour_manual(values = growth_colors, name = "Growth",
-                        labels = growth_labels) +
-    scale_fill_manual(values = growth_colors, name = "Growth",
-                      labels = growth_labels) +
-    scale_linetype_manual(values = growth_types, name = "Growth",
-                          labels = growth_labels) +
-    scale_x_continuous(labels = scales::percent_format()) +
-    scale_y_continuous(limits = c(0, NA)) +
-    labs(y = "TPR", x = u_axis_title) +
-    base_theme +
-    theme(
-      legend.position = "bottom",
-      axis.title.x    = element_text(margin = margin(t = 10)),
-      axis.text.x     = element_text(angle = 45, hjust = 1, margin = margin(t = 4)),
-      axis.ticks.x    = element_line(),
-      strip.text      = element_blank(),
-      plot.margin     = margin(0, 5, 10, 5)
-    )
-  
-  # Species names go in the figure captions, not on the figure.
-  plot_grid(p_spr, p_ypr, p_mpr, p_tpr, ncol = 1,
-            rel_heights = c(1, 1, 1, 1.6),
-            align = "v", axis = "lr")
-}
 
 # Log10 y-axis for MPR and TPR, from the lowest to the highest value shown
 # (lo, hi). Each end of the axis is stretched to the next tick mark when that
