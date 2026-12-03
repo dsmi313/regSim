@@ -105,11 +105,14 @@ sample_mortality_parameters <- function(nat_mort, U, DisMort, cv, n) {
 #' @param quality_bins Quality-size share passed to
 #'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} PSD
 #'   and QPR.
+#' @param preferred_bins,rsd_bins,length_ref Passed to
+#'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} for
+#'   the outputs that need them.
 #' @param progress_fn Optional \code{function(k, n)} for progress reporting.
 #'
-#' @return A data.frame with \code{nsim} rows and columns \code{YPR},
-#'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
-#'   \code{MeanLengthHarvested}, \code{nat_mort}, \code{U}, \code{DisMort}.
+#' @return A data.frame with \code{nsim} rows: one column per output in
+#'   \code{\link{metric_info}} (the mean over the inner replicates, \code{NA}
+#'   when it has no value), then \code{nat_mort}, \code{U}, \code{DisMort}.
 #' @export
 run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
                                        bin_midpoints, length_bins,
@@ -125,9 +128,13 @@ run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
                                        progress_fn        = NULL,
                                        stockvul_bins      = NULL,
                                        trophy_bins        = NULL,
-                                       quality_bins       = NULL) {
+                                       quality_bins       = NULL,
+                                       preferred_bins     = NULL,
+                                       rsd_bins           = NULL,
+                                       length_ref         = NULL) {
   params  <- sample_mortality_parameters(nat_mort, U, DisMort, cv, nsim)
   results <- vector("list", nsim)
+  metrics <- metric_info()$metric
 
   for (k in seq_len(nsim)) {
     if (!is.null(progress_fn)) progress_fn(k, nsim)
@@ -142,6 +149,8 @@ run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
       Vulcap_bins    = Vulcap_bins,     Vulharv_bins  = Vulharv_bins,
       trophyvul_bins = trophyvul_bins,   stockvul_bins = stockvul_bins,  Fec_bins      = Fec_bins,
       trophy_bins    = trophy_bins,     quality_bins  = quality_bins,
+      preferred_bins = preferred_bins,  rsd_bins      = rsd_bins,
+      length_ref     = length_ref,
       Wt_bins        = Wt_bins,         S_bins        = S_bins_k,
       Amax           = Amax,            Ymax          = Ymax,
       Ro             = Ro,              rec_cv        = rec_cv,
@@ -153,24 +162,15 @@ run_uncertainty_simulation <- function(nat_mort, U, DisMort, cv, nsim,
       collect_full_output = FALSE
     )
 
-    # Average the inner recruitment replicates into one stable per-set estimate
-    df_k         <- sim_k$sim_df
-    results[[k]] <- data.frame(
-      YPR                 = mean(df_k$YPR,                 na.rm = TRUE),
-      SPR                 = mean(df_k$SPR,                 na.rm = TRUE),
-      PSD                 = if (all(is.na(df_k$PSD))) NA_real_ else
-                              mean(df_k$PSD, na.rm = TRUE),
-      PSDM                = mean(df_k$PSDM,                na.rm = TRUE),
-      QPR                 = if (all(is.na(df_k$QPR))) NA_real_ else
-                              mean(df_k$QPR, na.rm = TRUE),
-      MPR                 = mean(df_k$MPR,                 na.rm = TRUE),
-      TPR                 = if (all(is.na(df_k$TPR))) NA_real_ else
-                              mean(df_k$TPR, na.rm = TRUE),
-      MeanLengthHarvested = mean(df_k$MeanLengthHarvested, na.rm = TRUE),
-      nat_mort            = p$nat_mort,
-      U                   = p$U,
-      DisMort             = p$DisMort
-    )
+    # Average the inner recruitment replicates into one stable per-set
+    # estimate of every output (NA when no inner replicate has a value)
+    df_k <- sim_k$sim_df
+    vals <- lapply(stats::setNames(metrics, metrics), function(m) {
+      x <- df_k[[m]]
+      if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
+    })
+    results[[k]] <- data.frame(vals, nat_mort = p$nat_mort, U = p$U,
+                               DisMort = p$DisMort, check.names = FALSE)
   }
 
   do.call(rbind, results)
@@ -295,12 +295,11 @@ summarize_uncertainty_timeseries <- function(ypr_list, spr_list, psdm_list,
 #' @importFrom stats median quantile
 #' @export
 summarize_uncertainty_results <- function(results_df) {
-  metrics <- intersect(c("YPR", "SPR", "PSD", "PSDM", "QPR", "MPR", "TPR"), names(results_df))
-  # TPR, PSD and QPR are all NA when no trophy or quality length was given;
-  # leave them out then.
-  for (m in c("TPR", "PSD", "QPR"))
-    if (m %in% metrics && all(is.na(results_df[[m]])))
-      metrics <- setdiff(metrics, m)
+  # Outputs in display order; those that are all NA (for example TPR, PSD and
+  # QPR when no trophy or quality length was given) are left out.
+  metrics <- intersect(setdiff(metric_info()$metric, "MeanLengthHarvested"),
+                       names(results_df))
+  metrics <- metrics[vapply(metrics, function(m) any(!is.na(results_df[[m]])), logical(1))]
   rows <- lapply(metrics, function(m) {
     x <- results_df[[m]]
     data.frame(

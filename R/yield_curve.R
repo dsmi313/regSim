@@ -2,9 +2,8 @@
 #'
 #' Sweeps a set of exploitation rates, running
 #' \code{\link{run_population_simulation}} at each and aggregating the replicate
-#' results into per-rate means and standard deviations for YPR, SPR, PSD, PSD-M,
-#' quality, memorable and trophy fish per 100 recruits (QPR, MPR, TPR),
-#' equilibrium recruitment, and total yield.
+#' results into per-rate means and standard deviations for every output in
+#' \code{\link{metric_info}}, plus equilibrium recruitment and total yield.
 #'
 #' @param bin_midpoints,length_bins Length-bin midpoints and edges (mm).
 #' @param Growth_matrix,recruit_dist Outputs of \code{\link{make_growth_matrix}}.
@@ -28,12 +27,17 @@
 #' @param quality_bins Quality-size share passed to
 #'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} PSD
 #'   and QPR.
+#' @param preferred_bins,rsd_bins,length_ref Passed to
+#'   \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} for
+#'   the outputs that need them.
 #' @param progress_fn Optional \code{function(u_idx, n_points)} called once per
 #'   exploitation rate (e.g. to drive a Shiny progress bar).
 #'
 #' @return A data.frame with one row per exploitation rate and columns
-#'   \code{U}, plus mean/sd (and replicate count) for YPR, SPR, PSD, PSD-M, QPR, MPR,
-#'   TPR, recruitment, and total yield.
+#'   \code{U}; \code{<metric>_mean}, \code{<metric>_sd} and \code{<metric>_n}
+#'   (replicates with a value) for each output in \code{\link{metric_info}}
+#'   (mean and sd are \code{NA} and n is 0 when no replicate has a value);
+#'   and mean and sd of recruitment and total yield.
 #' @importFrom stats sd
 #' @export
 run_yield_curve <- function(bin_midpoints, length_bins,
@@ -49,28 +53,13 @@ run_yield_curve <- function(bin_midpoints, length_bins,
                             progress_fn       = NULL,
                             stockvul_bins      = NULL,
                             trophy_bins        = NULL,
-                            quality_bins       = NULL) {
+                            quality_bins       = NULL,
+                            preferred_bins     = NULL,
+                            rsd_bins           = NULL,
+                            length_ref         = NULL) {
   n_points <- length(U_values)
-
-  curve_results <- data.frame(
-    U               = U_values,
-    YPR_mean        = numeric(n_points), YPR_sd        = numeric(n_points),
-    YPR_n           = integer(n_points),
-    SPR_mean        = numeric(n_points), SPR_sd        = numeric(n_points),
-    SPR_n           = integer(n_points),
-    PSD_mean        = numeric(n_points), PSD_sd        = numeric(n_points),
-    PSD_n           = integer(n_points),
-    PSDM_mean       = numeric(n_points), PSDM_sd       = numeric(n_points),
-    PSDM_n          = integer(n_points),
-    QPR_mean        = numeric(n_points), QPR_sd        = numeric(n_points),
-    QPR_n           = integer(n_points),
-    MPR_mean        = numeric(n_points), MPR_sd        = numeric(n_points),
-    MPR_n           = integer(n_points),
-    TPR_mean        = numeric(n_points), TPR_sd        = numeric(n_points),
-    TPR_n           = integer(n_points),
-    Recruit_mean    = numeric(n_points), Recruit_sd    = numeric(n_points),
-    TotalYield_mean = numeric(n_points), TotalYield_sd = numeric(n_points)
-  )
+  metrics  <- metric_info()$metric
+  rows     <- vector("list", n_points)
 
   for (u_idx in seq_len(n_points)) {
     if (!is.null(progress_fn)) progress_fn(u_idx, n_points)
@@ -81,6 +70,8 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       Vulcap_bins    = Vulcap_bins,      Vulharv_bins  = Vulharv_bins,
       trophyvul_bins = trophyvul_bins,   stockvul_bins = stockvul_bins,   Fec_bins      = Fec_bins,
       trophy_bins    = trophy_bins,      quality_bins  = quality_bins,
+      preferred_bins = preferred_bins,   rsd_bins      = rsd_bins,
+      length_ref     = length_ref,
       Wt_bins        = Wt_bins,          S_bins        = S_bins,
       Amax = Amax, Ymax = Ymax,
       Ro = Ro, rec_cv = rec_cv,
@@ -92,38 +83,23 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       collect_full_output = FALSE
     )
 
-    df               <- sim_out$sim_df
-    total_yield_vals <- df$YPR * df$Recruit
-
-    curve_results$YPR_mean[u_idx]        <- mean(df$YPR,        na.rm = TRUE)
-    curve_results$YPR_sd[u_idx]          <- sd(df$YPR,          na.rm = TRUE)
-    curve_results$YPR_n[u_idx]           <- nsim
-    curve_results$SPR_mean[u_idx]        <- mean(df$SPR,        na.rm = TRUE)
-    curve_results$SPR_sd[u_idx]          <- sd(df$SPR,          na.rm = TRUE)
-    curve_results$SPR_n[u_idx]           <- nsim
-    has_qual <- !all(is.na(df$PSD))
-    curve_results$PSD_mean[u_idx]        <- if (has_qual) mean(df$PSD, na.rm = TRUE) else NA_real_
-    curve_results$PSD_sd[u_idx]          <- if (has_qual) sd(df$PSD,   na.rm = TRUE) else NA_real_
-    curve_results$PSD_n[u_idx]           <- if (has_qual) nsim else 0L
-    curve_results$PSDM_mean[u_idx]       <- mean(df$PSDM,       na.rm = TRUE)
-    curve_results$PSDM_sd[u_idx]         <- sd(df$PSDM,         na.rm = TRUE)
-    curve_results$PSDM_n[u_idx]          <- nsim
-    curve_results$QPR_mean[u_idx]        <- if (has_qual) mean(df$QPR, na.rm = TRUE) else NA_real_
-    curve_results$QPR_sd[u_idx]          <- if (has_qual) sd(df$QPR,   na.rm = TRUE) else NA_real_
-    curve_results$QPR_n[u_idx]           <- if (has_qual) nsim else 0L
-    curve_results$MPR_mean[u_idx]        <- mean(df$MPR,        na.rm = TRUE)
-    curve_results$MPR_sd[u_idx]          <- sd(df$MPR,          na.rm = TRUE)
-    curve_results$MPR_n[u_idx]           <- nsim
-    has_tpr <- !all(is.na(df$TPR))
-    curve_results$TPR_mean[u_idx]        <- if (has_tpr) mean(df$TPR, na.rm = TRUE) else NA_real_
-    curve_results$TPR_sd[u_idx]          <- if (has_tpr) sd(df$TPR,   na.rm = TRUE) else NA_real_
-    curve_results$TPR_n[u_idx]           <- if (has_tpr) nsim else 0L
-    curve_results$Recruit_mean[u_idx]    <- mean(df$Recruit,    na.rm = TRUE)
-    curve_results$Recruit_sd[u_idx]      <- sd(df$Recruit,      na.rm = TRUE)
-    curve_results$TotalYield_mean[u_idx] <- mean(total_yield_vals, na.rm = TRUE)
-    curve_results$TotalYield_sd[u_idx]   <- sd(total_yield_vals,   na.rm = TRUE)
+    df  <- sim_out$sim_df
+    row <- list(U = U_values[u_idx])
+    for (m in metrics) {
+      x  <- df[[m]]
+      ok <- any(!is.na(x))
+      row[[paste0(m, "_mean")]] <- if (ok) mean(x, na.rm = TRUE) else NA_real_
+      row[[paste0(m, "_sd")]]   <- if (ok) sd(x,   na.rm = TRUE) else NA_real_
+      row[[paste0(m, "_n")]]    <- sum(!is.na(x))
+    }
+    total_yield_vals     <- df$YPR * df$Recruit
+    row$Recruit_mean     <- mean(df$Recruit, na.rm = TRUE)
+    row$Recruit_sd       <- sd(df$Recruit,   na.rm = TRUE)
+    row$TotalYield_mean  <- mean(total_yield_vals, na.rm = TRUE)
+    row$TotalYield_sd    <- sd(total_yield_vals,   na.rm = TRUE)
+    rows[[u_idx]] <- as.data.frame(row)
   }
-  curve_results
+  do.call(rbind, rows)
 }
 
 
