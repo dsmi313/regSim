@@ -701,3 +701,12 @@ test_that("calibrated Lorenzen M averages nat_mort over unfished stock-size fish
                                   Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
   expect_equal(v2$M_bins, v$M_bins)
 })
+
+test_that("mat_sd gives a cumulative-normal ogive in length centred on mat_size", {
+  b <- make_wc_grid()$bin_midpoints
+  v <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                 mat_sd = 20)
+  expect_equal(v$maturity_ogive_bins, pnorm((b - 180) / 20))
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, mat_sd = -1), "mat_sd")
+})

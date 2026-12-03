@@ -97,7 +97,11 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #' @param wl_a,wl_b Weight-length coefficients in \eqn{W = a L^b} (W in kg).
 #' @param nat_mort Adult instantaneous natural mortality \eqn{M}.
 #' @param fec_exp Fecundity-weight exponent.
-#' @param mat_spread Width of the maturity ogive: the logistic scale on weight
+#' @param mat_sd Standard deviation (mm) of length at maturity. When given,
+#'   the ogive is a cumulative normal in length, \eqn{\Phi((L - L_{50}) /
+#'   SD)} with \eqn{L_{50}} = \code{mat_size} (as in Smith et al. 2025), and
+#'   \code{mat_spread} is ignored. \code{NULL} keeps the weight logistic.
+#' @param mat_spread Legacy width of the maturity ogive: the logistic scale on weight
 #'   as a fraction of the weight at \code{mat_size}. The default 0.1 puts 10\%
 #'   and 90\% maturity at about 0.93 and 1.06 times \code{mat_size}.
 #' @param eggs_per_kg Eggs produced by a 1-kg mature female. Fecundity is
@@ -194,6 +198,7 @@ make_vulnerability_curves <- function(bin_midpoints,
                                       rsd_size        = NULL,
                                       linf            = NULL,
                                       vbk             = NULL,
+                                      mat_sd          = NULL,
                                       mat_spread      = 0.1,
                                       eggs_per_kg     = 1,
                                       female_frac     = 1,
@@ -230,7 +235,10 @@ make_vulnerability_curves <- function(bin_midpoints,
 
   Wt_bins            <- (wl_a * bin_midpoints ^ wl_b) / 1000
   Wmat               <- (wl_a * mat_size ^ wl_b) / 1000
-  maturity_ogive_bins <- 1 / (1 + exp(-(Wt_bins - Wmat) / (Wmat * mat_spread)))
+  if (!is.null(mat_sd) && !(is.numeric(mat_sd) && length(mat_sd) == 1 && mat_sd > 0))
+    stop("mat_sd must be NULL or a single positive length (mm).")
+  maturity_ogive_bins <- if (!is.null(mat_sd)) pnorm((bin_midpoints - mat_size) / mat_sd) else
+    1 / (1 + exp(-(Wt_bins - Wmat) / (Wmat * mat_spread)))
   Fec_bins           <- female_frac * eggs_per_kg * (Wt_bins ^ fec_exp) *
                         maturity_ogive_bins
 

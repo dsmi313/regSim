@@ -44,7 +44,8 @@ ui <- fluidPage(
       numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
       numericInput("wl_b", "b (exponent):", value = 3.38, min = 2.5, max = 4.0, step = 0.01),
       
-      numericInput("mat_size", "Maturity Size (mm):", value = 200, min = 50, max = 500, step = 10),
+      numericInput("mat_size", "Length at 50% Maturity (mm):", value = 200, min = 50, max = 800, step = 10),
+      numericInput("mat_sd", "SD of Length at Maturity (mm):", value = 20, min = 1, max = 200, step = 1),
       helpText(tags$small(tags$em("Fish at this size are sexually mature"))),
       
       numericInput("stock_size", "Stock Size (mm):", value = 130, min = 50, max = 400, step = 1),
@@ -417,7 +418,7 @@ server <- function(input, output, session) {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
     ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
-                                              "mat_spread", "eggs_per_kg", "female_frac"))
+                                              "eggs_per_kg", "female_frac"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
@@ -480,7 +481,6 @@ server <- function(input, output, session) {
       # Data-based ogive width and egg units from the species preset; custom
       # species keep the relative-units defaults.
       fec_args  <- list(
-        mat_spread  = if (!is.null(sp_preset$mat_spread))  sp_preset$mat_spread  else 0.1,
         eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
         female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1
       )
@@ -499,7 +499,7 @@ server <- function(input, output, session) {
         quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
-        mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
+        mat_sd           = input$mat_sd, eggs_per_kg = fec_args$eggs_per_kg,
         female_frac      = fec_args$female_frac,
         # Length-inverse natural mortality (Lorenzen 2022), calibrated so
         # unfished stock-size fish average the adult M entered above
@@ -579,7 +579,7 @@ server <- function(input, output, session) {
               quality_size     = input$quality_size,
               wl_a             = input$wl_a,       wl_b           = input$wl_b,
               nat_mort         = input$nat_mort,   fec_exp        = fec_exp,
-              mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
+              mat_sd           = input$mat_sd, eggs_per_kg = fec_args$eggs_per_kg,
               female_frac      = fec_args$female_frac,
               mort_method      = "lorenzen", mort_ref_length = vc$mort_ref_length,
               enable_slot      = isTRUE(input$enable_slot),
@@ -1500,7 +1500,6 @@ server <- function(input, output, session) {
       # Data-based ogive width and egg units from the species preset; custom
       # species keep the relative-units defaults.
       fec_args  <- list(
-        mat_spread  = if (!is.null(sp_preset$mat_spread))  sp_preset$mat_spread  else 0.1,
         eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
         female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1
       )
@@ -1519,7 +1518,7 @@ server <- function(input, output, session) {
         quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
-        mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
+        mat_sd           = input$mat_sd, eggs_per_kg = fec_args$eggs_per_kg,
         female_frac      = fec_args$female_frac,
         # Length-inverse natural mortality (Lorenzen 2022), calibrated so
         # unfished stock-size fish average the adult M entered above

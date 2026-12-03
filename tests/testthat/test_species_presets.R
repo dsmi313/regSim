@@ -28,15 +28,15 @@ test_that("fecundity exponents and egg multipliers are the data-based values", {
   eggs <- c(white_crappie = 220000, black_crappie = 545800, walleye = 57600,
             lmb_north = 47700, lmb_south = 14600, smb = 9200,
             channel_catfish = 12600, blue_catfish = 8900)
-  spread <- c(white_crappie = 0.1, black_crappie = 0.1, walleye = 0.1,
-              lmb_north = 0.1, lmb_south = 0.1, smb = 0.1,
-              channel_catfish = 0.41, blue_catfish = 0.28)
+  msd <- c(white_crappie = 20, black_crappie = 20, walleye = 81,
+           lmb_north = 82, lmb_south = 82, smb = 53,
+           channel_catfish = 67, blue_catfish = 90)
   for (sp in names(fec)) {
     p <- get_species_preset(sp)
     expect_equal(p$fec_exp, fec[[sp]], info = sp)
     expect_equal(p$eggs_per_kg, eggs[[sp]], info = sp)
     expect_equal(p$female_frac, 0.5, info = sp)
-    expect_equal(p$mat_spread, spread[[sp]], info = sp)
+    expect_equal(p$mat_sd, msd[[sp]], info = sp)
   }
 })
 
@@ -53,7 +53,7 @@ test_that("all species presets contain required fields", {
   required <- c("wl_a", "wl_b", "mat_size", "memorable_size", "stock_size",
                 "quality_size", "preferred_size", "trophy_size", "linf", "vbk", "t0", "nat_mort",
                 "rec_cv", "amax", "ymax", "capsize",
-                "fec_exp", "eggs_per_kg", "female_frac", "mat_spread", "label")
+                "fec_exp", "eggs_per_kg", "female_frac", "mat_sd", "label")
   species <- c("white_crappie", "black_crappie", "walleye",
                "lmb_north", "lmb_south", "smb", "channel_catfish", "blue_catfish")
   for (sp in species) {

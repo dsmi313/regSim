@@ -229,7 +229,7 @@ for (i in seq_len(nrow(combos))) {
       wl_b           = sp$wl_b,
       nat_mort       = growth_presets_list[[combo$growth_preset]]$nat_mort,
       fec_exp        = sp$fec_exp,
-      mat_spread     = sp$mat_spread,
+      mat_sd         = sp$mat_sd,
       eggs_per_kg    = sp$eggs_per_kg,
       female_frac    = sp$female_frac,
       mort_method    = "lorenzen",

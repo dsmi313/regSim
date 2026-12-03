@@ -20,7 +20,7 @@
 #' memorable length exceeds L-infinity, use 1.2 times memorable length).
 #'
 #' Fecundity fields (\code{fec_exp}, \code{eggs_per_kg}, \code{female_frac})
-#' and the maturity-ogive width (\code{mat_spread}) come from published
+#' and the maturity ogive (\code{mat_size} = female L50, \code{mat_sd}, mm) come from published
 #' fecundity and maturity studies; sources are noted beside each species.
 #'
 #' @return A named list of preset values (weight-length coefficients, growth
@@ -37,7 +37,9 @@ get_species_preset <- function(species) {
       # Fecundity = 0.048 L^4.30 (L in cm; Bunnell et al. 2005, TAFS
       # 134:607-619): 4.30 / 3.38 = 1.27, and 0.048 L^4.30 / W^1.27 is about
       # 220,000 at every length with this weight-length relationship.
-      fec_exp = 1.27, eggs_per_kg = 220000, female_frac = 0.5, mat_spread = 0.1,
+      # Maturity: L50 180 mm (Thomas and Kilambi 1981; Bunnell et al. 2007:
+      # about 185 mm); SD 20 mm as in Smith et al. (2025).
+      fec_exp = 1.27, eggs_per_kg = 220000, female_frac = 0.5, mat_sd = 20,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -53,7 +55,8 @@ get_species_preset <- function(species) {
       # Trans. Ill. State Acad. Sci. 87:145-150; 11 females) fit 1.46 on weight
       # and a mean of 411 ova/g; eggs_per_kg matches their fit at 350 g
       # (143,900 ova) under exponent 1.27. They counted ova from 0.306 mm.
-      fec_exp = 1.27, eggs_per_kg = 545800, female_frac = 0.5, mat_spread = 0.1,
+      # Maturity: L50 and SD as for White Crappie (no better Black Crappie data).
+      fec_exp = 1.27, eggs_per_kg = 545800, female_frac = 0.5, mat_sd = 20,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -61,7 +64,7 @@ get_species_preset <- function(species) {
       label = "Loaded Black Crappie parameters (FishBase median)"
     ),
     walleye = list(
-      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 356, memorable_size = 630, stock_size = 250, quality_size = 380, preferred_size = 510, trophy_size = 760,
+      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 451, memorable_size = 630, stock_size = 250, quality_size = 380, preferred_size = 510, trophy_size = 760,
       harvlim = 356,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 683, vbk = 0.31, t0 = -0.52, nat_mort = 0.31 * 1.5,
@@ -70,7 +73,10 @@ get_species_preset <- function(species) {
       # over 10 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985 thesis;
       # Miller and Erb, Red Lakes; Wolfert 1969 via Colby et al. 1979).
       # eggs_per_kg = median of 21 population values (57,560 eggs/kg).
-      fec_exp = 0.95, eggs_per_kg = 57600, female_frac = 0.5, mat_spread = 0.1,
+      # Maturity: female L50 451 mm, the mean of the compilation in Bozek et al.
+      # (2011, Fig. 7.6). SD 81 mm = 0.18 x L50, the median SD/L50 of the
+      # species with published ogives (no Walleye slope found).
+      fec_exp = 0.95, eggs_per_kg = 57600, female_frac = 0.5, mat_sd = 81,
       # Dome-shaped capture from Serns and Kempinger (1981, TAFS 110:216-220,
       # Table 3): exploitation peaked at 381-431 mm and fell to 81% of peak at
       # 432-507 mm and 65% at 508+ mm. The decline starts at the top of the
@@ -79,7 +85,7 @@ get_species_preset <- function(species) {
       label = "Loaded Walleye parameters (FishBase median)"
     ),
     lmb_north = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 203, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
+      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N found no
@@ -95,7 +101,10 @@ get_species_preset <- function(species) {
       # Brown and Maceina (2002, JAPM 40:28-35; 0.97) and Laarman and
       # Schneider (1985, MDNR FRR 1931; 1.06). eggs_per_kg = median of the
       # northern studies (Kelley 29,232; Laarman and Schneider 66,139).
-      fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_spread = 0.1,
+      # Maturity: L50 230 mm (Feltz 2017 thesis, Alabama: 227 and 235 mm;
+      # Laarman and Schneider 1985: about 219). SD 82 mm = mean of Feltz's
+      # logistic slopes (h = 0.018 and 0.029; SD = 1.814 / h).
+      fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_sd = 82,
       # No dome: capture and fishing mortality rates from tag returns did not
       # differ between 350-500-mm and longer bass (Kerns et al. 2015), and
       # the largest bass can be exploited more (Allen et al. 2008, citing
@@ -104,7 +113,7 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (North) parameters (northern growth pool median)"
     ),
     lmb_south = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 203, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
+      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N found no
@@ -119,7 +128,8 @@ get_species_preset <- function(species) {
       # Exponent as for lmb_north. eggs_per_kg from the only southern wild
       # study: Brown and Maceina (2002), Lake Seminole river arms, 29,100 eggs
       # at 2 kg and 43,800 at 3 kg (about 14,600 per kg).
-      fec_exp = 0.97, eggs_per_kg = 14600, female_frac = 0.5, mat_spread = 0.1,
+      # Maturity: as lmb_north (Feltz thesis, Alabama reservoirs).
+      fec_exp = 0.97, eggs_per_kg = 14600, female_frac = 0.5, mat_sd = 82,
       # No dome: capture and fishing mortality rates from tag returns did not
       # differ between 350-500-mm and longer bass (Kerns et al. 2015), and
       # the largest bass can be exploited more (Allen et al. 2008, citing
@@ -128,7 +138,7 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (South) parameters (southern growth pool median)"
     ),
     smb = list(
-      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 254, memorable_size = 430, stock_size = 180, quality_size = 280, preferred_size = 350, trophy_size = 510,
+      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294, memorable_size = 430, stock_size = 180, quality_size = 280, preferred_size = 350, trophy_size = 510,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.39), NOT the Jensen M = 1.5 K default. B&N found no
@@ -143,7 +153,9 @@ get_species_preset <- function(species) {
       # 2.5913 / 3.08 = 0.84 (Michigan), and an Alabama log-log refit of paired
       # egg counts and weights, 1.105 (study workbook). A 12-in Michigan female
       # carries about 4,500 eggs, or 9,200 per kg with this weight-length relationship.
-      fec_exp = 0.97, eggs_per_kg = 9200, female_frac = 0.5, mat_spread = 0.1,
+      # Maturity: L50 294 mm, the median of St. Marys River 270, Lake Nipissing 294, Latta
+      # 1957 about 318. SD 53 mm = 0.18 x L50 (no Smallmouth slope found).
+      fec_exp = 0.97, eggs_per_kg = 9200, female_frac = 0.5, mat_sd = 53,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
@@ -159,14 +171,16 @@ get_species_preset <- function(species) {
       # eggs at 1 kg; FishBase Monongahela River length exponent 2.2645 / 3.30
       # = 0.69. Ogive spread fit to Perry and Carver (Louisiana marshes):
       # 10% and 90% mature at 203 and 374 mm, 50% at 288 mm.
-      fec_exp = 0.65, eggs_per_kg = 12600, female_frac = 0.5, mat_spread = 0.41,
+      # Maturity: L50 kept at 356 (studies range 252 to 608 mm). SD 67 mm from
+      # Perry and Carver: 10% and 90% mature at 203 and 374 mm.
+      fec_exp = 0.65, eggs_per_kg = 12600, female_frac = 0.5, mat_sd = 67,
       # Dome off; placeholder if turned on. Memorable length exceeds
       # L-infinity, so 50% is set at 1.2 times memorable length.
       dome_on = FALSE, dome_start = 710, dome_half = 852,
       label = "Loaded Channel Catfish parameters (FishBase median)"
     ),
     blue_catfish = list(
-      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 350, memorable_size = 890, stock_size = 300, quality_size = 510, preferred_size = 760, trophy_size = 1140,
+      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490, memorable_size = 890, stock_size = 300, quality_size = 510, preferred_size = 760, trophy_size = 1140,
       harvlim = 305,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 1300, vbk = 0.079, t0 = -1.3, nat_mort = 0.079 * 1.5,
@@ -176,7 +190,9 @@ get_species_preset <- function(species) {
       # Catfish females (8,863 eggs/kg; study workbook), applied at 1 kg.
       # Ogive spread fit to Hale and Timmons (1988, Proc. SEAFWA 42:128-132):
       # 10%, 50%, 90% mature at 501, 661, 731 mm.
-      fec_exp = 0.65, eggs_per_kg = 8900, female_frac = 0.5, mat_spread = 0.28,
+      # Maturity: L50 490 mm (Perry and Carver, Louisiana, 1,255 females: 489).
+      # SD 90 mm from Hale and Timmons (1988): 10% and 90% at 501 and 731 mm.
+      fec_exp = 0.65, eggs_per_kg = 8900, female_frac = 0.5, mat_sd = 90,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 890, dome_half = 1300,
       label = "Loaded Blue Catfish parameters (FishBase median)"
