@@ -41,7 +41,7 @@ curves <- function(s, harvlim, method, ref = NULL, b = -1, mat_size = s$sp$mat_s
     Harvlim = harvlim, mat_size = mat_size,
     memorable_size = s$sp$memorable_size, stock_size = s$sp$stock_size,
     wl_a = s$sp$wl_a, wl_b = s$sp$wl_b, nat_mort = s$g$nat_mort,
-    fec_exp = s$sp$fec_exp, mat_spread = s$sp$mat_spread,
+    fec_exp = s$sp$fec_exp, mat_sd = s$sp$mat_sd,
     eggs_per_kg = s$sp$eggs_per_kg, female_frac = s$sp$female_frac,
     mort_method = method, mort_ref_length = ref, mort_exponent = b)
 }
