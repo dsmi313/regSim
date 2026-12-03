@@ -165,8 +165,8 @@ test_that("make_vulnerability_curves returns expected named list", {
     g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
   )
   expected_names <- c("Vulcap_bins", "Vulharv_bins", "trophyvul_bins", "trophy_bins",
-                      "quality_bins", "stockvul_bins", "Fec_bins", "Wt_bins", "M_bins", "S_bins",
-                      "maturity_ogive_bins")
+                      "quality_bins", "preferred_bins", "rsd_bins", "stockvul_bins", "Fec_bins",
+                      "Wt_bins", "M_bins", "S_bins", "maturity_ogive_bins", "length_ref")
   expect_named(vc, expected_names, ignore.order = TRUE)
 })
 
@@ -201,7 +201,15 @@ test_that("run_population_simulation returns expected structure (full output)", 
                       "all_Abundance", "all_AgeAbundance"),
                ignore.order = TRUE)
   expect_named(out$sim_df, c("sim", "YPR", "SPR", "PSD", "PSDM", "QPR", "MPR", "TPR",
-                             "MeanLengthHarvested", "Recruit"))
+                             "MeanLengthHarvested", "Recruit",
+                             "PSDP", "PSDT", "RSDX", "PSD_SQ", "PSD_QP", "PSD_PM", "PSD_MT",
+                             "PPR", "HPR", "CPR", "MCPR", "TCPR", "DPR",
+                             "Pmat", "Popt", "Pmega", "Pobj", "Lc_Lmat", "L25_Lmat",
+                             "Lmax5_Linf", "Lmean_Lopt", "Lmean_LFM",
+                             paste0("CV_", c("YPR", "SPR", "PSD", "PSDP", "PSDM", "PSDT", "RSDX",
+                                             "QPR", "PPR", "MPR", "TPR", "HPR", "CPR"))))
+  # Every output is described in metric_info()
+  expect_setequal(setdiff(names(out$sim_df), c("sim", "Recruit")), metric_info()$metric)
   # No trophy or quality length: TPR, PSD and QPR are NA, with no all_TPR,
   # all_PSD or all_QPR
   expect_true(all(is.na(out$sim_df$TPR)))
