@@ -232,6 +232,9 @@ for (i in seq_len(nrow(combos))) {
       mat_spread     = sp$mat_spread,
       eggs_per_kg    = sp$eggs_per_kg,
       female_frac    = sp$female_frac,
+      mort_method    = "lorenzen",
+      Growth_matrix  = gmat_cache[[paste(combo$growth_preset, 0.15)]]$Growth_matrix,
+      recruit_dist   = gmat_cache[[paste(combo$growth_preset, 0.15)]]$recruit_dist,
       enable_slot    = combo$enable_slot,
       slot_type      = combo$slot_type,
       slot_upper     = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL

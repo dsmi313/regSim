@@ -347,6 +347,8 @@ ui <- fluidPage(
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
                    tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
+                   tags$li(strong("Natural mortality:"), "Length-inverse (Lorenzen 2022): M falls in proportion to 1/length, ",
+                           "scaled so unfished stock-size and larger fish average the adult M entered"),
                    tags$li(strong("Fecundity:"), "Eggs per kg times weight raised to a species exponent, for the female ",
                            "half of the population, from published fecundity studies; scaled by a logistic ",
                            "maturity ogive whose width comes from maturity data where available"),
@@ -495,6 +497,10 @@ server <- function(input, output, session) {
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
         mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
         female_frac      = fec_args$female_frac,
+        # Length-inverse natural mortality (Lorenzen 2022), calibrated so
+        # unfished stock-size fish average the adult M entered above
+        mort_method      = "lorenzen",
+        Growth_matrix    = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
@@ -571,6 +577,7 @@ server <- function(input, output, session) {
               nat_mort         = input$nat_mort,   fec_exp        = fec_exp,
               mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
               female_frac      = fec_args$female_frac,
+              mort_method      = "lorenzen", mort_ref_length = vc$mort_ref_length,
               enable_slot      = isTRUE(input$enable_slot),
               slot_type        = input$slot_type,
               slot_upper       = input$slot_upper,
@@ -1510,6 +1517,10 @@ server <- function(input, output, session) {
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
         mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
         female_frac      = fec_args$female_frac,
+        # Length-inverse natural mortality (Lorenzen 2022), calibrated so
+        # unfished stock-size fish average the adult M entered above
+        mort_method      = "lorenzen",
+        Growth_matrix    = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,

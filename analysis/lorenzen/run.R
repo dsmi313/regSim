@@ -1,7 +1,7 @@
 # In-house comparison: stepped natural mortality (current default) vs a
 # Lorenzen (1996) size-dependent curve calibrated to each preset's adult M.
 #
-# Calibration: M_l = nat_mort * (W_l / W_ref)^b. W_ref (as a reference length)
+# Calibration: M_l = nat_mort * (L_l / L_ref)^c (c = -1, Lorenzen 2022). L_ref
 # is chosen so the unfished, abundance-weighted mean M of stock-size and larger
 # fish equals nat_mort. Unfished abundance depends on M, so the reference is
 # solved with uniroot, once per species x growth preset; it never depends on
@@ -20,7 +20,8 @@ Ro <- 10000; growth_cv <- 0.15; D <- 0.09
 species <- c("white_crappie", "black_crappie", "walleye", "lmb_north",
              "lmb_south", "smb", "channel_catfish", "blue_catfish")
 growths <- c("slow", "moderate", "fast")
-b_set   <- c(central = -0.288, lower = -0.315, upper = -0.261)
+# Length exponents: -1 (Lorenzen 2022, within populations) and 0.75 / 1.25 x
+b_set   <- c(central = -1, lower = -1.25, upper = -0.75)
 
 setup <- function(spn, gp) {
   sp <- get_species_preset(spn); g <- get_growth_preset(spn, gp)
@@ -34,7 +35,7 @@ setup <- function(spn, gp) {
   list(sp = sp, g = g, bins = bins, gm = gm)
 }
 
-curves <- function(s, harvlim, method, ref = NULL, b = -0.288, mat_size = s$sp$mat_size) {
+curves <- function(s, harvlim, method, ref = NULL, b = -1, mat_size = s$sp$mat_size) {
   make_vulnerability_curves(
     bin_midpoints = s$bins$bin_midpoints, Capsize = s$sp$capsize,
     Harvlim = harvlim, mat_size = mat_size,
@@ -42,7 +43,7 @@ curves <- function(s, harvlim, method, ref = NULL, b = -0.288, mat_size = s$sp$m
     wl_a = s$sp$wl_a, wl_b = s$sp$wl_b, nat_mort = s$g$nat_mort,
     fec_exp = s$sp$fec_exp, mat_spread = s$sp$mat_spread,
     eggs_per_kg = s$sp$eggs_per_kg, female_frac = s$sp$female_frac,
-    mort_method = method, mort_ref_length = ref, lorenzen_b = b)
+    mort_method = method, mort_ref_length = ref, mort_exponent = b)
 }
 
 simulate <- function(s, vc, U) {
@@ -66,10 +67,9 @@ gap <- function(ref, s, b) {
   N  <- simulate(s, vc, 0)$N_len * vc$stockvul_bins
   sum(N * vc$M_bins) / sum(N) - s$g$nat_mort
 }
-calibrate <- function(s, b) {
-  lo <- min(s$bins$bin_midpoints); hi <- max(s$bins$bin_midpoints)
-  uniroot(gap, c(lo, hi), s = s, b = b, tol = 0.01)$root
-}
+calibrate <- function(s, b)
+  calibrate_mort_ref(s$bins$bin_midpoints, s$gm$Growth_matrix, s$gm$recruit_dist,
+                     s$g$nat_mort, s$sp$stock_size, b)
 
 rows <- list(); mrows <- list(); checks <- list()
 for (spn in species) for (gp in growths) {
@@ -103,8 +103,8 @@ for (spn in species) for (gp in growths) {
   }
   # Check: under Lorenzen, changing maturity alone leaves M and YPR unchanged
   ref <- methods$lorenzen_central$ref
-  va <- curves(s, s$sp$harvlim, "lorenzen", ref, -0.288)
-  vb <- curves(s, s$sp$harvlim, "lorenzen", ref, -0.288, mat_size = 1.25 * s$sp$mat_size)
+  va <- curves(s, s$sp$harvlim, "lorenzen", ref, -1)
+  vb <- curves(s, s$sp$harvlim, "lorenzen", ref, -1, mat_size = 1.25 * s$sp$mat_size)
   checks[[length(checks) + 1]] <- data.frame(species = spn, growth = gp,
     M_identical = isTRUE(all.equal(va$M_bins, vb$M_bins)),
     YPR_identical = isTRUE(all.equal(simulate(s, va, 0.4)$YPR, simulate(s, vb, 0.4)$YPR)),

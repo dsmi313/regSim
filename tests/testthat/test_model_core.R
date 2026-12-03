@@ -193,7 +193,8 @@ test_that("make_vulnerability_curves returns expected named list", {
   )
   expected_names <- c("Vulcap_bins", "Vulharv_bins", "trophyvul_bins", "trophy_bins",
                       "quality_bins", "preferred_bins", "rsd_bins", "stockvul_bins", "Fec_bins",
-                      "Wt_bins", "M_bins", "S_bins", "maturity_ogive_bins", "length_ref")
+                      "Wt_bins", "M_bins", "S_bins", "maturity_ogive_bins", "length_ref",
+                      "mort_ref_length")
   expect_named(vc, expected_names, ignore.order = TRUE)
 })
 
@@ -667,12 +668,36 @@ test_that("Lorenzen mortality equals nat_mort at the reference length and ignore
   g <- make_wc_grid(); b <- g$bin_midpoints
   v <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
                                  mort_method = "lorenzen", mort_ref_length = 225)
-  W <- 2.40991e-6 * b^3.38 / 1000; Wr <- 2.40991e-6 * 225^3.38 / 1000
-  expect_equal(v$M_bins, 0.374 * (W / Wr)^-0.288)
+  expect_equal(v$M_bins, 0.374 * (b / 225)^-1)
+  expect_equal(v$mort_ref_length, 225)
   expect_true(all(diff(v$M_bins) < 0) && all(is.finite(v$S_bins)))
   v2 <- make_vulnerability_curves(b, 204, 254, 230, 305, 2.40991e-6, 3.38, 0.374, 1.27,
                                   mort_method = "lorenzen", mort_ref_length = 225)
   expect_equal(v2$M_bins, v$M_bins)
   expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
                                          1.27, mort_method = "lorenzen"), "mort_ref_length")
+})
+
+test_that("calibrated Lorenzen M averages nat_mort over unfished stock-size fish", {
+  sp <- get_species_preset("white_crappie"); gp <- get_growth_preset("white_crappie", "moderate")
+  bins <- make_length_bins(Linf = gp$linf)
+  gm <- make_growth_matrix(Linf = gp$linf, vbk = gp$vbk, t0 = gp$t0,
+                           bin_midpoints = bins$bin_midpoints, length_bins = bins$length_bins,
+                           growth_cv = 0.15, Amax = sp$amax)
+  v <- make_vulnerability_curves(bins$bin_midpoints, sp$capsize, 0, sp$mat_size,
+                                 sp$memorable_size, sp$wl_a, sp$wl_b, gp$nat_mort, sp$fec_exp,
+                                 stock_size = sp$stock_size, mort_method = "lorenzen",
+                                 Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  o <- run_population_simulation(bins$bin_midpoints, bins$length_bins, gm$Growth_matrix,
+         gm$recruit_dist, v$Vulcap_bins, v$Vulharv_bins, v$trophyvul_bins, v$Fec_bins,
+         v$Wt_bins, v$S_bins, Amax = sp$amax, Ymax = sp$ymax, Ro = 1000, rec_cv = 0,
+         U = 0, DisMort = 0, nsim = 1, collect_full_output = TRUE)
+  w <- o$all_Abundance[, 1] * v$stockvul_bins
+  expect_equal(sum(w * v$M_bins) / sum(w), gp$nat_mort, tolerance = 2e-3)
+  # maturity length does not move the calibration
+  v2 <- make_vulnerability_curves(bins$bin_midpoints, sp$capsize, 0, 230,
+                                  sp$memorable_size, sp$wl_a, sp$wl_b, gp$nat_mort, sp$fec_exp,
+                                  stock_size = sp$stock_size, mort_method = "lorenzen",
+                                  Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  expect_equal(v2$M_bins, v$M_bins)
 })

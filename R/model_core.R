@@ -105,18 +105,22 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #'   The default 1 keeps fecundity in relative units. SPR is unaffected.
 #' @param female_frac Proportion of recruits that are female (default 1, the
 #'   relative-units setting; species presets use 0.5).
-#' @param mort_method How natural mortality varies with length. \code{"step"}
-#'   (default, the original method): 2 x \code{nat_mort} below half
-#'   \code{mat_size}, 1.5 x up to \code{mat_size}, \code{nat_mort} above.
-#'   \code{"lorenzen"}: \eqn{M_l = M (W_l / W_{ref})^{b}} (Lorenzen 1996, J.
-#'   Fish Biol. 49:627-647, pooled natural-ecosystem exponent -0.288), equal to
-#'   \code{nat_mort} at the reference length and independent of maturity.
-#' @param mort_ref_length Reference length (mm) where M equals \code{nat_mort}
-#'   under \code{"lorenzen"}. Required for that method.
-#'   \code{analysis/lorenzen/run.R} finds the length at which unfished
-#'   stock-size fish average \code{nat_mort}.
-#' @param lorenzen_b Weight exponent of M (default -0.288; Lorenzen's 90\%
-#'   limits are -0.315 and -0.261).
+#' @param mort_method How natural mortality varies with length.
+#'   \code{"lorenzen"}: length-inverse M (Lorenzen 2022, Fish. Res.
+#'   255:106454; Lorenzen 1996, J. Fish Biol. 49:627-647),
+#'   \eqn{M_l = M (L_l / L_{ref})^{c}} with \eqn{c} = \code{mort_exponent},
+#'   independent of maturity. \code{"step"}: the original placeholder, 2 x
+#'   \code{nat_mort} below half \code{mat_size}, 1.5 x up to \code{mat_size},
+#'   \code{nat_mort} above.
+#' @param mort_ref_length Length (mm) where M equals \code{nat_mort} under
+#'   \code{"lorenzen"}. If \code{NULL}, it is calibrated with
+#'   \code{calibrate_mort_ref()} from \code{Growth_matrix} and
+#'   \code{recruit_dist}, so unfished stock-size and larger fish average
+#'   \code{nat_mort}.
+#' @param mort_exponent Length exponent \eqn{c} of M (default -1, the
+#'   within-population length-inverse scaling in Lorenzen 2022).
+#' @param Growth_matrix,recruit_dist From \code{make_growth_matrix()}; needed
+#'   only to calibrate \code{mort_ref_length}.
 #' @param enable_slot Logical; apply a slot limit.
 #' @param slot_type \code{"harvest"} (keep within slot) or
 #'   \code{"protective"} (protect within slot).
@@ -195,14 +199,23 @@ make_vulnerability_curves <- function(bin_midpoints,
                                       female_frac     = 1,
                                       mort_method     = c("step", "lorenzen"),
                                       mort_ref_length = NULL,
-                                      lorenzen_b      = -0.288) {
+                                      mort_exponent   = -1,
+                                      Growth_matrix   = NULL,
+                                      recruit_dist    = NULL) {
   mort_method <- match.arg(mort_method)
+  if (!is.numeric(mort_exponent) || length(mort_exponent) != 1 || mort_exponent >= 0)
+    stop("mort_exponent must be a single negative number.")
+  if (mort_method == "lorenzen" && is.null(mort_ref_length)) {
+    if (is.null(Growth_matrix) || is.null(recruit_dist) || is.null(stock_size))
+      stop("mort_method = \"lorenzen\" needs mort_ref_length, or Growth_matrix, ",
+           "recruit_dist and stock_size to calibrate it.")
+    mort_ref_length <- calibrate_mort_ref(bin_midpoints, Growth_matrix, recruit_dist,
+                                          nat_mort, stock_size, mort_exponent)
+  }
   if (mort_method == "lorenzen" &&
       (!is.numeric(mort_ref_length) || length(mort_ref_length) != 1 ||
        !is.finite(mort_ref_length) || mort_ref_length <= 0))
-    stop("mort_method = \"lorenzen\" needs a positive mort_ref_length (mm).")
-  if (!is.numeric(lorenzen_b) || length(lorenzen_b) != 1 || lorenzen_b >= 0)
-    stop("lorenzen_b must be a single negative number.")
+    stop("mort_ref_length must be a single positive length (mm).")
   if (!is.numeric(cap_spread) || length(cap_spread) != 1 || cap_spread <= 0)
     stop("cap_spread must be a single positive number (fraction of Capsize).")
   if (!is.numeric(mat_spread) || length(mat_spread) != 1 || mat_spread <= 0)
@@ -292,10 +305,8 @@ make_vulnerability_curves <- function(bin_midpoints,
     M_bins[bin_midpoints <  juv_threshold]                              <- M_adult * 2.0
     M_bins[bin_midpoints >= juv_threshold & bin_midpoints < mat_size]   <- M_adult * 1.5
   } else {
-    # Lorenzen (1996): M proportional to W^b, scaled to nat_mort at the
-    # reference length. Weight ratio is unit-free, so kg vs g does not matter.
-    W_ref  <- wl_a * mort_ref_length^wl_b / 1000
-    M_bins <- M_adult * (Wt_bins / W_ref)^lorenzen_b
+    # Length-inverse M (Lorenzen 2022), equal to nat_mort at mort_ref_length
+    M_bins <- M_adult * (bin_midpoints / mort_ref_length)^mort_exponent
   }
   S_bins <- exp(-M_bins)
 
@@ -313,8 +324,42 @@ make_vulnerability_curves <- function(bin_midpoints,
     M_bins              = M_bins,
     S_bins              = S_bins,
     maturity_ogive_bins = maturity_ogive_bins,
-    length_ref          = length_ref
+    length_ref          = length_ref,
+    mort_ref_length     = if (mort_method == "lorenzen") mort_ref_length else NA_real_
   )
+}
+
+#' Calibrate the reference length of length-inverse natural mortality
+#'
+#' Finds the length \eqn{L_{ref}} at which \eqn{M_l = M (L_l/L_{ref})^c}
+#' makes the unfished, abundance-weighted mean M of stock-size and larger fish
+#' equal \code{nat_mort}. Unfished numbers at length come from projecting one
+#' age-1 recruit through \code{Growth_matrix} with natural mortality only, so
+#' the reference depends on growth and \code{nat_mort} but never on fishing,
+#' regulations or maturity.
+#'
+#' @param bin_midpoints Length-bin midpoints (mm).
+#' @param Growth_matrix,recruit_dist From \code{make_growth_matrix()}.
+#' @param nat_mort Adult natural mortality to match.
+#' @param stock_size Stock length (mm) that defines adults.
+#' @param mort_exponent Length exponent of M (default -1).
+#' @return The reference length (mm).
+#' @export
+calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
+                               nat_mort, stock_size, mort_exponent = -1) {
+  L     <- length(bin_midpoints)
+  width <- if (L > 1) bin_midpoints[2] - bin_midpoints[1] else 1
+  adult <- pmin(1, pmax(0, (bin_midpoints + width / 2 - stock_size) / width))
+  ages  <- if (length(dim(Growth_matrix)) == 3L) dim(Growth_matrix)[3] + 1L else 50L
+  G     <- function(a) if (length(dim(Growth_matrix)) == 3L) Growth_matrix[, , a] else Growth_matrix
+  gap <- function(ref) {
+    S <- exp(-nat_mort * (bin_midpoints / ref)^mort_exponent)
+    n <- recruit_dist; tot <- n
+    for (a in seq_len(ages - 1L)) { n <- as.vector((n * S) %*% G(a)); tot <- tot + n }
+    w <- tot * adult
+    sum(w * nat_mort * (bin_midpoints / ref)^mort_exponent) / sum(w) - nat_mort
+  }
+  uniroot(gap, range(bin_midpoints), tol = 0.01)$root
 }
 
 

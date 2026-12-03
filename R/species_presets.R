@@ -139,10 +139,11 @@ get_species_preset <- function(species) {
       # remain independent, user-overridable inputs.
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
       rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
-      # Clady (1970) via Latta (1975, MDNR FRR 1834): log F = 0.8653 +
-      # 2.5913 log TL (inches); 2.5913 / 3.08 = 0.84. A 12-in female carries
-      # about 4,500 eggs, or 9,200 per kg with this weight-length relationship.
-      fec_exp = 0.84, eggs_per_kg = 9200, female_frac = 0.5, mat_spread = 0.1,
+      # Median of two exponents: Clady (1970) via Latta (1975, MDNR FRR 1834),
+      # 2.5913 / 3.08 = 0.84 (Michigan), and an Alabama log-log refit of paired
+      # egg counts and weights, 1.105 (study workbook). A 12-in Michigan female
+      # carries about 4,500 eggs, or 9,200 per kg with this weight-length relationship.
+      fec_exp = 0.97, eggs_per_kg = 9200, female_frac = 0.5, mat_spread = 0.1,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
@@ -170,12 +171,12 @@ get_species_preset <- function(species) {
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 1300, vbk = 0.079, t0 = -1.3, nat_mort = 0.079 * 1.5,
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
-      # No Blue Catfish fecundity-size data found: exponent stays at the
-      # cross-species 1.18 (Barneche et al. 2018). eggs_per_kg is the midpoint
-      # of NOAA Fisheries' 4,000-8,000 per kg (Graham 1999 cites 900-1,350,
-      # personal communication). Ogive spread fit to Hale and Timmons (1988,
-      # Proc. SEAFWA 42:128-132): 10%, 50%, 90% mature at 501, 661, 731 mm.
-      fec_exp = 1.18, eggs_per_kg = 6000, female_frac = 0.5, mat_spread = 0.28,
+      # No Blue Catfish fecundity-size exponent found: borrowed from Channel
+      # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
+      # Catfish females (8,863 eggs/kg; study workbook), applied at 1 kg.
+      # Ogive spread fit to Hale and Timmons (1988, Proc. SEAFWA 42:128-132):
+      # 10%, 50%, 90% mature at 501, 661, 731 mm.
+      fec_exp = 0.65, eggs_per_kg = 8900, female_frac = 0.5, mat_spread = 0.28,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 890, dome_half = 1300,
       label = "Loaded Blue Catfish parameters (FishBase median)"
