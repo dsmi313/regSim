@@ -85,6 +85,9 @@ scenarios <- data.frame(
     wl_b           = sp$wl_b,
     nat_mort       = sp$nat_mort,
     fec_exp        = sp$fec_exp,
+    mat_spread     = sp$mat_spread,
+    eggs_per_kg    = sp$eggs_per_kg,
+    female_frac    = sp$female_frac,
     enable_slot    = enable_slot,
     slot_type      = if (isTRUE(enable_slot)) slot_type else "harvest",
     slot_upper     = if (isTRUE(enable_slot)) slot_upper else NULL

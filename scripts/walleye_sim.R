@@ -51,7 +51,7 @@ source("scripts/sim_setup.R")
 # wl_a = 6.63e-6, wl_b = 3.10  (W in kg, L in mm)
 # mat_size = 356 mm (~14 in.), memorable_size = 630 mm (Gabelhouse 1984a, 63 cm)
 # capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
-# rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 1.18
+# rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 0.95 (eggs_per_kg 57,600)
 sp <- get_species_preset("walleye")
 
 # Capture vulnerability shape. cap_spread is the spread of the capture
@@ -215,6 +215,9 @@ for (i in seq_len(nrow(combos))) {
       wl_b           = sp$wl_b,
       nat_mort       = growth_presets_list[[combo$growth_preset]]$nat_mort,
       fec_exp        = sp$fec_exp,
+      mat_spread     = sp$mat_spread,
+      eggs_per_kg    = sp$eggs_per_kg,
+      female_frac    = sp$female_frac,
       enable_slot    = combo$enable_slot,
       slot_type      = combo$slot_type,
       slot_upper     = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL

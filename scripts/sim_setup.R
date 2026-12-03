@@ -52,7 +52,15 @@ local({
            names(formals(regSim::make_vulnerability_curves))))
     stop("The installed regSim does not report PSD-P, RSD, the length-based ",
          "indicators or angler catch. Reinstall it (remotes::install_github(",
-         "\"dsmi313/regSim@all-metrics\")), restart R and run the script again.")
+         "\"dsmi313/regSim@fecundity-recal\")), restart R and run the script again.")
+  # Data-based fecundity (eggs per kg, female share) and ogive width need the
+  # fecundity-recal version; an older install stops with an unused-argument error.
+  if (!all(c("mat_spread", "eggs_per_kg", "female_frac") %in%
+           names(formals(regSim::make_vulnerability_curves))) ||
+      is.null(regSim::get_species_preset("walleye")$eggs_per_kg))
+    stop("The installed regSim predates the data-based fecundity presets. ",
+         "Reinstall it (remotes::install_github(\"dsmi313/regSim@fecundity-recal\")), ",
+         "restart R and run the script again.")
 })
 
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())

@@ -19,6 +19,10 @@
 #' memorable length and reach 50\% at L-infinity (channel catfish, whose
 #' memorable length exceeds L-infinity, use 1.2 times memorable length).
 #'
+#' Fecundity fields (\code{fec_exp}, \code{eggs_per_kg}, \code{female_frac})
+#' and the maturity-ogive width (\code{mat_spread}) come from published
+#' fecundity and maturity studies; sources are noted beside each species.
+#'
 #' @return A named list of preset values (weight-length coefficients, growth
 #'   parameters, mortality, fecundity exponent, etc.) plus a human-readable
 #'   \code{label}, or \code{NULL} for an unknown species (e.g. \code{"custom"}).
@@ -30,7 +34,10 @@ get_species_preset <- function(species) {
       # nat_mort = vbk (M = K) for crappie
       linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.374,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
-      fec_exp = 1.27,
+      # Fecundity = 0.048 L^4.30 (L in cm; Bunnell et al. 2005, TAFS
+      # 134:607-619): 4.30 / 3.38 = 1.27, and 0.048 L^4.30 / W^1.27 is about
+      # 220,000 at every length with this weight-length relationship.
+      fec_exp = 1.27, eggs_per_kg = 220000, female_frac = 0.5, mat_spread = 0.1,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -42,7 +49,11 @@ get_species_preset <- function(species) {
       # nat_mort = vbk (M = K) for crappie
       linf = 381, vbk = 0.19, t0 = 0.34, nat_mort = 0.19,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
-      fec_exp = 1.27,
+      # Exponent kept at the White Crappie value. Baker and Heidinger (1994,
+      # Trans. Ill. State Acad. Sci. 87:145-150; 11 females) fit 1.46 on weight
+      # and a mean of 411 ova/g; eggs_per_kg matches their fit at 350 g
+      # (143,900 ova) under exponent 1.27. They counted ova from 0.306 mm.
+      fec_exp = 1.27, eggs_per_kg = 545800, female_frac = 0.5, mat_spread = 0.1,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -55,7 +66,11 @@ get_species_preset <- function(species) {
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 683, vbk = 0.31, t0 = -0.52, nat_mort = 0.31 * 1.5,
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
-      fec_exp = 1.18,
+      # Fecundity is close to proportional to weight: median exponent 0.95
+      # over 10 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985 thesis;
+      # Miller and Erb, Red Lakes; Wolfert 1969 via Colby et al. 1979).
+      # eggs_per_kg = median of 21 population values (57,560 eggs/kg).
+      fec_exp = 0.95, eggs_per_kg = 57600, female_frac = 0.5, mat_spread = 0.1,
       # Dome-shaped capture from Serns and Kempinger (1981, TAFS 110:216-220,
       # Table 3): exploitation peaked at 381-431 mm and fell to 81% of peak at
       # 432-507 mm and 65% at 508+ mm. The decline starts at the top of the
@@ -76,7 +91,11 @@ get_species_preset <- function(species) {
       # Growth = moderate preset in growth_presets.R (median of the northern pool)
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
-      fec_exp = 1.18,
+      # Median exponent 0.97 across Kelley (1962, TAFS 91:23-28; 0.86),
+      # Brown and Maceina (2002, JAPM 40:28-35; 0.97) and Laarman and
+      # Schneider (1985, MDNR FRR 1931; 1.06). eggs_per_kg = median of the
+      # northern studies (Kelley 29,232; Laarman and Schneider 66,139).
+      fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_spread = 0.1,
       # No dome: capture and fishing mortality rates from tag returns did not
       # differ between 350-500-mm and longer bass (Kerns et al. 2015), and
       # the largest bass can be exploited more (Allen et al. 2008, citing
@@ -97,7 +116,10 @@ get_species_preset <- function(species) {
       # Growth = moderate preset in growth_presets.R (median of the southern pool)
       linf = 619, vbk = 0.254, t0 = -0.33, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
-      fec_exp = 1.18,
+      # Exponent as for lmb_north. eggs_per_kg from the only southern wild
+      # study: Brown and Maceina (2002), Lake Seminole river arms, 29,100 eggs
+      # at 2 kg and 43,800 at 3 kg (about 14,600 per kg).
+      fec_exp = 0.97, eggs_per_kg = 14600, female_frac = 0.5, mat_spread = 0.1,
       # No dome: capture and fishing mortality rates from tag returns did not
       # differ between 350-500-mm and longer bass (Kerns et al. 2015), and
       # the largest bass can be exploited more (Allen et al. 2008, citing
@@ -117,7 +139,10 @@ get_species_preset <- function(species) {
       # remain independent, user-overridable inputs.
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
       rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
-      fec_exp = 1.18,
+      # Clady (1970) via Latta (1975, MDNR FRR 1834): log F = 0.8653 +
+      # 2.5913 log TL (inches); 2.5913 / 3.08 = 0.84. A 12-in female carries
+      # about 4,500 eggs, or 9,200 per kg with this weight-length relationship.
+      fec_exp = 0.84, eggs_per_kg = 9200, female_frac = 0.5, mat_spread = 0.1,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
@@ -128,7 +153,12 @@ get_species_preset <- function(species) {
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 592, vbk = 0.17, t0 = -0.62, nat_mort = 0.17 * 1.5,
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
-      fec_exp = 1.18,
+      # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
+      # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb and 12,637
+      # eggs at 1 kg; FishBase Monongahela River length exponent 2.2645 / 3.30
+      # = 0.69. Ogive spread fit to Perry and Carver (Louisiana marshes):
+      # 10% and 90% mature at 203 and 374 mm, 50% at 288 mm.
+      fec_exp = 0.65, eggs_per_kg = 12600, female_frac = 0.5, mat_spread = 0.41,
       # Dome off; placeholder if turned on. Memorable length exceeds
       # L-infinity, so 50% is set at 1.2 times memorable length.
       dome_on = FALSE, dome_start = 710, dome_half = 852,
@@ -140,7 +170,12 @@ get_species_preset <- function(species) {
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
       linf = 1300, vbk = 0.079, t0 = -1.3, nat_mort = 0.079 * 1.5,
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
-      fec_exp = 1.18,
+      # No Blue Catfish fecundity-size data found: exponent stays at the
+      # cross-species 1.18 (Barneche et al. 2018). eggs_per_kg is the midpoint
+      # of NOAA Fisheries' 4,000-8,000 per kg (Graham 1999 cites 900-1,350,
+      # personal communication). Ogive spread fit to Hale and Timmons (1988,
+      # Proc. SEAFWA 42:128-132): 10%, 50%, 90% mature at 501, 661, 731 mm.
+      fec_exp = 1.18, eggs_per_kg = 6000, female_frac = 0.5, mat_spread = 0.28,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 890, dome_half = 1300,
       label = "Loaded Blue Catfish parameters (FishBase median)"

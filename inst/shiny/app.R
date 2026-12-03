@@ -347,7 +347,9 @@ ui <- fluidPage(
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
                    tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
-                   tags$li(strong("Fecundity:"), "Weight-based egg production scaled by logistic maturity ogive"),
+                   tags$li(strong("Fecundity:"), "Eggs per kg times weight raised to a species exponent, for the female ",
+                           "half of the population, from published fecundity studies; scaled by a logistic ",
+                           "maturity ogive whose width comes from maturity data where available"),
                    tags$li(strong("MSY analysis:"), "Maximum Sustainable Yield calculated from equilibrium yield and recruitment curves")
                  ),
                  br(),
@@ -408,7 +410,8 @@ server <- function(input, output, session) {
   observeEvent(input$species, {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
-    ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on"))
+    ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
+                                              "mat_spread", "eggs_per_kg", "female_frac"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
@@ -468,6 +471,13 @@ server <- function(input, output, session) {
 
       sp_preset <- get_species_preset(input$species)
       fec_exp   <- if (!is.null(sp_preset)) sp_preset$fec_exp else 1.18
+      # Data-based ogive width and egg units from the species preset; custom
+      # species keep the relative-units defaults.
+      fec_args  <- list(
+        mat_spread  = if (!is.null(sp_preset$mat_spread))  sp_preset$mat_spread  else 0.1,
+        eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
+        female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1
+      )
 
       gm <- make_growth_matrix(
         Linf = growth_params$Linf, vbk = growth_params$vbk, t0 = growth_params$t0,
@@ -483,6 +493,8 @@ server <- function(input, output, session) {
         quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
+        mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
+        female_frac      = fec_args$female_frac,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
@@ -557,6 +569,8 @@ server <- function(input, output, session) {
               quality_size     = input$quality_size,
               wl_a             = input$wl_a,       wl_b           = input$wl_b,
               nat_mort         = input$nat_mort,   fec_exp        = fec_exp,
+              mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
+              female_frac      = fec_args$female_frac,
               enable_slot      = isTRUE(input$enable_slot),
               slot_type        = input$slot_type,
               slot_upper       = input$slot_upper,
@@ -1472,6 +1486,13 @@ server <- function(input, output, session) {
 
       sp_preset <- get_species_preset(input$species)
       fec_exp   <- if (!is.null(sp_preset)) sp_preset$fec_exp else 1.18
+      # Data-based ogive width and egg units from the species preset; custom
+      # species keep the relative-units defaults.
+      fec_args  <- list(
+        mat_spread  = if (!is.null(sp_preset$mat_spread))  sp_preset$mat_spread  else 0.1,
+        eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
+        female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1
+      )
 
       gm <- make_growth_matrix(
         Linf = growth_params$Linf, vbk = growth_params$vbk, t0 = growth_params$t0,
@@ -1487,6 +1508,8 @@ server <- function(input, output, session) {
         quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
+        mat_spread       = fec_args$mat_spread, eggs_per_kg = fec_args$eggs_per_kg,
+        female_frac      = fec_args$female_frac,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,

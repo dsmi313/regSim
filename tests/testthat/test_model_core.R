@@ -68,6 +68,33 @@ test_that("make_growth_matrix returns correct structure", {
 
 # ---- make_vulnerability_curves -----------------------------------------------
 
+test_that("fecundity defaults reproduce the relative-units formula exactly", {
+  g  <- make_wc_grid()
+  vc <- make_vulnerability_curves(
+    g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
+  )
+  W    <- 2.40991e-6 * g$bin_midpoints^3.38 / 1000
+  Wmat <- 2.40991e-6 * 180^3.38 / 1000
+  mat  <- 1 / (1 + exp(-(W - Wmat) / (Wmat * 0.1)))
+  expect_equal(vc$maturity_ogive_bins, mat)
+  expect_equal(vc$Fec_bins, W^1.27 * mat)
+})
+
+test_that("mat_spread widens the maturity ogive around mat_size", {
+  g  <- make_wc_grid()
+  b  <- g$bin_midpoints
+  narrow <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27)
+  wide   <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                      mat_spread = 0.4)
+  below <- b < 170; above <- b > 190
+  expect_true(all(wide$maturity_ogive_bins[below] >= narrow$maturity_ogive_bins[below]))
+  expect_true(all(wide$maturity_ogive_bins[above] <= narrow$maturity_ogive_bins[above]))
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, mat_spread = 0), "mat_spread")
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, female_frac = 1.5), "female_frac")
+})
+
 test_that("make_vulnerability_curves returns values in [0, 1]", {
   g  <- make_wc_grid()
   vc <- make_vulnerability_curves(
@@ -189,6 +216,26 @@ make_wc_inputs <- function(nsim = 20) {
     Ro = 1000, rec_cv = 0.8, U = 0.34, DisMort = 0.09, nsim = nsim
   )
 }
+
+test_that("eggs_per_kg and female_frac scale fecundity but leave SPR alone", {
+  g   <- make_wc_grid()
+  vc1 <- make_vulnerability_curves(
+    g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
+  )
+  vc2 <- make_vulnerability_curves(
+    g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+    eggs_per_kg = 220000, female_frac = 0.5
+  )
+  expect_equal(vc2$Fec_bins, 110000 * vc1$Fec_bins)
+  inp <- make_wc_inputs(nsim = 5)
+  set.seed(3)
+  o1 <- do.call(run_population_simulation, inp)
+  inp$Fec_bins <- vc2$Fec_bins
+  set.seed(3)
+  o2 <- do.call(run_population_simulation, inp)
+  expect_equal(o2$sim_df$SPR, o1$sim_df$SPR, tolerance = 1e-10)
+  expect_equal(o2$sim_df$YPR, o1$sim_df$YPR, tolerance = 1e-10)
+})
 
 test_that("run_population_simulation returns expected structure (full output)", {
   set.seed(1)

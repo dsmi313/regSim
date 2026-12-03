@@ -97,6 +97,14 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #' @param wl_a,wl_b Weight-length coefficients in \eqn{W = a L^b} (W in kg).
 #' @param nat_mort Adult instantaneous natural mortality \eqn{M}.
 #' @param fec_exp Fecundity-weight exponent.
+#' @param mat_spread Width of the maturity ogive: the logistic scale on weight
+#'   as a fraction of the weight at \code{mat_size}. The default 0.1 puts 10\%
+#'   and 90\% maturity at about 0.93 and 1.06 times \code{mat_size}.
+#' @param eggs_per_kg Eggs produced by a 1-kg mature female. Fecundity is
+#'   \code{female_frac * eggs_per_kg * W^fec_exp}, so egg outputs are in eggs.
+#'   The default 1 keeps fecundity in relative units. SPR is unaffected.
+#' @param female_frac Proportion of recruits that are female (default 1, the
+#'   relative-units setting; species presets use 0.5).
 #' @param enable_slot Logical; apply a slot limit.
 #' @param slot_type \code{"harvest"} (keep within slot) or
 #'   \code{"protective"} (protect within slot).
@@ -169,16 +177,27 @@ make_vulnerability_curves <- function(bin_midpoints,
                                       preferred_size  = NULL,
                                       rsd_size        = NULL,
                                       linf            = NULL,
-                                      vbk             = NULL) {
+                                      vbk             = NULL,
+                                      mat_spread      = 0.1,
+                                      eggs_per_kg     = 1,
+                                      female_frac     = 1) {
   if (!is.numeric(cap_spread) || length(cap_spread) != 1 || cap_spread <= 0)
     stop("cap_spread must be a single positive number (fraction of Capsize).")
+  if (!is.numeric(mat_spread) || length(mat_spread) != 1 || mat_spread <= 0)
+    stop("mat_spread must be a single positive number (fraction of weight at maturity).")
+  if (!is.numeric(eggs_per_kg) || length(eggs_per_kg) != 1 || eggs_per_kg <= 0)
+    stop("eggs_per_kg must be a single positive number.")
+  if (!is.numeric(female_frac) || length(female_frac) != 1 ||
+      female_frac <= 0 || female_frac > 1)
+    stop("female_frac must be a single number in (0, 1].")
   CapsizeSD  <- Capsize * cap_spread
   HarvlimSD  <- Harvlim * 0.01
 
   Wt_bins            <- (wl_a * bin_midpoints ^ wl_b) / 1000
   Wmat               <- (wl_a * mat_size ^ wl_b) / 1000
-  maturity_ogive_bins <- 1 / (1 + exp(-(Wt_bins - Wmat) / (Wmat * 0.1)))
-  Fec_bins           <- (Wt_bins ^ fec_exp) * maturity_ogive_bins
+  maturity_ogive_bins <- 1 / (1 + exp(-(Wt_bins - Wmat) / (Wmat * mat_spread)))
+  Fec_bins           <- female_frac * eggs_per_kg * (Wt_bins ^ fec_exp) *
+                        maturity_ogive_bins
 
   Vulcap_bins <- 1 / (1 + exp(-(bin_midpoints - Capsize) / CapsizeSD))
 
