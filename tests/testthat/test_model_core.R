@@ -662,3 +662,17 @@ test_that("recruitment noise under density-dependent recruitment is mean-correct
   # Uncorrected noise would inflate mean recruitment by exp(sigma^2 / 2) = 1.28 at CV 0.8
   expect_lt(abs(mean(s$sim_df$Recruit) / d$sim_df$Recruit - 1), 0.10)
 })
+
+test_that("Lorenzen mortality equals nat_mort at the reference length and ignores maturity", {
+  g <- make_wc_grid(); b <- g$bin_midpoints
+  v <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                 mort_method = "lorenzen", mort_ref_length = 225)
+  W <- 2.40991e-6 * b^3.38 / 1000; Wr <- 2.40991e-6 * 225^3.38 / 1000
+  expect_equal(v$M_bins, 0.374 * (W / Wr)^-0.288)
+  expect_true(all(diff(v$M_bins) < 0) && all(is.finite(v$S_bins)))
+  v2 <- make_vulnerability_curves(b, 204, 254, 230, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                  mort_method = "lorenzen", mort_ref_length = 225)
+  expect_equal(v2$M_bins, v$M_bins)
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, mort_method = "lorenzen"), "mort_ref_length")
+})

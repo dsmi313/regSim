@@ -105,6 +105,18 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #'   The default 1 keeps fecundity in relative units. SPR is unaffected.
 #' @param female_frac Proportion of recruits that are female (default 1, the
 #'   relative-units setting; species presets use 0.5).
+#' @param mort_method How natural mortality varies with length. \code{"step"}
+#'   (default, the original method): 2 x \code{nat_mort} below half
+#'   \code{mat_size}, 1.5 x up to \code{mat_size}, \code{nat_mort} above.
+#'   \code{"lorenzen"}: \eqn{M_l = M (W_l / W_{ref})^{b}} (Lorenzen 1996, J.
+#'   Fish Biol. 49:627-647, pooled natural-ecosystem exponent -0.288), equal to
+#'   \code{nat_mort} at the reference length and independent of maturity.
+#' @param mort_ref_length Reference length (mm) where M equals \code{nat_mort}
+#'   under \code{"lorenzen"}. Required for that method.
+#'   \code{analysis/lorenzen/run.R} finds the length at which unfished
+#'   stock-size fish average \code{nat_mort}.
+#' @param lorenzen_b Weight exponent of M (default -0.288; Lorenzen's 90\%
+#'   limits are -0.315 and -0.261).
 #' @param enable_slot Logical; apply a slot limit.
 #' @param slot_type \code{"harvest"} (keep within slot) or
 #'   \code{"protective"} (protect within slot).
@@ -180,7 +192,17 @@ make_vulnerability_curves <- function(bin_midpoints,
                                       vbk             = NULL,
                                       mat_spread      = 0.1,
                                       eggs_per_kg     = 1,
-                                      female_frac     = 1) {
+                                      female_frac     = 1,
+                                      mort_method     = c("step", "lorenzen"),
+                                      mort_ref_length = NULL,
+                                      lorenzen_b      = -0.288) {
+  mort_method <- match.arg(mort_method)
+  if (mort_method == "lorenzen" &&
+      (!is.numeric(mort_ref_length) || length(mort_ref_length) != 1 ||
+       !is.finite(mort_ref_length) || mort_ref_length <= 0))
+    stop("mort_method = \"lorenzen\" needs a positive mort_ref_length (mm).")
+  if (!is.numeric(lorenzen_b) || length(lorenzen_b) != 1 || lorenzen_b >= 0)
+    stop("lorenzen_b must be a single negative number.")
   if (!is.numeric(cap_spread) || length(cap_spread) != 1 || cap_spread <= 0)
     stop("cap_spread must be a single positive number (fraction of Capsize).")
   if (!is.numeric(mat_spread) || length(mat_spread) != 1 || mat_spread <= 0)
@@ -264,10 +286,17 @@ make_vulnerability_curves <- function(bin_midpoints,
     share_at_or_above(stock_size)
 
   M_adult <- nat_mort
-  M_bins  <- rep(M_adult, length(bin_midpoints))
-  juv_threshold <- mat_size * 0.5
-  M_bins[bin_midpoints <  juv_threshold]                              <- M_adult * 2.0
-  M_bins[bin_midpoints >= juv_threshold & bin_midpoints < mat_size]   <- M_adult * 1.5
+  if (mort_method == "step") {
+    M_bins  <- rep(M_adult, length(bin_midpoints))
+    juv_threshold <- mat_size * 0.5
+    M_bins[bin_midpoints <  juv_threshold]                              <- M_adult * 2.0
+    M_bins[bin_midpoints >= juv_threshold & bin_midpoints < mat_size]   <- M_adult * 1.5
+  } else {
+    # Lorenzen (1996): M proportional to W^b, scaled to nat_mort at the
+    # reference length. Weight ratio is unit-free, so kg vs g does not matter.
+    W_ref  <- wl_a * mort_ref_length^wl_b / 1000
+    M_bins <- M_adult * (Wt_bins / W_ref)^lorenzen_b
+  }
   S_bins <- exp(-M_bins)
 
   list(
