@@ -51,31 +51,23 @@ source("scripts/figure_functions.R")
 # Growth CV (length at age) shown in the figures and used as the main case.
 main_cv <- 0.15
 
-# Mean, 2.5% and 97.5% quantiles, and SD across replicates for each combination.
+# Mean, 2.5% and 97.5% quantiles, and SD across replicates for each
+# combination, for every output regSim reports (regSim::metric_info()).
 summarise_results <- function(df, analysis) {
+  metrics <- intersect(regSim::metric_info()$metric, names(df))
+  na_mean <- function(x) if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
+  na_q    <- function(x, p) if (all(is.na(x))) NA_real_ else
+    unname(quantile(x, p, na.rm = TRUE))
   df |>
     mutate(analysis = analysis) |>
     group_by(species, analysis, scenario, growth_preset, growth_cv, U, DisMort) |>
     summarise(
-      SPR_mean  = mean(SPR),  SPR_q025  = quantile(SPR,  0.025),
-      SPR_q975  = quantile(SPR,  0.975),  SPR_sd  = sd(SPR),
-      YPR_mean  = mean(YPR),  YPR_q025  = quantile(YPR,  0.025),
-      YPR_q975  = quantile(YPR,  0.975),  YPR_sd  = sd(YPR),
-      # PSD: proportion of stock-size fish that are quality size
-      PSD_mean  = mean(PSD),  PSD_q025  = quantile(PSD,  0.025),
-      PSD_q975  = quantile(PSD,  0.975),  PSD_sd  = sd(PSD),
-      # PSD-M: proportion of stock-size fish that are memorable size
-      PSDM_mean = mean(PSDM), PSDM_q025 = quantile(PSDM, 0.025),
-      PSDM_q975 = quantile(PSDM, 0.975), PSDM_sd = sd(PSDM),
-      # QPR: quality-size fish in the population per 100 recruits
-      QPR_mean  = mean(QPR),  QPR_q025  = quantile(QPR,  0.025),
-      QPR_q975  = quantile(QPR,  0.975),  QPR_sd  = sd(QPR),
-      # MPR: memorable-size fish in the population per 100 recruits
-      MPR_mean  = mean(MPR),  MPR_q025  = quantile(MPR,  0.025),
-      MPR_q975  = quantile(MPR,  0.975),  MPR_sd  = sd(MPR),
-      # TPR: trophy-size fish in the population per 100 recruits
-      TPR_mean  = mean(TPR),  TPR_q025  = quantile(TPR,  0.025),
-      TPR_q975  = quantile(TPR,  0.975),  TPR_sd  = sd(TPR),
+      across(all_of(metrics),
+             list(mean = na_mean,
+                  q025 = \(x) na_q(x, 0.025),
+                  q975 = \(x) na_q(x, 0.975),
+                  sd   = \(x) sd(x, na.rm = TRUE)),
+             .names = "{.col}_{.fn}"),
       n = n(),
       .groups = "drop"
     )

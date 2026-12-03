@@ -125,14 +125,31 @@ make_growth_matrix <- function(Linf, vbk, t0, bin_midpoints, length_bins,
 #' @param trophy_size Optional trophy length (mm). TPR counts fish at or
 #'   above this length. \code{NULL} (default) returns \code{trophy_bins = NULL}
 #'   and the simulation reports TPR as \code{NA}.
+#' @param preferred_size Optional Gabelhouse (1984) preferred length (mm) for
+#'   PSD-P and preferred fish per 100 recruits (PPR). \code{NULL} (default)
+#'   returns \code{preferred_bins = NULL} and the simulation reports them as
+#'   \code{NA}.
+#' @param rsd_size Optional length (mm) for RSD at a length of the user's
+#'   choosing (RSD-X: fish at or above this length as a proportion of
+#'   stock-size fish), such as a length limit. \code{NULL} (default) returns
+#'   \code{rsd_bins = NULL} and the simulation reports RSD-X as \code{NA}.
+#' @param linf,vbk Optional von Bertalanffy L-infinity (mm) and K. With both,
+#'   the result includes \code{length_ref}, the lengths the length-based
+#'   indicators of the harvest need: maturity length, L-infinity, and Lopt,
+#'   the length where an unfished cohort's biomass peaks,
+#'   \eqn{L_\infty \cdot 3 / (3 + M/K)} (Beverton 1992, as used by Froese 2004),
+#'   with \code{nat_mort} as M. \code{NULL} (default) leaves them \code{NA}.
 #'
 #' @return A named list of per-bin numeric vectors: \code{Vulcap_bins},
 #'   \code{Vulharv_bins}, \code{trophyvul_bins} (share of each bin at or above
 #'   memorable length; the name predates the trophy length), \code{trophy_bins}
 #'   (share at or above trophy length, or \code{NULL}), \code{quality_bins}
-#'   (share at or above quality length, or \code{NULL}), \code{stockvul_bins},
+#'   (share at or above quality length, or \code{NULL}), \code{preferred_bins}
+#'   (share at or above preferred length, or \code{NULL}), \code{rsd_bins}
+#'   (share at or above \code{rsd_size}, or \code{NULL}), \code{stockvul_bins},
 #'   \code{Fec_bins}, \code{Wt_bins}, \code{M_bins}, \code{S_bins},
-#'   \code{maturity_ogive_bins}.
+#'   \code{maturity_ogive_bins}, and \code{length_ref} (a list with
+#'   \code{Lmat}, \code{Linf}, \code{Lopt}, or \code{NULL}).
 #' @export
 make_vulnerability_curves <- function(bin_midpoints,
                                       Capsize, Harvlim,
@@ -148,7 +165,11 @@ make_vulnerability_curves <- function(bin_midpoints,
                                       dome_start      = NULL,
                                       dome_half       = NULL,
                                       trophy_size     = NULL,
-                                      quality_size    = NULL) {
+                                      quality_size    = NULL,
+                                      preferred_size  = NULL,
+                                      rsd_size        = NULL,
+                                      linf            = NULL,
+                                      vbk             = NULL) {
   if (!is.numeric(cap_spread) || length(cap_spread) != 1 || cap_spread <= 0)
     stop("cap_spread must be a single positive number (fraction of Capsize).")
   CapsizeSD  <- Capsize * cap_spread
@@ -208,6 +229,16 @@ make_vulnerability_curves <- function(bin_midpoints,
   # length is given.
   quality_bins <- if (is.null(quality_size) || is.na(quality_size)) NULL else
     share_at_or_above(quality_size)
+  # Preferred-size fish (PSD-P and PPR). NULL when no preferred length is given.
+  preferred_bins <- if (is.null(preferred_size) || is.na(preferred_size)) NULL else
+    share_at_or_above(preferred_size)
+  # Fish at or above a length of the user's choosing (RSD-X).
+  rsd_bins <- if (is.null(rsd_size) || is.na(rsd_size)) NULL else
+    share_at_or_above(rsd_size)
+  # Lengths for the length-based indicators of the harvest (Froese 2004; ICES
+  # 2015). Lopt is where an unfished cohort's biomass peaks (Beverton 1992).
+  length_ref <- if (is.null(linf) || is.null(vbk) || is.na(linf) || is.na(vbk)) NULL else
+    list(Lmat = mat_size, Linf = linf, Lopt = linf * 3 / (3 + nat_mort / vbk))
   # Stock-size fish: denominator of PSD and PSD-M (PSD-M is an RSD-M-type
   # index, Gabelhouse 1984). NULL keeps every fish in the denominator.
   stockvul_bins <- if (is.null(stock_size)) rep(1, length(bin_midpoints)) else
@@ -226,12 +257,15 @@ make_vulnerability_curves <- function(bin_midpoints,
     trophyvul_bins      = trophyvul_bins,
     trophy_bins         = trophy_bins,
     quality_bins        = quality_bins,
+    preferred_bins      = preferred_bins,
+    rsd_bins            = rsd_bins,
     stockvul_bins       = stockvul_bins,
     Fec_bins            = Fec_bins,
     Wt_bins             = Wt_bins,
     M_bins              = M_bins,
     S_bins              = S_bins,
-    maturity_ogive_bins = maturity_ogive_bins
+    maturity_ogive_bins = maturity_ogive_bins,
+    length_ref          = length_ref
   )
 }
 
@@ -269,6 +303,16 @@ make_vulnerability_curves <- function(bin_midpoints,
 #' @param quality_bins Per-bin quality-size share (\code{quality_bins} from
 #'   \code{\link{make_vulnerability_curves}}). \code{NULL} (default) reports
 #'   \code{PSD} and \code{QPR} as \code{NA}.
+#' @param preferred_bins Per-bin preferred-size share (\code{preferred_bins}
+#'   from \code{\link{make_vulnerability_curves}}). \code{NULL} (default)
+#'   reports \code{PSDP} and \code{PPR} as \code{NA}.
+#' @param rsd_bins Per-bin share at or above a length of the user's choosing
+#'   (\code{rsd_bins} from \code{\link{make_vulnerability_curves}}).
+#'   \code{NULL} (default) reports \code{RSDX} as \code{NA}.
+#' @param length_ref Lengths for the length-based indicators of the harvest
+#'   (\code{length_ref} from \code{\link{make_vulnerability_curves}}: a list
+#'   with \code{Lmat}, \code{Linf}, \code{Lopt}). \code{NULL} (default)
+#'   reports them as \code{NA}.
 #' @param collect_full_output When \code{TRUE}, also return the per-year,
 #'   per-replicate matrices needed for time-series and population-structure
 #'   plots; set \code{FALSE} for faster yield-curve sweeps.
@@ -289,7 +333,26 @@ make_vulnerability_curves <- function(bin_midpoints,
 #'   as a proportion of stock-size fish, and \code{PSDM} memorable-size fish
 #'   as a proportion of stock-size fish, each the mean of the yearly
 #'   proportions over the final 50 years (\code{PSD} is \code{NA} without
-#'   \code{quality_bins}). When
+#'   \code{quality_bins}). \code{sim_df} also has the outputs in
+#'   \code{\link{metric_info}} that are not listed here, after
+#'   \code{Recruit}: \code{PSDP} and \code{PSDT} (preferred- and trophy-size
+#'   fish as a proportion of stock-size fish, like \code{PSD}), \code{RSDX}
+#'   (fish at or above the \code{rsd_bins} length as a proportion of
+#'   stock-size fish), the incremental indices \code{PSD_SQ}, \code{PSD_QP},
+#'   \code{PSD_PM}, \code{PSD_MT} (stock to quality, quality to preferred,
+#'   preferred to memorable, memorable to trophy), \code{PPR}
+#'   (preferred fish per 100 recruits, like \code{MPR}); angler catch per 100
+#'   recruits (\code{HPR} harvested, \code{CPR} caught, \code{MCPR} and
+#'   \code{TCPR} memorable and trophy fish caught, \code{DPR} dead discards);
+#'   the length-based indicators of the harvest (\code{Pmat}, \code{Popt},
+#'   \code{Pmega}, \code{Pobj}, \code{Lc_Lmat}, \code{L25_Lmat},
+#'   \code{Lmax5_Linf}, \code{Lmean_Lopt}, \code{Lmean_LFM}), computed from
+#'   all fish harvested over the final 50 years; and the year-to-year
+#'   coefficients of variation \code{CV_<output>} (SD over mean of the yearly
+#'   values over the final 50 years) for YPR, SPR, PSD, PSD-P, PSD-M, PSD-T,
+#'   RSD-X, QPR, PPR, MPR, TPR, and fish harvested and caught (\code{HPR},
+#'   \code{CPR}).
+#'   Each is \code{NA} when the input it needs is missing. When
 #'   \code{collect_full_output = TRUE}, also \code{all_YPR}, \code{all_SPR},
 #'   \code{all_PSDM}, \code{all_MPR}, \code{all_EggProd},
 #'   \code{all_Abundance}, and \code{all_AgeAbundance}, plus \code{all_TPR}
@@ -310,7 +373,10 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                       progress_fn       = NULL,
                                       stockvul_bins     = NULL,
                                       trophy_bins       = NULL,
-                                      quality_bins      = NULL) {
+                                      quality_bins      = NULL,
+                                      preferred_bins    = NULL,
+                                      rsd_bins          = NULL,
+                                      length_ref        = NULL) {
   L_bins <- length(bin_midpoints)
   if (is.null(stockvul_bins)) stockvul_bins <- rep(1, L_bins)
   # Without a trophy length, trophy fish are counted as zero and TPR is
@@ -320,6 +386,36 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # Without a quality length, PSD and QPR are reported as NA.
   has_qual <- !is.null(quality_bins)
   if (!has_qual) quality_bins <- rep(0, L_bins)
+  # Without a preferred length, PSD-P and PPR are reported as NA.
+  has_pref <- !is.null(preferred_bins)
+  if (!has_pref) preferred_bins <- rep(0, L_bins)
+  # Without a chosen length, RSD-X is reported as NA.
+  has_rsd <- !is.null(rsd_bins)
+  if (!has_rsd) rsd_bins <- rep(0, L_bins)
+  # Incremental PSD (Gabelhouse and Willis 1986): differences of the
+  # cumulative indices, each a mean of yearly proportions, so exact.
+  # Outputs with a year-to-year CV (CV_<name>), and whether each has a value
+  cv_keep <- c(YPR = TRUE, SPR = TRUE, PSD = has_qual, PSDP = has_pref,
+               PSDM = TRUE, PSDT = has_tpr, RSDX = has_rsd, QPR = has_qual,
+               PPR = has_pref, MPR = TRUE, TPR = has_tpr, HPR = TRUE, CPR = TRUE)
+  add_incremental <- function(sim_df) {
+    sim_df$PSD_SQ <- 1 - sim_df$PSD
+    sim_df$PSD_QP <- sim_df$PSD  - sim_df$PSDP
+    sim_df$PSD_PM <- sim_df$PSDP - sim_df$PSDM
+    sim_df$PSD_MT <- sim_df$PSDM - sim_df$PSDT
+    sim_df
+  }
+  # Outputs from fish summed over the final years (preferred fish per recruit,
+  # angler catch, length-based indicators of the harvest), for the replicates
+  # in `cols`.
+  fill_pooled <- function(sim_df, cols, Npool, Rsum) {
+    pm <- pooled_metrics(Npool, Rsum, bin_midpoints, length_bins,
+                         Vulcap_bins, Vulharv_bins, U, DisMort,
+                         trophyvul_bins, trophy_bins, has_tpr,
+                         preferred_bins, has_pref, length_ref)
+    sim_df[cols, names(pm)] <- pm
+    sim_df
+  }
 
   # --- Fishing mortality derived quantities -----------------------------------
   F_bins            <- Vulharv_bins * U
@@ -353,6 +449,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   Survival_mat        <- matrix(Survival_bins, nrow = Amax, ncol = L_bins, byrow = TRUE)
   harvest_weight_bins <- Wt_bins * Vulharv_bins * U
   harvest_number_bins <- Vulharv_bins * U
+  catch_number_bins   <- Vulcap_bins * U    # harvested or released
 
   # --- Pre-compute deterministic burn-in (constant across ALL replicates) ------
   # Burn-in uses only S_mat, constant Ro * recruit_dist, and zero random draws,
@@ -389,6 +486,12 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     MeanLengthHarvested = rep(NA_real_, nsim),
     Recruit            = rep(NA_real_, nsim)
   )
+  extra_cols <- c("PSDP", "PSDT", "RSDX", "PSD_SQ", "PSD_QP", "PSD_PM", "PSD_MT",
+                  "PPR", "HPR", "CPR", "MCPR", "TCPR", "DPR",
+                  "Pmat", "Popt", "Pmega", "Pobj", "Lc_Lmat", "L25_Lmat",
+                  "Lmax5_Linf", "Lmean_Lopt", "Lmean_LFM",
+                  paste0("CV_", names(cv_keep)))
+  sim_df[extra_cols] <- NA_real_
 
   if (collect_full_output) {
     all_YPR          <- matrix(NA_real_, Ymax, nsim)
@@ -429,8 +532,11 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                         memorable = trophyvul_bins,
                         trophy    = trophy_bins,
                         quality   = quality_bins,
+                        preferred = preferred_bins,
+                        rsd       = rsd_bins,
                         stock     = stockvul_bins,
                         harv_n    = harvest_number_bins,
+                        catch_n   = catch_number_bins,
                         harv_len  = harvest_number_bins * bin_midpoints)
     R <- if (rec_cv == 0) matrix(Ro, Ymax, nsim) else
       matrix(Ro * rlnorm(Ymax * nsim, meanlog = -0.5 * sigmaR^2, sd = sigmaR),
@@ -460,9 +566,34 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     sim_df$Recruit <- colSums(R50) / n50
     sim_df$MeanLengthHarvested <- ifelse(
       n_harv > 0, colSums(ifelse(harv, hl / hn, 0)) / pmax(1L, n_harv), NA_real_)
+    pref <- wsum("preferred")
+    rsdw <- wsum("rsd")
+    stk1 <- pmax(1, stk)
+    sim_df$PSDP     <- if (has_pref) colSums(pref / stk1) / n50 else NA_real_
+    sim_df$PSDT     <- if (has_tpr) colSums(tro / stk1) / n50 else NA_real_
+    sim_df$RSDX     <- if (has_rsd) colSums(rsdw / stk1) / n50 else NA_real_
+    # Year-to-year CVs over the final years (yearly series in rows)
+    series <- list(YPR = yld, SPR = eggs, PSD = qual / stk1, PSDP = pref / stk1,
+                   PSDM = mem / stk1, PSDT = tro / stk1, RSDX = rsdw / stk1,
+                   QPR = qual, PPR = pref, MPR = mem, TPR = tro, HPR = hn,
+                   CPR = wsum("catch_n"))
+    for (m in names(cv_keep))
+      sim_df[[paste0("CV_", m)]] <- if (cv_keep[[m]]) cv_by_column(series[[m]]) else NA_real_
+    # Fish summed over the final years: recruits of each age summed over those
+    # years, times the per-recruit length distribution at that age.
+    Rsum_age <- t(matrix(vapply(seq_len(Amax), function(a)
+      colSums(R[yrs - a + 1L, , drop = FALSE]), numeric(nsim)), nrow = nsim))
+    sim_df <- fill_pooled(sim_df, seq_len(nsim), t(v) %*% Rsum_age, colSums(R50))
+    sim_df <- add_incremental(sim_df)
     if (!is.null(progress_fn)) progress_fn(nsim, nsim)
     return(list(sim_df = sim_df, burnin_years = burnin_years))
   }
+
+  # Fish summed over the final years and recruits over the same years, for
+  # each replicate (filled in the loop, used once after it)
+  Npool_all <- matrix(0, L_bins, nsim)
+  Rsum_all  <- numeric(nsim)
+  cv_all    <- matrix(NA_real_, nsim, length(cv_keep), dimnames = list(NULL, names(cv_keep)))
 
   for (k in seq_len(nsim)) {
     if (!is.null(progress_fn)) progress_fn(k, nsim)
@@ -490,9 +621,14 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       n50           <- Ymax - last_50_start + 1L
 
       SPR_acc <- Yield_acc <- PSD_acc <- PSDM_acc <- Qual_acc <- Mem_acc <- Tro_acc <- Recruit_acc <- 0.0
+      PSDP_acc <- PSDT_acc <- RSDX_acc <- 0.0
       harv_len_sum <- 0.0
       harv_len_n   <- 0L
       eggs_prev    <- eggs_prev_ref
+      # Fish summed over the final years, and yearly values for the CVs
+      Npool <- numeric(L_bins)
+      yr    <- matrix(NA_real_, n50, length(cv_keep), dimnames = list(NULL, names(cv_keep)))
+      j     <- 0L
 
       for (i in start_year:Ymax) {
         if (isTRUE(enable_ddr)) {
@@ -523,9 +659,20 @@ run_population_simulation <- function(bin_midpoints, length_bins,
           Qual_acc    <- Qual_acc    + qual_i
           PSDM_acc    <- PSDM_acc    + mem_i / stk_i
           Mem_acc     <- Mem_acc     + mem_i
-          Tro_acc     <- Tro_acc     + sum(trophy_bins * N_cur)
+          tro_i       <- sum(trophy_bins * N_cur)
+          Tro_acc     <- Tro_acc     + tro_i
+          pref_i      <- sum(preferred_bins * N_cur)
+          rsd_i       <- sum(rsd_bins * N_cur)
+          PSDP_acc    <- PSDP_acc    + pref_i / stk_i
+          PSDT_acc    <- PSDT_acc    + tro_i / stk_i
+          RSDX_acc    <- RSDX_acc    + rsd_i / stk_i
           Recruit_acc <- Recruit_acc + Rcapacity[i]
+          Npool       <- Npool + N_cur
           hb_tot      <- sum(harvest_number_bins * N_cur)
+          j           <- j + 1L
+          yr[j, ]     <- c(yld_i, eggs_cur, qual_i / stk_i, pref_i / stk_i, mem_i / stk_i,
+                           tro_i / stk_i, rsd_i / stk_i, qual_i, pref_i, mem_i, tro_i,
+                           hb_tot, sum(catch_number_bins * N_cur))
           if (hb_tot > 0) {
             harv_len_sum <- harv_len_sum +
               sum(harvest_number_bins * N_cur * bin_midpoints) / hb_tot
@@ -551,6 +698,12 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       sim_df$Recruit[k]           <- Recruit_acc / n50
       sim_df$MeanLengthHarvested[k] <-
         if (harv_len_n > 0) harv_len_sum / harv_len_n else NA_real_
+      sim_df$PSDP[k]     <- if (has_pref) PSDP_acc / n50 else NA_real_
+      sim_df$PSDT[k]     <- if (has_tpr) PSDT_acc / n50 else NA_real_
+      sim_df$RSDX[k]     <- if (has_rsd) RSDX_acc / n50 else NA_real_
+      cv_all[k, ]    <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
+      Npool_all[, k] <- Npool
+      Rsum_all[k]    <- Recruit_acc
       next
     }
 
@@ -570,6 +723,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     MPR    <- rep(NA_real_, Ymax)
     Tro    <- rep(NA_real_, Ymax)   # trophy-size fish in the population
     TPR    <- rep(NA_real_, Ymax)
+    Pref   <- rep(NA_real_, Ymax)   # preferred-size fish in the population
+    Rsdv   <- rep(NA_real_, Ymax)   # fish at or above the RSD-X length
+    Stk    <- rep(NA_real_, Ymax)   # stock-size fish (at least 1)
     eggs_t <- rep(NA_real_, Ymax)
 
     # --- Restore cached burn-in state (computed once outside the k-loop) ------
@@ -634,6 +790,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       PSDq[i]          <- Qual[i] / max(1, sum(stockvul_bins * N[i, ]))
       PSDM[i]          <- Mem[i] / max(1, sum(stockvul_bins * N[i, ]))
       Tro[i]           <- sum(trophy_bins * N[i, ])
+      Pref[i]          <- sum(preferred_bins * N[i, ])
+      Rsdv[i]          <- sum(rsd_bins * N[i, ])
+      Stk[i]           <- max(1, sum(stockvul_bins * N[i, ]))
     }
 
     # --- Summarise last 50 fished years into sim_df row ----------------------
@@ -672,6 +831,18 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     }, numeric(1))
     harvest_mh <- mean(harvest_lengths, na.rm = TRUE)
     sim_df$MeanLengthHarvested[k] <- if (is.nan(harvest_mh)) NA_real_ else harvest_mh
+    sim_df$PSDP[k]     <- if (has_pref) mean(Pref[idx] / Stk[idx]) else NA_real_
+    sim_df$PSDT[k]     <- if (has_tpr) mean(Tro[idx] / Stk[idx]) else NA_real_
+    sim_df$RSDX[k]     <- if (has_rsd) mean(Rsdv[idx] / Stk[idx]) else NA_real_
+    yr <- cbind(YPR = Yield[idx], SPR = eggs_t[idx], PSD = PSDq[idx],
+                PSDP = Pref[idx] / Stk[idx], PSDM = PSDM[idx], PSDT = Tro[idx] / Stk[idx],
+                RSDX = Rsdv[idx] / Stk[idx], QPR = Qual[idx], PPR = Pref[idx],
+                MPR = Mem[idx], TPR = Tro[idx],
+                HPR = as.vector(N[idx, , drop = FALSE] %*% harvest_number_bins),
+                CPR = as.vector(N[idx, , drop = FALSE] %*% catch_number_bins))
+    cv_all[k, ]    <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
+    Npool_all[, k] <- colSums(N[idx, , drop = FALSE])
+    Rsum_all[k]    <- sum(Rcapacity[idx])
 
     if (collect_full_output) {
       all_YPR[, k]          <- YPR
@@ -687,6 +858,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     }
   }
 
+  sim_df <- fill_pooled(sim_df, seq_len(nsim), Npool_all, Rsum_all)
+  sim_df <- add_incremental(sim_df)
+  sim_df[paste0("CV_", names(cv_keep))] <- as.data.frame(cv_all)
   out <- list(sim_df = sim_df, burnin_years = burnin_years)
   if (collect_full_output) {
     out$all_YPR          <- all_YPR

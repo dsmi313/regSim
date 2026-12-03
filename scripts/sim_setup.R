@@ -45,6 +45,14 @@ local({
   need <- c("MPR", "TPR", "QPR", "PSD")
   if (!all(need %in% names(out$sim_df)) || anyNA(out$sim_df[need]))
     stop(outdated)
+  # PSD-P, RSD, the Froese and ICES length-based indicators, angler catch and
+  # year-to-year CVs need the all-metrics version.
+  if (!"metric_info" %in% getNamespaceExports("regSim") ||
+      !all(c("preferred_size", "rsd_size", "linf", "vbk") %in%
+           names(formals(regSim::make_vulnerability_curves))))
+    stop("The installed regSim does not report PSD-P, RSD, the length-based ",
+         "indicators or angler catch. Reinstall it (remotes::install_github(",
+         "\"dsmi313/regSim@all-metrics\")), restart R and run the script again.")
 })
 
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())
