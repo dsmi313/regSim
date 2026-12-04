@@ -78,7 +78,7 @@ save_fig <- function(p, file, width, height)
 # ── Line figures (deterministic runs) ────────────────────────────────────────
 grid <- readRDS("scripts/deterministic_grid.rds")
 res  <- grid$results
-save_fig(fig_inputs(),                                   "fig1_inputs.png",                9, 7.5)
+save_fig(fig_inputs(),                                   "fig1_inputs.png",                11, 8)
 save_fig(fig_tradeoff(res),                              "fig2_spr_ypr_tradeoff.png",      9, 12)
 save_fig(fig_walleye_eggs(grid),                         "fig3_walleye_eggs.png",          9, 9)
 save_fig(fig_change(res),                                "fig4_change_from_reference.png", 9, 6.6)

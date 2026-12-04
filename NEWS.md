@@ -24,7 +24,8 @@
   length, and Walleye egg production by length. `sim_everything.R` runs it
   first.
 * New manuscript figures (`scripts/manuscript_figures.R`, one function per
-  figure in `scripts/figure_functions.R`): model inputs by length; SPR against
+  figure in `scripts/figure_functions.R`): model inputs by length, with the
+  unfished length distribution at each growth rate; SPR against
   yield per recruit; Walleye eggs and mega-spawners; change from no
   regulation; Largemouth Bass gains in memorable fish, SPR and yield over no
   regulation at both discard mortalities; White Crappie exposure to harvest

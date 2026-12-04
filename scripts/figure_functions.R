@@ -6,8 +6,9 @@
 # both scripts; nothing here runs on its own. Figures carry no title text;
 # their captions are in scripts/figure_captions.md.
 #
-#   fig_inputs()          Figure 1  maturity, eggs per female and natural
-#                                   mortality by length
+#   fig_inputs()          Figure 1  maturity, eggs per female, natural
+#                                   mortality and the unfished length
+#                                   distribution by length
 #   fig_tradeoff()        Figure 2  SPR against yield per recruit, U 0 to 100%
 #   fig_walleye_eggs()    Figure 3  Walleye eggs by length and mega-spawners
 #   fig_change()          Figure 4  change from each species' reference
@@ -184,10 +185,39 @@ theme_line <- function()
 
 # ── Figure 1: inputs by length ───────────────────────────────────────────────
 # Maturity, eggs per female and Lorenzen natural mortality by length for each
-# species at one growth rate (moderate by default). Mortality is on a log
-# axis. Walleye maturity runs to 800 mm so the curve reaches its plateau.
+# species at one growth rate (moderate by default; mortality on a log axis),
+# and the unfished length distribution at all three growth rates. Every panel
+# in a row shares one length axis running just past trophy length (Walleye to
+# 800 mm), so the marked lengths line up.
+growth_colors <- c(Slow = "#d4a106", Moderate = "#5e9fcf", Fast = "#2c4f8f")
+
+# Unfished numbers at length per 1,000 recruits: recruits followed through the
+# growth matrix with natural survival only (Lorenzen M), summed over ages, at
+# the growth CV of the main runs.
+unfished_lengths <- function(species_key, growth, growth_cv = 0.15) {
+  p  <- get_species_preset(species_key); g <- get_growth_preset(species_key, growth)
+  b  <- make_length_bins(Linf = g$linf)
+  gm <- make_growth_matrix(Linf = g$linf, vbk = g$vbk, t0 = g$t0,
+                           bin_midpoints = b$bin_midpoints, length_bins = b$length_bins,
+                           growth_cv = growth_cv, Amax = p$amax)
+  vc <- make_vulnerability_curves(
+    bin_midpoints = b$bin_midpoints, Capsize = p$capsize, cap_spread = 0.10, Harvlim = 0,
+    mat_size = p$mat_size, memorable_size = p$memorable_size, stock_size = p$stock_size,
+    trophy_size = p$trophy_size, quality_size = p$quality_size,
+    preferred_size = p$preferred_size, linf = g$linf, vbk = g$vbk, wl_a = p$wl_a,
+    wl_b = p$wl_b, nat_mort = g$nat_mort, fec_exp = p$fec_exp, mat_sd = p$mat_sd,
+    eggs_per_kg = p$eggs_per_kg, female_frac = p$female_frac, mort_method = "lorenzen",
+    Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  n <- gm$recruit_dist; N <- n
+  for (a in seq_len(p$amax - 1)) {
+    n <- as.vector((n * vc$S_bins) %*% gm$Growth_matrix[, , a]); N <- N + n
+  }
+  data.frame(L = b$bin_midpoints, N = 1000 * N)
+}
+
 fig_inputs <- function(growth = "moderate", species = fig_species) {
   th <- theme_bw(base_size = 10) + theme(panel.grid.minor = element_blank())
+  xmax <- c(lmb_south = 700, walleye = 800, white_crappie = 450)
   row_plots <- function(k) {
     p  <- get_species_preset(k); g <- get_growth_preset(k, growth)
     b  <- make_length_bins(Linf = g$linf)
@@ -196,28 +226,50 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
                              growth_cv = 0.15, Amax = p$amax)
     ref <- calibrate_mort_ref(b$bin_midpoints, gm$Growth_matrix, gm$recruit_dist,
                               g$nat_mort, p$stock_size)
-    L <- seq(50, 0.95 * g$linf, 2); W <- p$wl_a * L^p$wl_b / 1000
-    d <- data.frame(L, eggs = p$eggs_per_kg * W^p$fec_exp / 1000,
-                    M = g$nat_mort * (L / ref)^-1, spn = species_name[[k]])
-    Lm <- seq(50, if (k == "walleye") 800 else 0.95 * g$linf, 2)
-    dm <- data.frame(L = Lm, mat = pnorm((Lm - p$mat_size) / p$mat_sd))
-    a <- ggplot(dm, aes(L, mat)) +
+    xlim <- coord_cartesian(xlim = c(50, xmax[[k]]))
+    L <- seq(50, xmax[[k]], 2); W <- p$wl_a * L^p$wl_b / 1000
+    d <- data.frame(L, mat = pnorm((L - p$mat_size) / p$mat_sd),
+                    eggs = p$eggs_per_kg * W^p$fec_exp / 1000, M = g$nat_mort * (L / ref)^-1)
+    a <- ggplot(d, aes(L, mat)) +
       geom_vline(xintercept = p$mat_size, linetype = 3, colour = "grey45") +
       geom_line(linewidth = 0.8, colour = "#1b7837") +
-      scale_y_continuous(labels = scales::percent) + labs(x = NULL, y = "Females mature") + th
-    bb <- ggplot(d, aes(L, eggs)) + geom_line(linewidth = 0.8, colour = "#762a83") +
+      scale_y_continuous(labels = scales::percent) + xlim +
+      labs(x = NULL, y = "Females mature") + th
+    bb <- ggplot(d, aes(L, eggs)) + geom_line(linewidth = 0.8, colour = "#762a83") + xlim +
       labs(x = NULL, y = "Eggs per female\n(thousands)") + th
     cc <- ggplot(d, aes(L, M)) +
       geom_vline(xintercept = ref, linetype = 3, colour = "grey45") +
       geom_hline(yintercept = g$nat_mort, linetype = 3, colour = "grey45") +
-      geom_line(linewidth = 0.8, colour = "#d6604d") + facet_grid(spn ~ .) +
-      scale_y_log10(breaks = c(0.25, 0.5, 1, 2, 4), labels = as.character) +
+      geom_line(linewidth = 0.8, colour = "#d6604d") +
+      scale_y_log10(breaks = c(0.25, 0.5, 1, 2, 4), labels = as.character) + xlim +
       labs(x = NULL, y = "Natural mortality M (log scale)") + th
-    plot_grid(a, bb, cc, nrow = 1, align = "h", axis = "tb", rel_widths = c(1, 1, 1.08))
+    ld <- bind_rows(lapply(growth_levels, function(gr)
+      cbind(unfished_lengths(k, gr), growth = growth_labels[[gr]]))) |>
+      filter(L <= xmax[[k]] + 20) |>
+      mutate(growth = factor(growth, names(growth_colors)), spn = species_name[[k]])
+    marks <- data.frame(x = c(p$mat_size, p$memorable_size, p$trophy_size),
+                        label = c("L50", "Memorable", "Trophy"))
+    dd <- ggplot(ld, aes(L, N, colour = growth)) +
+      geom_vline(xintercept = p$mat_size, linetype = 3, colour = "grey45") +
+      geom_vline(xintercept = c(p$memorable_size, p$trophy_size), linetype = 2, colour = "grey60") +
+      geom_text(data = marks, aes(x = x, y = Inf, label = label), inherit.aes = FALSE, angle = 90,
+                hjust = 1.1, vjust = -0.4, size = 2.3, colour = "grey35") +
+      geom_line(linewidth = 0.7) + facet_grid(spn ~ .) +
+      scale_colour_manual(values = growth_colors, name = NULL) +
+      scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) + xlim +
+      labs(x = NULL, y = "Unfished fish per 1,000\nrecruits per 10-mm class") + th +
+      theme(legend.position = "none")
+    plot_grid(a, bb, cc, dd, nrow = 1, align = "h", axis = "tb", rel_widths = c(1, 1, 1, 1.12))
   }
+  key <- legend_of(
+    ggplot(data.frame(g = factor(rep(names(growth_colors), each = 2), names(growth_colors)),
+                      x = rep(0:1, 3), y = 0),
+           aes(x, y, colour = g)) + geom_line(linewidth = 0.7) +
+      scale_colour_manual(values = growth_colors, name = "Unfished length distribution:") +
+      th + theme(legend.position = "bottom"))
   p <- plot_grid(plotlist = lapply(species, row_plots), ncol = 1)
-  plot_grid(p, ggdraw() + draw_label("Total length (mm)", size = 10), ncol = 1,
-            rel_heights = c(1, 0.04))
+  plot_grid(p, ggdraw() + draw_label("Total length (mm)", size = 10), key, ncol = 1,
+            rel_heights = c(1, 0.035, 0.04))
 }
 
 

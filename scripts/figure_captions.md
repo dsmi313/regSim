@@ -13,15 +13,19 @@ in the stochastic runs: Largemouth Bass 10, 25 and 50%; Walleye 15, 30 and
 ## Main figures
 
 **Figure 1.** [fig1_inputs.png] Model inputs by total length for Largemouth
-Bass (top), Walleye (middle) and White Crappie (bottom) at moderate growth.
-Left: proportion of females mature (cumulative normal ogive); the dotted line
-marks length at 50% maturity (L50). Walleye maturity is drawn to 800 mm to
-show where it levels off. Center: eggs per mature female (thousands). Right:
-natural mortality (M) from the length-inverse Lorenzen model, on a log scale.
-The horizontal dotted line is the species' adult M and the vertical dotted
-line the reference length where the curve equals it, chosen so that the
+Bass (top), Walleye (middle) and White Crappie (bottom). The panels in each row
+share one length axis that runs just past trophy length. First column:
+proportion of females mature (cumulative normal ogive); the dotted line marks
+length at 50% maturity (L50). Second: eggs per mature female (thousands).
+Third: natural mortality (M) from the length-inverse Lorenzen model, on a log
+scale. The horizontal dotted line is the species' adult M and the vertical
+dotted line the reference length where the curve equals it, chosen so that the
 unfished, abundance-weighted mean M of stock-length and longer fish equals the
-adult M.
+adult M. The first three columns are at moderate growth. Fourth: unfished
+length distribution (fish per 1,000 recruits in each 10-mm length class) at
+slow, moderate and fast growth, from recruits followed through growth
+(coefficient of variation of length at age 0.15) and natural mortality only;
+the dotted line marks L50 and the dashed lines memorable and trophy length.
 
 **Figure 2.** [fig2_spr_ypr_tradeoff.png] Spawning potential ratio (SPR)
 against yield per recruit (YPR, kg) for each regulation as the exploitation
