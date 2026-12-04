@@ -8,8 +8,10 @@
   With constant recruitment both give the traditional per-recruit SPR.
 * New case-study regulations, at most five per species. White Crappie: no
   regulation, 254-mm and 279-mm minimum length limits, a 305-mm maximum
-  length limit, and a 254-356 mm harvest slot. Walleye: 356-, 457- and 508-mm
-  minimum length limits and 356-457 and 406-559 mm harvest slots. Largemouth
+  length limit, and a 254-356 mm harvest slot. Walleye: no regulation, 457-
+  and 508-mm minimum length limits, and 356-457 and 406-559 mm harvest slots
+  (no regulation replaces the 356-mm minimum, so every species is compared
+  with no regulation). Largemouth
   Bass: no regulation, a 305-mm minimum length limit, and a 305-508 mm
   protected slot, the last two at discard mortality 0.05 and 0.30 (high
   discard mortality was 0.20; 0.30 tests the threshold in Allen, Walters and
@@ -23,11 +25,12 @@
   first.
 * New manuscript figures (`scripts/manuscript_figures.R`, one function per
   figure in `scripts/figure_functions.R`): model inputs by length; SPR against
-  yield per recruit; Walleye eggs and mega-spawners; change from each
-  species' reference regulation; Largemouth Bass gains over no regulation at
-  both discard mortalities; White Crappie exposure to harvest before
-  memorable size; and the exposure figures for every species (S1, S2). The
-  violin figures stay, for the main runs and every sensitivity run. Figures
+  yield per recruit; Walleye eggs and mega-spawners; change from no
+  regulation; Largemouth Bass gains in memorable fish, SPR and yield over no
+  regulation at both discard mortalities; White Crappie exposure to harvest
+  before memorable size; and the exposure figures for every species (S1,
+  S2). The violin figures stay, for the main runs and every sensitivity run.
+  Figures
   carry no title text; captions are in `scripts/figure_captions.md`. Each
   regulation keeps one color in every figure.
 * The sensitivity-run table takes fecundity exponents and natural mortality

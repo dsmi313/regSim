@@ -82,7 +82,7 @@ save_fig(fig_inputs(),                                   "fig1_inputs.png",     
 save_fig(fig_tradeoff(res),                              "fig2_spr_ypr_tradeoff.png",      9, 12)
 save_fig(fig_walleye_eggs(grid),                         "fig3_walleye_eggs.png",          9, 9)
 save_fig(fig_change(res),                                "fig4_change_from_reference.png", 9, 6.6)
-save_fig(fig_lmb_discard(res),                           "fig5_lmb_discard_mortality.png", 9, 5.4)
+save_fig(fig_lmb_discard(res),                           "fig5_lmb_discard_mortality.png", 9, 7.6)
 save_fig(fig_exposure(res, grid$exposure),               "fig6_crappie_exposure.png",      9, 6.9)
 save_fig(fig_exposure_supp(res, grid$exposure, "MPR"),   "figS1_memorable_exposure.png",   9, 10.5)
 save_fig(fig_exposure_supp(res, grid$exposure, "TPR"),   "figS2_trophy_exposure.png",      9, 10.5)

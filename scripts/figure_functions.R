@@ -77,9 +77,9 @@ species_figs <- list(
     target_U = c(0.30, 0.50, 0.70), ypr_log = FALSE, reference = "No regulation"),
   walleye = list(
     tag = "walleye",
-    scen_levels = c("Harvest slot 356-457 mm", "Harvest slot 406-559 mm", "Min. 508 mm",
-                    "Min. 356 mm", "Min. 457 mm"),
-    target_U = c(0.15, 0.30, 0.50), ypr_log = TRUE, reference = "Min. 356 mm"),
+    scen_levels = c("No regulation", "Harvest slot 356-457 mm", "Harvest slot 406-559 mm",
+                    "Min. 457 mm", "Min. 508 mm"),
+    target_U = c(0.15, 0.30, 0.50), ypr_log = TRUE, reference = "No regulation"),
   lmb_south = list(
     tag = "lmb",
     scen_levels = c("No regulation", "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30",
@@ -103,7 +103,6 @@ reg_colors <- c(
   "Harvest slot 356-457 mm"             = "#D55E00",
   "Harvest slot 406-559 mm"             = "#E69F00",
   "Min. 508 mm"                         = "#CC79A7",
-  "Min. 356 mm"                         = "#0072B2",
   "Min. 457 mm"                         = "#009E73",
   "Min. 305 mm, D = 0.05"               = "#009E73",
   "Min. 305 mm, D = 0.30"               = "#009E73",
@@ -395,8 +394,13 @@ fig_change <- function(res) {
   ch$ord <- mapply(function(s, g) match(g, species_figs[[s]]$scen_levels), ch$species, ch$scenario)
   ch$scen <- factor(ch$scenario,
                     rev(unique(ch$scenario[order(match(ch$species, fig_species), ch$ord)])))
+  # Every species compared with no regulation: species names on the strips and
+  # the reference in the axis title; otherwise each strip names its reference
+  same_ref <- all(ref == "No regulation")
   vs <- ifelse(ref == "No regulation", "no regulation", ref)
-  ch$species  <- factor(ch$species, fig_species, paste0(species_name[fig_species], "\nvs. ", vs))
+  ch$species  <- factor(ch$species, fig_species,
+                        if (same_ref) species_name[fig_species]
+                        else paste0(species_name[fig_species], "\nvs. ", vs))
   ch$metric   <- factor(ch$metric, c("SPR", "YPR", "MPR", "TPR"))
   ch$growth_f <- growth_factor(ch$growth_preset)
   ch$y <- as.numeric(ch$scen) + c(0.22, 0, -0.22)[as.integer(ch$growth_f)]
@@ -407,7 +411,8 @@ fig_change <- function(res) {
   # chosen, so labels never collide
   ratio_breaks <- function(lims) {
     r <- log2(range(lims)); out <- numeric()
-    for (b in c(1, 2, 0.5, 1.5, 0.75, 3, 1.25, 2.5, 1.75, 0.6, 0.4, 4, 0.25))
+    for (b in c(1, 2, 0.5, 4, 0.25, 1.5, 0.75, 3, 8, 1.25, 2.5, 6, 1.75, 0.6, 0.4, 0.125,
+                10, 5, 16))
       if (log2(b) >= r[1] && log2(b) <= r[2] && all(abs(log2(b) - log2(out)) >= diff(r) / 4))
         out <- c(out, b)
     sort(out)
@@ -420,26 +425,31 @@ fig_change <- function(res) {
     scale_shape_manual(values = c(21, 24, 22), name = NULL) +
     scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL) +
     facet_grid(species ~ metric, scales = "free", space = "free_y") +
-    labs(x = "Change from the reference regulation (log scale)", y = NULL) +
+    labs(x = if (same_ref) "Change from no regulation (log scale)"
+             else "Change from the reference regulation (log scale)", y = NULL) +
     theme_line() + theme(panel.grid.major.y = element_blank())
 }
 
 
 # ── Figure 5: Largemouth Bass gains over no regulation ───────────────────────
-# SPR (percentage points) and memorable fish per 100 recruits gained over no
-# regulation by the 305-mm minimum and the 305-508 mm protected slot, at
-# discard mortality 0.05 (solid) and 0.30 (dashed), against U.
+# Memorable fish per 100 recruits, SPR (percentage points) and yield per
+# recruit (kg) gained over no regulation by the 305-mm minimum and the
+# 305-508 mm protected slot, at discard mortality 0.05 (solid) and 0.30
+# (dashed), against U. A gain below 0 is a loss.
 fig_lmb_discard <- function(res) {
   cfg <- species_figs$lmb_south; lv <- cfg$scen_levels
+  rows <- c(dMPR = "Memorable fish gained over\nno regulation (per 100 recruits)",
+            dSPR = "SPR gain over\nno regulation (points)",
+            dYPR = "YPR gain over\nno regulation (kg)")
   d   <- filter(res, species == "lmb_south")
   nr  <- d |> filter(scenario == "No regulation") |>
-    select(growth_preset, U, SPR0 = SPR, MPR0 = MPR)
+    select(growth_preset, U, SPR0 = SPR, MPR0 = MPR, YPR0 = YPR)
   dd  <- d |> filter(scenario != "No regulation", U > 0) |>
     left_join(nr, by = c("growth_preset", "U")) |>
     transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U,
-              `SPR gain over\nno regulation (points)` = 100 * (SPR - SPR0),
-              `Memorable fish gained over\nno regulation (per 100 recruits)` = MPR - MPR0) |>
-    tidyr::pivot_longer(-c(scen, growth_f, U), names_to = "metric")
+              dMPR = MPR - MPR0, dSPR = 100 * (SPR - SPR0), dYPR = YPR - YPR0) |>
+    tidyr::pivot_longer(c(dMPR, dSPR, dYPR), names_to = "metric") |>
+    mutate(metric = factor(rows[metric], rows))
   ggplot(dd, aes(U, value, colour = scen, linetype = scen)) +
     geom_hline(yintercept = 0, colour = "grey50") + geom_line(linewidth = 0.75) +
     facet_grid(metric ~ growth_f, scales = "free_y", switch = "y") +

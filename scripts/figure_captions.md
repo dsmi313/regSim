@@ -51,15 +51,14 @@ that mirrors the stock's size structure (30-40% a healthy age structure, below
 
 **Figure 4.** [fig4_change_from_reference.png] Change in SPR, YPR,
 desirable-size fish per 100 recruits (MPR) and trophy-size fish per 100
-recruits (TPR) under each regulation relative to the species' reference
-regulation (Largemouth Bass and White Crappie: no regulation; Walleye: 356-mm
-minimum length limit), at U = 25% (Largemouth Bass), 30% (Walleye) and 50%
-(White Crappie). Points are growth rates. The horizontal axis is on a log
+recruits (TPR) under each regulation relative to no regulation, at U = 25%
+(Largemouth Bass), 30% (Walleye) and 50% (White Crappie). Points are growth rates. The horizontal axis is on a log
 scale, so a halving and a doubling are the same distance from 0%.
 
 **Figure 5.** [fig5_lmb_discard_mortality.png] Largemouth Bass gains over no
 regulation against U at slow, moderate and fast growth: desirable-size fish
-per 100 recruits (top) and SPR in percentage points (bottom), under the
+per 100 recruits (top), SPR in percentage points (middle) and yield per
+recruit in kg (bottom; below 0 is a loss), under the
 305-mm minimum length limit and the 305-508 mm protected slot at discard
 mortality 0.05 (solid) and 0.30 (dashed). Allen et al. (2008) found that
 discard mortality would not negate the benefit of lower exploitation unless it

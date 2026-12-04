@@ -64,7 +64,7 @@ species_runs <- list(
     reg("Min. 254 mm", 254, DisMort = 0.09),
     reg("Min. 279 mm", 279, DisMort = 0.09))),
   walleye = list(dome = TRUE, regs = rbind(              # walleye_sim_dome.R
-    reg("Min. 356 mm", 356, DisMort = 0.10),
+    reg("No regulation", DisMort = 0.10),
     reg("Min. 457 mm", 457, DisMort = 0.10),
     reg("Min. 508 mm", 508, DisMort = 0.10),
     reg("Harvest slot 356-457 mm", 356, "harvest", 457, DisMort = 0.10),

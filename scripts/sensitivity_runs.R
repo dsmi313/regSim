@@ -72,9 +72,9 @@ crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
                         U_category = c("Low", "Moderate", "High"))
 
 walleye_scen <- data.frame(
-  scenario         = c("Min. 356 mm", "Min. 457 mm", "Min. 508 mm",
+  scenario         = c("No regulation", "Min. 457 mm", "Min. 508 mm",
                        "Harvest slot 356-457 mm", "Harvest slot 406-559 mm"),
-  Harvlim          = c(356, 457, 508, 356, 406),
+  Harvlim          = c(0, 457, 508, 356, 406),
   enable_slot      = c(FALSE, FALSE, FALSE, TRUE, TRUE),
   slot_type        = c("harvest", "harvest", "harvest", "harvest", "harvest"),
   slot_upper       = c(NA_real_, NA_real_, NA_real_, 457, 559),

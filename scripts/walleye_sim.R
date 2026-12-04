@@ -101,11 +101,11 @@ set.seed(2026)
 # maturity (L50 451 mm). Every scenario uses 10% release mortality:
 # conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%).
 
-# Scenario 1: Minimum length 356 mm (14 in.)
-# Common entry-level minimum in many Midwest walleye fisheries. Reference
-# regulation for the Walleye comparisons.
-scen1_name        <- "Min. 356 mm"
-scen1_Harvlim     <- 356
+# Scenario 1: No regulation. Every fish caught can be harvested, so nothing
+# is released and release mortality has no effect. Reference regulation for
+# the Walleye comparisons, as for the other two species.
+scen1_name        <- "No regulation"
+scen1_Harvlim     <- 0
 scen1_enable_slot <- FALSE
 scen1_slot_type   <- "harvest"
 scen1_slot_upper  <- NA_real_
