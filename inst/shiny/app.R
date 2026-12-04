@@ -77,6 +77,18 @@ ui <- fluidPage(
         helpText(tags$small(tags$em("When enabled, recruitment is multiplied by (SSB / 0.2 SSB0)^2 when spawning stock falls below 20% of unfished, so it drops off steeply toward zero. Simulates mate-finding failure, predator swamping failure, and other critical thresholds.")))
       ),
       br(),
+
+      # Density-Dependent Growth (Experimental)
+      h4("Growth Dynamics (Experimental)", style = "color: orange;"),
+      checkboxInput("enable_ddg", "Enable Density-Dependent Growth", value = FALSE),
+      helpText(tags$small(tags$em(tags$strong("⚠️ Experimental:"), " When disabled (default), every year uses the growth curve below. When enabled, L∞ changes each year with the total number of fish (K stays the same): at unfished density growth equals the curve below, and with fewer fish they grow toward a larger L∞ (Walters and Post 1993; Ahrens et al. 2020). Natural mortality follows, since M depends on length. Runs are slower."))),
+      conditionalPanel(
+        condition = "input.enable_ddg == true",
+        sliderInput("ddg_tau", "L∞ multiplier at very low density (τ):",
+                    min = 1, max = 1.5, value = 1.11, step = 0.01),
+        helpText(tags$small(tags$em("How much larger L∞ gets as density falls toward zero. 1 = no effect. The default 1.11 is the 11% decline in L∞ from low to unfished density used by Ahrens et al. (2020), from Lorenzen and Enberg (2002); Ahrens et al. explored 1 to 1.5.")))
+      ),
+      br(),
       
       # Growth Parameters
       h4("Growth Parameters (von Bertalanffy)"),
@@ -345,6 +357,7 @@ ui <- fluidPage(
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
                    tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt stock-recruitment with configurable steepness"),
+                    tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
                    tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
                    tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
@@ -528,6 +541,10 @@ server <- function(input, output, session) {
         enable_ddr         = isTRUE(input$enable_ddr),
         steepness          = input$steepness,
         enable_depensation = isTRUE(input$enable_depensation),
+        enable_ddg         = isTRUE(input$enable_ddg),
+        ddg_tau            = input$ddg_tau,
+        mean_length_at_age = gm$mean_length_at_age,
+        vbk                = input$vbk,
         collect_full_output = TRUE,
         progress_fn = function(k, n) incProgress(1/n, detail = paste("Simulation", k, "of", n))
       )
@@ -610,6 +627,10 @@ server <- function(input, output, session) {
             enable_ddr         = isTRUE(input$enable_ddr),
             steepness          = input$steepness,
             enable_depensation = isTRUE(input$enable_depensation),
+            enable_ddg         = isTRUE(input$enable_ddg),
+            ddg_tau            = input$ddg_tau,
+            mean_length_at_age = gm_k$mean_length_at_age,
+            vbk                = if (growth_cv_unc > 0) growth_samps$vbk[k] else input$vbk,
             collect_full_output = TRUE
           )
           ypr_list[[k]]  <- sim_k$all_YPR
@@ -1549,6 +1570,10 @@ server <- function(input, output, session) {
         enable_ddr         = isTRUE(input$enable_ddr),
         steepness          = input$steepness,
         enable_depensation = isTRUE(input$enable_depensation),
+        enable_ddg         = isTRUE(input$enable_ddg),
+        ddg_tau            = input$ddg_tau,
+        mean_length_at_age = gm$mean_length_at_age,
+        vbk                = input$vbk,
         progress_fn = function(u_idx, n) incProgress(1/n,
           detail = paste("U =", round(seq(0, 1, by = 0.1)[u_idx], 2)))
       )

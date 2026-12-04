@@ -19,6 +19,9 @@
 #'   \code{seq(0, 1, by = 0.1)}.
 #' @param enable_ddr,steepness,enable_depensation Recruitment options passed
 #'   through to \code{\link{run_population_simulation}}.
+#' @param enable_ddg,ddg_tau,mean_length_at_age,vbk Experimental
+#'   density-dependent growth, passed through to
+#'   \code{\link{run_population_simulation}}.
 #' @param stockvul_bins Stock-size curve passed to
 #'   \code{\link{run_population_simulation}} (denominator of proportion
 #'   memorable).
@@ -50,6 +53,10 @@ run_yield_curve <- function(bin_midpoints, length_bins,
                             enable_ddr        = FALSE,
                             steepness         = 0.7,
                             enable_depensation = FALSE,
+                            enable_ddg         = FALSE,
+                            ddg_tau            = 1.11,
+                            mean_length_at_age = NULL,
+                            vbk                = NULL,
                             progress_fn       = NULL,
                             stockvul_bins      = NULL,
                             trophy_bins        = NULL,
@@ -80,6 +87,10 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       enable_ddr         = enable_ddr,
       steepness          = steepness,
       enable_depensation = enable_depensation,
+      enable_ddg         = enable_ddg,
+      ddg_tau            = ddg_tau,
+      mean_length_at_age = mean_length_at_age,
+      vbk                = vbk,
       collect_full_output = FALSE
     )
 

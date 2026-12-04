@@ -1,5 +1,15 @@
 # regSim 0.2.0
 
+* Experimental density-dependent growth (`enable_ddg`, `ddg_tau` in
+  `run_population_simulation()`, `run_yield_curve()`,
+  `run_uncertainty_simulation()`, and the app under Growth Dynamics). Each
+  year L-infinity is multiplied by tau / (1 + eta N), N = total fish, eta =
+  (tau - 1) / unfished N (Walters and Post 1993 form as used by Ahrens et al.
+  2020); K is unchanged, growth follows Ford-Walford toward that year's
+  L-infinity, and M follows through length-based M. tau runs 1 to 1.5,
+  default 1.11 (Lorenzen and Enberg 2002 via Ahrens et al.). Off by default,
+  so no results change; with tau = 1 or at unfished density it reproduces the
+  base model exactly.
 * Growth presets for every species are now built from the records in
   `inst/extdata/growth_records.csv` by `inst/extdata/growth_defaults.R`,
   which writes `inst/extdata/growth_defaults.csv`; a test checks that

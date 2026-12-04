@@ -395,6 +395,30 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   \code{enable_ddr = TRUE}).
 #' @param enable_depensation Logical; apply depensation below 20\% of unfished
 #'   spawning stock biomass.
+#' @param enable_ddg Logical; experimental density-dependent growth. Each year
+#'   the asymptotic length is multiplied by \eqn{m = \tau / (1 + \eta N)},
+#'   where \eqn{N} is the total number of fish at the start of the year and
+#'   \eqn{\eta = (\tau - 1) / N_0}, with \eqn{N_0} the unfished equilibrium
+#'   number. At unfished density \eqn{m = 1} (the base growth curve) and as
+#'   density falls toward zero \eqn{m} rises toward \eqn{\tau}. This is the
+#'   hyperbolic form of Walters and Post (1993) as used by Ahrens et al.
+#'   (2020, Fish Fish. 21:483-510), with total fish as the density measure
+#'   and \eqn{K} unchanged. Growth follows the Ford-Walford relation
+#'   \eqn{L_{a+1} = m \alpha + \rho L_a} with \eqn{\rho = e^{-K}}, so each
+#'   year's growth moves fish toward that year's asymptote; lengths never
+#'   shrink. Age-1 recruits are scaled by the same \eqn{m}, as size at age 1 is
+#'   in Ahrens et al. Natural mortality follows through the length-based M in
+#'   \code{S_bins}. Fish are spread uniformly within length bins, as
+#'   \code{make_growth_matrix()} does with \code{growth_cv > 0}. Runs use the
+#'   year-by-year loop, so they are slower.
+#' @param ddg_tau Relative increase in asymptotic length as density falls
+#'   toward zero, from 1 (no effect) to 1.5 (Ahrens et al. 2020 range). The
+#'   default 1.11 is the 11\% decline in asymptotic length from low to
+#'   unfished density that Ahrens et al. took from Lorenzen and Enberg (2002,
+#'   Proc. R. Soc. B 269:49-54).
+#' @param mean_length_at_age,vbk \code{mean_length_at_age} from
+#'   \code{\link{make_growth_matrix}} and the growth coefficient \eqn{K} used
+#'   to build it; needed only when \code{enable_ddg = TRUE}.
 #' @param stockvul_bins Per-bin stock-size curve from
 #'   \code{\link{make_vulnerability_curves}}; PSD-M is computed
 #'   relative to these fish. \code{NULL} uses all fish.
@@ -470,6 +494,10 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                       enable_ddr        = FALSE,
                                       steepness         = 0.7,
                                       enable_depensation = FALSE,
+                                      enable_ddg        = FALSE,
+                                      ddg_tau           = 1.11,
+                                      mean_length_at_age = NULL,
+                                      vbk               = NULL,
                                       collect_full_output = TRUE,
                                       progress_fn       = NULL,
                                       stockvul_bins     = NULL,
@@ -569,6 +597,55 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     N_burnin[init_year, ]      <- colSums(burnin_age_len)
     eggs_burnin_ref[init_year] <- sum(N_burnin[init_year, ] * Fec_bins)
   }
+  # --- Density-dependent growth (experimental; see enable_ddg) ---------------
+  dd_growth <- isTRUE(enable_ddg)
+  if (dd_growth) {
+    if (is.null(mean_length_at_age) || is.null(vbk))
+      stop("enable_ddg = TRUE needs mean_length_at_age (from make_growth_matrix()) and vbk.")
+    if (!is.numeric(ddg_tau) || length(ddg_tau) != 1 || is.na(ddg_tau) ||
+        ddg_tau < 1 || ddg_tau > 1.5)
+      stop("ddg_tau must be a single number from 1 to 1.5.")
+    mu_a    <- mean_length_at_age[seq_len(Amax)]
+    rho     <- exp(-vbk)
+    ages    <- seq_len(Amax - 1L)
+    alpha_a <- mu_a[-1] - rho * mu_a[-Amax]    # Walford intercept of the base curve
+    ddg_eta <- (ddg_tau - 1) / sum(burnin_age_len)
+    edge_w  <- diff(length_bins)
+    # n %*% cum_mat gives 0 then the row cumulative sums
+    cum_mat <- cbind(0, upper.tri(diag(L_bins), diag = TRUE) * 1)
+    # Moves the fish in each row of n (by length bin, uniform within a bin) to
+    # their lengths times that row's ratio r, keeping numbers; fish past the
+    # last edge go to the last bin, as in make_growth_matrix()
+    scale_lengths <- function(n, r) {
+      cum <- n %*% cum_mat
+      q   <- outer(1 / r, length_bins)
+      q[, L_bins + 1L] <- Inf
+      j   <- findInterval(q, length_bins)
+      a   <- as.vector(row(q))
+      Fq  <- numeric(length(q))
+      inn <- j >= 1L & j <= L_bins
+      Fq[inn] <- cum[cbind(a[inn], j[inn])] +
+        (q[inn] - length_bins[j[inn]]) / edge_w[j[inn]] * n[cbind(a[inn], j[inn])]
+      top <- j > L_bins
+      Fq[top] <- cum[cbind(a[top], L_bins + 1L)]
+      Fq <- matrix(Fq, nrow(n))
+      Fq[, -1, drop = FALSE] - Fq[, -(L_bins + 1L), drop = FALSE]
+    }
+    # d holds each age's mean length relative to the base curve, so growth
+    # after a good or poor year returns toward the base curve as the
+    # Ford-Walford relation does.
+    # One year: survival, growth at this year's density, and Rnew recruits
+    # (moved as one extra row, scaled by m)
+    step_dd <- function(age_len, d, Rnew) {
+      m  <- ddg_tau / (1 + ddg_eta * sum(age_len))
+      r  <- pmax(1, (m * alpha_a + rho * d[ages] * mu_a[ages]) / (d[ages] * mu_a[ages]))
+      sv <- age_len * Survival_mat
+      moved <- scale_lengths(rbind(Rnew * recruit_dist, sv[ages, , drop = FALSE]), c(m, r))
+      list(age_len = moved,
+           d = c(m, r * d[ages] * mu_a[ages] / mu_a[ages + 1L]))
+    }
+  }
+
   burnin_start_ref <- max(1L, burnin_years - 9L)
   SPR_denom_ref    <- mean(eggs_burnin_ref[burnin_start_ref:burnin_years])
   SSB0_ref         <- SPR_denom_ref
@@ -620,7 +697,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # (Ymax >= 2 * Amax + 69); otherwise the replicate loop runs.
   start_year_v    <- min(burnin_years + 1L, Ymax)
   last_50_start_v <- max(start_year_v, Ymax - 49L)
-  if (!collect_full_output && !isTRUE(enable_ddr) &&
+  if (!collect_full_output && !isTRUE(enable_ddr) && !dd_growth &&
       last_50_start_v - Amax + 1L >= start_year_v) {
     v      <- matrix(0, Amax, L_bins)
     v[1, ] <- recruit_dist
@@ -706,6 +783,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     # sim_df), so the equivalence test set.seed(x) full == set.seed(x) fast.
     if (!collect_full_output) {
       age_len   <- burnin_age_len   # copy of pre-computed end-of-burnin state
+      d_len     <- rep(1, Amax)     # mean length at age relative to base growth
       SPR_denom <- SPR_denom_ref
       SSB0      <- SSB0_ref
 
@@ -743,9 +821,15 @@ run_population_simulation <- function(bin_midpoints, length_bins,
             max(1, R_BH * rlnorm(1, meanlog = -0.5 * sigmaR^2, sd = sigmaR))
         }
 
-        age_survive       <- age_len * Survival_mat
-        age_len           <- grow(age_survive)
-        age_len[1, ]      <- Rcapacity[i] * recruit_dist
+        if (dd_growth) {
+          g       <- step_dd(age_len, d_len, Rcapacity[i])
+          age_len <- g$age_len
+          d_len   <- g$d
+        } else {
+          age_survive       <- age_len * Survival_mat
+          age_len           <- grow(age_survive)
+          age_len[1, ]      <- Rcapacity[i] * recruit_dist
+        }
         N_cur             <- colSums(age_len)
         eggs_cur          <- sum(N_cur * Fec_bins)
 
@@ -832,6 +916,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     # --- Restore cached burn-in state (computed once outside the k-loop) ------
     N[seq_len(burnin_years), ] <- N_burnin
     age_len                    <- burnin_age_len
+    d_len                      <- rep(1, Amax)
     SPR_denom                  <- SPR_denom_ref
     SSB0                       <- SSB0_ref
 
@@ -875,10 +960,16 @@ run_population_simulation <- function(bin_midpoints, length_bins,
           max(1, R_BH * rlnorm(1, meanlog = -0.5 * sigmaR^2, sd = sigmaR))
       }
 
-      age_survive           <- age_len * Survival_mat
-      new_age_len           <- grow(age_survive)
-      new_age_len[1, ]      <- Rcapacity[i] * recruit_dist
-      age_len               <- new_age_len
+      if (dd_growth) {
+        g       <- step_dd(age_len, d_len, Rcapacity[i])
+        age_len <- g$age_len
+        d_len   <- g$d
+      } else {
+        age_survive           <- age_len * Survival_mat
+        new_age_len           <- grow(age_survive)
+        new_age_len[1, ]      <- Rcapacity[i] * recruit_dist
+        age_len               <- new_age_len
+      }
       N[i, ]                <- colSums(age_len)
       Yield[i]              <- sum(harvest_weight_bins * N[i, ])
       eggs_t[i]        <- sum(N[i, ] * Fec_bins)

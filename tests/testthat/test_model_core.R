@@ -710,3 +710,56 @@ test_that("mat_sd gives a cumulative-normal ogive in length centred on mat_size"
   expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
                                          1.27, mat_sd = -1), "mat_sd")
 })
+
+# ── Density-dependent growth (experimental) ──────────────────────────────────
+ddg_setup <- function() {
+  sp <- get_species_preset("walleye"); g <- get_growth_preset("walleye", "moderate")
+  b  <- make_length_bins(Linf = g$linf)
+  gm <- make_growth_matrix(g$linf, g$vbk, g$t0, b$bin_midpoints, b$length_bins,
+                           growth_cv = 0.15, Amax = sp$amax)
+  vc <- make_vulnerability_curves(
+    bin_midpoints = b$bin_midpoints, Capsize = sp$capsize, Harvlim = 457,
+    mat_size = sp$mat_size, memorable_size = sp$memorable_size, stock_size = sp$stock_size,
+    trophy_size = sp$trophy_size, wl_a = sp$wl_a, wl_b = sp$wl_b, nat_mort = g$nat_mort,
+    fec_exp = sp$fec_exp, mat_sd = sp$mat_sd, mort_method = "lorenzen",
+    Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  function(U, rec_cv, ddg, tau = 1.11, full = FALSE, nsim = 1) {
+    set.seed(7)
+    run_population_simulation(
+      b$bin_midpoints, b$length_bins, gm$Growth_matrix, gm$recruit_dist,
+      vc$Vulcap_bins, vc$Vulharv_bins, vc$trophyvul_bins, vc$Fec_bins, vc$Wt_bins, vc$S_bins,
+      Amax = sp$amax, Ymax = 60, Ro = 1000, rec_cv = rec_cv, U = U, DisMort = 0.1,
+      nsim = nsim, stockvul_bins = vc$stockvul_bins, trophy_bins = vc$trophy_bins,
+      enable_ddg = ddg, ddg_tau = tau, mean_length_at_age = gm$mean_length_at_age,
+      vbk = g$vbk, collect_full_output = full)$sim_df[c("YPR", "SPR", "MPR", "TPR")]
+  }
+}
+
+test_that("density-dependent growth with tau = 1 reproduces the base model", {
+  run <- ddg_setup()
+  expect_equal(run(0.3, 1.1, TRUE, tau = 1, nsim = 5),
+               run(0.3, 1.1, FALSE, full = TRUE, nsim = 5), tolerance = 1e-10)
+})
+
+test_that("density-dependent growth is anchored at unfished density", {
+  run <- ddg_setup()
+  expect_equal(run(0, 0, TRUE), run(0, 0, FALSE), tolerance = 1e-10)
+})
+
+test_that("density-dependent growth compensates under fishing", {
+  run <- ddg_setup()
+  base <- run(0.3, 0, FALSE); dd <- run(0.3, 0, TRUE); dd15 <- run(0.3, 0, TRUE, tau = 1.5)
+  expect_gt(dd$SPR, base$SPR); expect_gt(dd15$SPR, dd$SPR)
+  expect_gt(dd$TPR, base$TPR)
+})
+
+test_that("density-dependent growth gives the same results on both loop paths", {
+  run <- ddg_setup()
+  expect_equal(run(0.3, 1.1, TRUE, nsim = 3), run(0.3, 1.1, TRUE, full = TRUE, nsim = 3),
+               tolerance = 1e-10)
+})
+
+test_that("density-dependent growth checks its inputs", {
+  run <- ddg_setup()
+  expect_error(run(0.3, 0, TRUE, tau = 1.6), "ddg_tau")
+})
