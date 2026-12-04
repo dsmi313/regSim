@@ -21,6 +21,18 @@
 #   "LMB dome 510-619 mm"  Largemouth bass with a placeholder dome (memorable
 #                        length to L-infinity). No data support a dome for
 #                        largemouth bass; this shows what one would do.
+#   "DD recruitment"     All three species. Beverton-Holt recruitment with
+#                        steepness 0.7 (the regSim default; recruitment falls
+#                        as egg production falls), instead of recruitment
+#                        independent of spawners. SPR is then egg production
+#                        relative to the unfished equilibrium.
+#   "DD growth"          Walleye only (the species with evidence of
+#                        density-dependent growth in the recruited stock: Sass
+#                        et al. 2004; Lester et al. 2014). L-infinity changes
+#                        each year with total fish, tau = 1.11 (Ahrens et al.
+#                        2020, from Lorenzen and Enberg 2002); K fixed, M
+#                        follows through length-based M.
+#   "DD recruitment and growth"  Walleye, both of the above together.
 # The no-dome crappie and Walleye runs and the growth CV 0.10/0.20 runs come
 # from the main scripts and are combined in manuscript_figures.R.
 #
@@ -112,7 +124,8 @@ lmb_U <- data.frame(U_label = c("Low", "Moderate", "High"),
 run_sensitivity <- function(label, species_key, scen, U_df,
                             growth = c("slow", "moderate", "fast"),
                             dome_start = NULL, dome_half = NULL,
-                            fec_exp = NULL, fixed_M = FALSE) {
+                            fec_exp = NULL, fixed_M = FALSE,
+                            enable_ddr = FALSE, enable_ddg = FALSE) {
   sp <- get_species_preset(species_key)
   if (is.null(fec_exp)) fec_exp <- sp$fec_exp
   gp_list <- lapply(setNames(growth, growth),
@@ -211,6 +224,12 @@ run_sensitivity <- function(label, species_key, scen, U_df,
         U              = combo$U,
         DisMort        = combo$DisMort,
         nsim           = nsim,
+        enable_ddr     = enable_ddr,
+        steepness      = 0.7,
+        enable_ddg     = enable_ddg,
+        ddg_tau        = 1.11,
+        mean_length_at_age = gmat$mean_length_at_age,
+        vbk            = gp_list[[combo$growth_preset]]$vbk,
         collect_full_output = FALSE
       )
       d               <- sim_out$sim_df
@@ -265,7 +284,22 @@ sensitivity_df <- bind_rows(
 
   # Placeholder largemouth bass dome (memorable length to L-infinity)
   run_sensitivity("LMB dome 510-619 mm", "lmb_south", lmb_scen, lmb_U,
-                  dome_start = lm$dome_start, dome_half = lm$dome_half)
+                  dome_start = lm$dome_start, dome_half = lm$dome_half),
+
+  # Beverton-Holt recruitment (main capture settings for each species)
+  run_sensitivity("DD recruitment", "white_crappie", crappie_scen, crappie_U,
+                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddr = TRUE),
+  run_sensitivity("DD recruitment", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE),
+  run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE),
+
+  # Density-dependent growth, Walleye only, alone and with Beverton-Holt
+  # recruitment
+  run_sensitivity("DD growth", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE),
+  run_sensitivity("DD recruitment and growth", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half,
+                  enable_ddr = TRUE, enable_ddg = TRUE)
 )
 
 cat("\nDone.\n")

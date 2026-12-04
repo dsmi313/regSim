@@ -136,6 +136,9 @@ from the main runs: growth CV 0.10 or 0.20 instead of 0.15; sigmoid capture
 instead of dome-shaped (White Crappie and Walleye); natural mortality held at
 the moderate-growth value (White Crappie and Walleye, slow and fast growth
 only, since moderate growth is unchanged); fecundity proportional to weight;
-a Walleye dome at 560-620 mm instead of 430-600 mm; and a placeholder
-Largemouth Bass dome at 510-619 mm. Supplementary table
+a Walleye dome at 560-620 mm instead of 430-600 mm; a placeholder
+Largemouth Bass dome at 510-619 mm; Beverton-Holt recruitment (steepness
+0.7) for all three species; and, for Walleye only, density-dependent growth
+(L-infinity changing with total fish, tau = 1.11) alone and with
+Beverton-Holt recruitment. Supplementary table
 supplementary_table_sensitivity_runs.csv gives the details.

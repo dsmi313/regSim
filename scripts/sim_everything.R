@@ -37,7 +37,7 @@ sim_scripts <- c(
   "scripts/lmb_sim.R",
   "scripts/crappie_sim.R",        # no-dome sensitivity runs
   "scripts/walleye_sim.R",
-  "scripts/sensitivity_runs.R"    # fixed M, fecundity exponent, Walleye dome
+  "scripts/sensitivity_runs.R"    # fixed M, fecundity, domes, density dependence
 )
 figure_scripts <- c("scripts/manuscript_figures.R",
                     "scripts/supplementary_figures.R")
