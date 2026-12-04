@@ -44,11 +44,28 @@ figure_scripts <- c("scripts/manuscript_figures.R",
 
 source("scripts/sim_setup.R")   # log_line()
 started <- Sys.time()
+
+
+# Resume only scripts confirmed complete in the latest logged run, with output present.
+log_path <- getOption("regsim.log")
+lines <- if (file.exists(log_path)) readLines(log_path, warn = FALSE) else character()
+starts <- grep("sim_everything.R started:", lines, fixed = TRUE)
+previous <- if (length(starts)) lines[seq.int(tail(starts, 1L), length(lines))] else character()
+outputs <- c("scripts/deterministic_grid.rds", "scripts/crappie_sim_results_dome.rds",
+             "scripts/walleye_sim_results_dome.rds", "scripts/lmb_sim_results.rds",
+             "scripts/crappie_sim_results.rds", "scripts/walleye_sim_results.rds",
+             "scripts/sensitivity_results.rds")
 log_line("sim_everything.R started: ", length(sim_scripts), " simulation scripts on ",
          getOption("regsim.workers"), " workers")
-
-# Each script runs in its own environment, so nothing carries over between them.
-for (s in sim_scripts) source(s, local = new.env())
+for (i in seq_along(sim_scripts)) {
+  marker <- paste0("Finished ", basename(sim_scripts[i]), " -> ", outputs[i])
+  if (file.exists(outputs[i]) && any(grepl(marker, previous, fixed = TRUE))) {
+    cat("Resuming: skipping completed", sim_scripts[i], "\n")
+    log_line(marker)
+  } else {
+    source(sim_scripts[i], local = new.env())
+  }
+}
 
 for (s in figure_scripts) {
   log_line("Started ", basename(s))
