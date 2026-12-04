@@ -115,10 +115,15 @@ friends.
 Install directly from GitHub as an R package and launch the app:
 
 ```r
+install.packages(c("pillar", "tibble", "cli", "vctrs", "dplyr", "tidyr"))
 install.packages("remotes")
 remotes::install_github("dsmi313/regSim", upgrade=F)
 regSim::run_app()
 ```
+
+The first line updates the tidyverse packages the app depends on; an
+out-of-date mix of them stops `run_app()` with "argument 1 (type 'list')
+cannot be handled by 'cat'". `scripts/install_regsim.R` runs the same steps.
 
 That's it: no need to clone the repository or source any files manually. The
 Shiny app and all modeling functions ship inside the package. Dependencies

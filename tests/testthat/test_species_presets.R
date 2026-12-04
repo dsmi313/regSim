@@ -26,7 +26,7 @@ test_that("fecundity exponents and egg multipliers are the data-based values", {
            lmb_north = 0.97, lmb_south = 0.97, smb = 0.97,
            channel_catfish = 0.65, blue_catfish = 0.65)
   eggs <- c(white_crappie = 220000, black_crappie = 545800, walleye = 57600,
-            lmb_north = 47700, lmb_south = 14600, smb = 9200,
+            lmb_north = 47700, lmb_south = 14600, smb = 9400,
             channel_catfish = 12600, blue_catfish = 8900)
   msd <- c(white_crappie = 20, black_crappie = 20, walleye = 81,
            lmb_north = 82, lmb_south = 82, smb = 53,

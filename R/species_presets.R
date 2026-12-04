@@ -150,12 +150,13 @@ get_species_preset <- function(species) {
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
       rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
       # Median of two exponents: Clady (1970) via Latta (1975, MDNR FRR 1834),
-      # 2.5913 / 3.08 = 0.84 (Michigan), and an Alabama log-log refit of paired
-      # egg counts and weights, 1.105 (study workbook). A 12-in Michigan female
-      # carries about 4,500 eggs, or 9,200 per kg with this weight-length relationship.
-      # Maturity: L50 294 mm, the median of St. Marys River 270, Lake Nipissing 294, Latta
-      # 1957 about 318. SD 53 mm = 0.18 x L50 (no Smallmouth slope found).
-      fec_exp = 0.97, eggs_per_kg = 9200, female_frac = 0.5, mat_sd = 53,
+      # 2.5913 / 3.08 = 0.84 (Michigan), and a log-log refit of the 33 paired
+      # egg counts and weights in Hubert (1976, J. Tenn. Acad. Sci. 51:142-144),
+      # 1.105 (Alabama). eggs_per_kg = median of Clady's equation at 12 in
+      # (9,410 per kg with this weight-length relationship) and Hubert's 9,394.
+      # Maturity: L50 294 mm, the median of St. Marys River 270, Lake Nipissing
+      # 294 and Latta 1957 about 318. SD 53 mm = 0.18 x L50 (no Smallmouth slope found).
+      fec_exp = 0.97, eggs_per_kg = 9400, female_frac = 0.5, mat_sd = 53,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
@@ -187,7 +188,7 @@ get_species_preset <- function(species) {
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
-      # Catfish females (8,863 eggs/kg; study workbook), applied at 1 kg.
+      # Catfish females (8,863 eggs/kg; Nepal and Fabrizio 2021, NAJFM 41:S180-S194), applied at 1 kg.
       # Ogive spread fit to Hale and Timmons (1988, Proc. SEAFWA 42:128-132):
       # 10%, 50%, 90% mature at 501, 661, 731 mm.
       # Maturity: L50 490 mm (Perry and Carver, Louisiana, 1,255 females: 489).

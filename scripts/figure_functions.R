@@ -81,6 +81,12 @@ scenario_colors <- function(scen_levels)
   setNames(colorRampPalette(c("#1b7837", "#762a83", "#d6604d", "#4393c3"))(length(scen_levels)),
            scen_levels)
 
+# One filled point shape per regulation for the means (circle, triangle,
+# square, diamond, inverted triangle), so regulations are told apart where
+# violins are too narrow to show their color, and in black and white.
+scenario_shapes <- function(scen_levels)
+  setNames(c(21, 24, 22, 23, 25)[seq_along(scen_levels)], scen_levels)
+
 # Legend of a plot as a grob (works with ggplot2 before and after 3.5.0).
 legend_of <- function(p) {
   g <- ggplotGrob(p)$grobs
@@ -140,9 +146,9 @@ metric_y_axis <- function(metric, values, ypr_log = FALSE) {
 # c("SPR", "YPR") or c("PSD", "MPR", "TPR")), with violins for each regulation side
 # by side at each exploitation rate in species_figs. Each column has one
 # y-axis scale for all growth rows, so growth rates compare directly. `df` is
-# that species' per-replicate results with short scenario labels. Black
-# points are means and bars the 2.5% and 97.5% quantiles. Species names go in
-# the figure captions, not on the figure.
+# that species' per-replicate results with short scenario labels. Points are
+# means, with one shape per regulation, and bars the 2.5% and 97.5%
+# quantiles. Species names go in the figure captions, not on the figure.
 make_violin_figure <- function(df, species_key, metrics,
                                growths = c("slow", "moderate", "fast")) {
   cfg <- species_figs[[species_key]]
@@ -166,13 +172,18 @@ make_violin_figure <- function(df, species_key, metrics,
     p <- p +
       geom_violin(position = dodge, width = 0.8, scale = "width", alpha = 0.6,
                   colour = "grey50", linewidth = 0.3, trim = TRUE) +
-      stat_summary(aes(group = scenario), fun = mean,
+      stat_summary(aes(group = scenario),
                    fun.min = \(x) quantile(x, 0.025),
                    fun.max = \(x) quantile(x, 0.975),
-                   geom = "pointrange", position = dodge, colour = "black",
-                   size = 0.12, linewidth = 0.4, show.legend = FALSE) +
+                   geom = "linerange", position = dodge, colour = "black",
+                   linewidth = 0.4, show.legend = FALSE) +
+      stat_summary(aes(group = scenario, shape = scenario), fun = mean,
+                   geom = "point", position = dodge, colour = "black",
+                   size = 1.8, stroke = 0.4) +
       scale_fill_manual(values = scenario_colors(cfg$scen_levels), drop = FALSE,
                         labels = italicize_DU, name = NULL) +
+      scale_shape_manual(values = scenario_shapes(cfg$scen_levels), drop = FALSE,
+                         labels = italicize_DU, name = NULL) +
       axes[[m]] +
       labs(x = NULL, y = metric_title[[m]]) +
       theme_bw(base_size = 12) +

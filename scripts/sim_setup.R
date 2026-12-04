@@ -51,17 +51,16 @@ local({
       !all(c("preferred_size", "rsd_size", "linf", "vbk") %in%
            names(formals(regSim::make_vulnerability_curves))))
     stop("The installed regSim does not report PSD-P, RSD, the length-based ",
-         "indicators or angler catch. Reinstall it (remotes::install_github(",
-         "\"dsmi313/regSim@lorenzen-m\")), restart R and run the script again.")
-  # Data-based fecundity (eggs per kg, female share) and ogive width need the
-  # fecundity-recal version; an older install stops with an unused-argument error.
+         "indicators or angler catch. Reinstall it with scripts/install_regsim.R, ",
+         "restart R and run the script again.")
+  # Lorenzen mortality, data-based fecundity and the length-based maturity
+  # ogive; an older install stops with an unused-argument error.
   if (!"calibrate_mort_ref" %in% getNamespaceExports("regSim") ||
       !all(c("mat_sd", "eggs_per_kg", "female_frac", "mort_method") %in%
            names(formals(regSim::make_vulnerability_curves))) ||
       is.null(regSim::get_species_preset("walleye")$eggs_per_kg))
     stop("The installed regSim predates Lorenzen mortality and the data-based fecundity presets. ",
-         "Reinstall it (remotes::install_github(\"dsmi313/regSim@lorenzen-m\")), ",
-         "restart R and run the script again.")
+         "Reinstall it with scripts/install_regsim.R, restart R and run the script again.")
 })
 
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())

@@ -710,3 +710,21 @@ test_that("mat_sd gives a cumulative-normal ogive in length centred on mat_size"
   expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
                                          1.27, mat_sd = -1), "mat_sd")
 })
+
+test_that("SPR is 1 without fishing even with variable recruitment, in every path", {
+  inp <- make_wc_inputs(nsim = 4); inp$U <- 0; inp$rec_cv <- 0.8
+  for (full in c(TRUE, FALSE)) {
+    inp$collect_full_output <- full
+    set.seed(11)
+    o <- do.call(run_population_simulation, inp)
+    expect_equal(o$sim_df$SPR, rep(1, 4), tolerance = 1e-8, info = paste("full", full))
+  }
+})
+
+test_that("SPR under fishing is the same at every recruitment draw when growth is fixed", {
+  inp <- make_wc_inputs(nsim = 4); inp$rec_cv <- 0.8; inp$collect_full_output <- FALSE
+  set.seed(5); o <- do.call(run_population_simulation, inp)
+  inp$rec_cv <- 0; d <- do.call(run_population_simulation, inp)
+  expect_true(all(o$sim_df$SPR > 0 & o$sim_df$SPR < 1))
+  expect_lt(max(abs(o$sim_df$SPR - d$sim_df$SPR[1])), 0.02)
+})
