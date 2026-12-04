@@ -186,7 +186,8 @@ theme_line <- function()
 # ── Figure 1: inputs by length ───────────────────────────────────────────────
 # Maturity, eggs per female and Lorenzen natural mortality by length for each
 # species at one growth rate (moderate by default; mortality on a log axis),
-# and the unfished length distribution at all three growth rates. Every panel
+# and the unfished length distribution (percent of fish in each 10-mm class)
+# at all three growth rates. Every panel
 # in a row shares one length axis running just past trophy length (Walleye to
 # 800 mm), so the marked lengths line up.
 growth_colors <- c(Slow = "#d4a106", Moderate = "#5e9fcf", Fast = "#2c4f8f")
@@ -245,6 +246,7 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       labs(x = NULL, y = "Natural mortality M (log scale)") + th
     ld <- bind_rows(lapply(growth_levels, function(gr)
       cbind(unfished_lengths(k, gr), growth = growth_labels[[gr]]))) |>
+      group_by(growth) |> mutate(N = 100 * N / sum(N)) |> ungroup() |>   # percent of fish
       filter(L <= xmax[[k]] + 20) |>
       mutate(growth = factor(growth, names(growth_colors)), spn = species_name[[k]])
     marks <- data.frame(x = c(p$mat_size, p$memorable_size, p$trophy_size),
@@ -257,7 +259,7 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       geom_line(linewidth = 0.7) + facet_grid(spn ~ .) +
       scale_colour_manual(values = growth_colors, name = NULL) +
       scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) + xlim +
-      labs(x = NULL, y = "Unfished fish per 1,000\nrecruits per 10-mm class") + th +
+      labs(x = NULL, y = "Percent of fish\nper 10-mm class") + th +
       theme(legend.position = "none")
     plot_grid(a, bb, cc, dd, nrow = 1, align = "h", axis = "tb", rel_widths = c(1, 1, 1, 1.12))
   }

@@ -22,7 +22,7 @@ scale. The horizontal dotted line is the species' adult M and the vertical
 dotted line the reference length where the curve equals it, chosen so that the
 unfished, abundance-weighted mean M of stock-length and longer fish equals the
 adult M. The first three columns are at moderate growth. Fourth: unfished
-length distribution (fish per 1,000 recruits in each 10-mm length class) at
+length distribution (percentage of fish in each 10-mm length class) at
 slow, moderate and fast growth, from recruits followed through growth
 (coefficient of variation of length at age 0.15) and natural mortality only;
 the dotted line marks L50 and the dashed lines memorable and trophy length.
