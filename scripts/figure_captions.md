@@ -58,8 +58,8 @@ minimum length limit), at U = 25% (Largemouth Bass), 30% (Walleye) and 50%
 scale, so a halving and a doubling are the same distance from 0%.
 
 **Figure 5.** [fig5_lmb_discard_mortality.png] Largemouth Bass gains over no
-regulation against U at slow, moderate and fast growth: SPR in percentage
-points (top) and desirable-size fish per 100 recruits (bottom), under the
+regulation against U at slow, moderate and fast growth: desirable-size fish
+per 100 recruits (top) and SPR in percentage points (bottom), under the
 305-mm minimum length limit and the 305-508 mm protected slot at discard
 mortality 0.05 (solid) and 0.30 (dashed). Allen et al. (2008) found that
 discard mortality would not negate the benefit of lower exploitation unless it
