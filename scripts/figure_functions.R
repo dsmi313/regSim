@@ -69,16 +69,20 @@ species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
 # figures and used in the stochastic runs, whether YPR in the violin figures
 # is on a log10 axis (otherwise fitted to the data), and the regulation each
 # species is compared with in Figure 4.
+# Regulations run from least to most restrictive, no regulation first: ranked
+# by SPR at the middle exploitation rate, averaged over the three growth
+# rates, in the deterministic runs (Largemouth Bass: each regulation at
+# discard mortality 0.05, then 0.30).
 species_figs <- list(
   white_crappie = list(
     tag = "crappie",
-    scen_levels = c("Max. 305 mm", "No regulation", "Harvest slot 254-356 mm",
-                    "Min. 254 mm", "Min. 279 mm"),
+    scen_levels = c("No regulation", "Max. 305 mm", "Min. 254 mm",
+                    "Harvest slot 254-356 mm", "Min. 279 mm"),
     target_U = c(0.30, 0.50, 0.70), ypr_log = FALSE, reference = "No regulation"),
   walleye = list(
     tag = "walleye",
-    scen_levels = c("No regulation", "Harvest slot 356-457 mm", "Harvest slot 406-559 mm",
-                    "Min. 457 mm", "Min. 508 mm"),
+    scen_levels = c("No regulation", "Harvest slot 406-559 mm", "Min. 457 mm",
+                    "Min. 508 mm", "Harvest slot 356-457 mm"),
     target_U = c(0.15, 0.30, 0.50), ypr_log = TRUE, reference = "No regulation"),
   lmb_south = list(
     tag = "lmb",

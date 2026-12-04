@@ -32,7 +32,9 @@
   S2). The violin figures stay, for the main runs and every sensitivity run.
   Figures
   carry no title text; captions are in `scripts/figure_captions.md`. Each
-  regulation keeps one color in every figure.
+  regulation keeps one color in every figure, and regulations run from least
+  to most restrictive (by SPR at the middle exploitation rate, averaged over
+  growth rates), with no regulation first.
 * The sensitivity-run table takes fecundity exponents and natural mortality
   from the presets (the fecundity text had the old exponents).
 
