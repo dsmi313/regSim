@@ -847,3 +847,66 @@ violin_size <- function(n, k = 2) c(4 * k + 1, 2.9 * n + 0.3)
 # (PSD, and memorable and trophy fish per 100 recruits). QPR and PSD-M are in
 # the CSV files.
 figure_sets <- list(c("SPR", "YPR"), c("PSD", "MPR", "TPR"))
+
+
+# ── Probability that SPR falls below 30% (stochastic runs) ───────────────────
+# One row per species and one column per growth rate, as in Figure 2. Each
+# cell is the share of replicates whose SPR (the mean over the final 50 years
+# of the run) is below 30%, at the exploitation rates marked in Figure 2.
+# `sims` has one row per replicate with species, scenario (short labels),
+# growth_preset, U and SPR; any subset of species and growth rates works
+# (sensitivity runs). Each regulation's line color and type from Figure 2 sit
+# left of the first column.
+spr_risk_prob <- function(sims)
+  sims |> group_by(species, scenario, growth_preset, U) |>
+    summarise(p = mean(SPR < 0.30), .groups = "drop")
+
+spr_risk_height <- function(sims) 0.9 + 2.15 * length(intersect(fig_species, unique(sims$species)))
+
+fig_spr_risk <- function(sims) {
+  prob <- spr_risk_prob(sims)
+  fmt_p <- function(p) ifelse(p == 0, "0", ifelse(p == 1, "1", ifelse(p < 0.01, "<0.01",
+                       ifelse(p > 0.99, ">0.99", sprintf("%.2f", p)))))
+  ramp <- c("#FFFFFF", "#D9D9D9", "#969696", "#525252", "#000000")
+  sps  <- intersect(fig_species, unique(prob$species))
+  rows <- lapply(sps, function(sp) {
+    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
+    d <- prob |> filter(species == sp) |>
+      mutate(scen = factor(scenario, rev(lv)), growth_f = growth_factor(growth_preset),
+             Uf = factor(scales::percent(U, 1), scales::percent(cfg$target_U, 1)),
+             spn = species_name[[sp]])
+    first_g <- levels(droplevels(d$growth_f))[1]
+    key <- data.frame(scen = factor(lv, rev(lv)), col = unname(reg_colors[lv]),
+                      lt = unname(reg_linetypes(lv)), spn = species_name[[sp]],
+                      growth_f = factor(first_g, levels(d$growth_f)))
+    ggplot(d, aes(Uf, scen)) +
+      geom_tile(aes(fill = p), colour = "white", linewidth = 0.8) +
+      geom_text(aes(label = fmt_p(p), colour = p > 0.55), size = 2.9) +
+      geom_segment(data = key, aes(x = -0.32, xend = 0.22, y = scen, yend = scen),
+                   colour = key$col, linetype = key$lt, linewidth = 0.8, inherit.aes = FALSE) +
+      facet_grid(spn ~ growth_f, drop = TRUE) +
+      scale_fill_gradientn(colours = ramp, limits = c(0, 1)) +
+      scale_colour_manual(values = c(`FALSE` = "black", `TRUE` = "white"), guide = "none") +
+      scale_x_discrete(position = "top", expand = expansion(add = 0.05)) +
+      scale_y_discrete(labels = italicize_DU) +
+      coord_cartesian(clip = "off") +
+      labs(x = NULL, y = NULL) +
+      theme_fig(base_size = 10) +
+      theme(panel.grid = element_blank(), panel.border = element_blank(),
+            axis.ticks = element_blank(), legend.position = "none",
+            axis.text.y = element_text(colour = "black", size = 9, margin = margin(r = 26)),
+            axis.text.x.top = element_text(colour = "black", size = 8.5),
+            strip.placement = "outside", panel.spacing.x = unit(0.8, "lines"),
+            plot.margin = margin(4, 4, 6, 40))
+  })
+  key <- legend_of(ggplot(data.frame(x = 1, y = 1, p = c(0, 1)), aes(x, y, fill = p)) + geom_tile() +
+    scale_fill_gradientn(colours = ramp, limits = c(0, 1), name = "Probability SPR < 30%",
+                         breaks = seq(0, 1, 0.25)) +
+    theme_fig(base_size = 10) +
+    theme(legend.position = "bottom", legend.key.width = unit(3, "lines"),
+          legend.key.height = unit(0.7, "lines"), legend.title = element_text(vjust = 0.8)))
+  h <- spr_risk_height(prob)
+  top <- ggdraw() + draw_label(u_axis_title, size = 10, x = 0.62)
+  plot_grid(top, plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr"), key,
+            ncol = 1, rel_heights = c(0.25, h - 0.6, 0.35))
+}

@@ -37,6 +37,7 @@
 #   figS1_memorable_exposure.png    memorable fish against years open to
 #                                   harvest, every species and growth rate
 #   figS2_trophy_exposure.png       the same for trophy fish
+#   fig_spr_risk.png                probability SPR < 30% (stochastic runs)
 #   <species>_spr_ypr.png           violin figures: SPR and YPR, and PSD, MPR
 #   <species>_psd_mpr_tpr.png       and TPR (MPR and TPR on log axes), by
 #                                   regulation at three exploitation rates,
@@ -146,6 +147,11 @@ for (sp in names(main)) for (metrics in figure_sets) {
            sprintf("%s_%s.png", species_figs[[sp]]$tag, tolower(paste(metrics, collapse = "_"))),
            size[1], size[2])
 }
+
+# Probability that SPR falls below 30%, every species and growth rate
+risk_sims <- bind_rows(lmb, walleye, crappie)
+save_fig(fig_spr_risk(risk_sims), "fig_spr_risk.png", 9, spr_risk_height(risk_sims))
+rm(risk_sims)
 
 
 # ── Sensitivity results ──────────────────────────────────────────────────────
