@@ -26,13 +26,11 @@
 #                        as egg production falls), instead of recruitment
 #                        independent of spawners. SPR is then egg production
 #                        relative to the unfished equilibrium.
-#   "DD growth"          Walleye only (the species with evidence of
-#                        density-dependent growth in the recruited stock: Sass
-#                        et al. 2004; Lester et al. 2014). L-infinity changes
-#                        each year with total fish, tau = 1.11 (Ahrens et al.
-#                        2020, from Lorenzen and Enberg 2002); K fixed, M
-#                        follows through length-based M.
-#   "DD recruitment and growth"  Walleye, both of the above together.
+#   "DD growth"          All three species, with tau = 1.11 and K fixed.
+#                        Growth responds to abundance; mortality follows length.
+#                        The same tau is an experimental sensitivity assumption
+#                        for each species, not a species-specific fitted value.
+#   "DD recruitment and growth"  All three species, both mechanisms together.
 # The no-dome crappie and Walleye runs and the growth CV 0.10/0.20 runs come
 # from the main scripts and are combined in manuscript_figures.R.
 #
@@ -295,8 +293,15 @@ sensitivity_df <- bind_rows(
                   dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE),
   run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE),
 
-  # Density-dependent growth, Walleye only, alone and with Beverton-Holt
-  # recruitment
+  # Density-dependent growth alone and with Beverton-Holt recruitment
+  run_sensitivity("DD growth", "white_crappie", crappie_scen, crappie_U,
+                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddg = TRUE),
+  run_sensitivity("DD growth", "lmb_south", lmb_scen, lmb_U, enable_ddg = TRUE),
+  run_sensitivity("DD recruitment and growth", "white_crappie", crappie_scen, crappie_U,
+                  dome_start = wc$dome_start, dome_half = wc$dome_half,
+                  enable_ddr = TRUE, enable_ddg = TRUE),
+  run_sensitivity("DD recruitment and growth", "lmb_south", lmb_scen, lmb_U,
+                  enable_ddr = TRUE, enable_ddg = TRUE),
   run_sensitivity("DD growth", "walleye", walleye_scen, walleye_U,
                   dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE),
   run_sensitivity("DD recruitment and growth", "walleye", walleye_scen, walleye_U,
