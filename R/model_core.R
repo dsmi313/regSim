@@ -611,23 +611,23 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     alpha_a <- mu_a[-1] - rho * mu_a[-Amax]    # Walford intercept of the base curve
     ddg_eta <- (ddg_tau - 1) / sum(burnin_age_len)
     edge_w  <- diff(length_bins)
-    # n %*% cum_mat gives 0 then the row cumulative sums
-    cum_mat <- cbind(0, upper.tri(diag(L_bins), diag = TRUE) * 1)
     # Moves the fish in each row of n (by length bin, uniform within a bin) to
     # their lengths times that row's ratio r, keeping numbers; fish past the
     # last edge go to the last bin, as in make_growth_matrix()
     scale_lengths <- function(n, r) {
-      cum <- n %*% cum_mat
+      nr <- nrow(n)
+      cum <- matrix(0, nr, L_bins + 1L)
+      for (bin in seq_len(L_bins)) cum[, bin + 1L] <- cum[, bin] + n[, bin]
       q   <- outer(1 / r, length_bins)
       q[, L_bins + 1L] <- Inf
       j   <- findInterval(q, length_bins)
-      a   <- as.vector(row(q))
+      a   <- rep.int(seq_len(nr), L_bins + 1L)
       Fq  <- numeric(length(q))
       inn <- j >= 1L & j <= L_bins
-      Fq[inn] <- cum[cbind(a[inn], j[inn])] +
-        (q[inn] - length_bins[j[inn]]) / edge_w[j[inn]] * n[cbind(a[inn], j[inn])]
+      Fq[inn] <- cum[a[inn] + (j[inn] - 1L) * nr] +
+        (q[inn] - length_bins[j[inn]]) / edge_w[j[inn]] * n[a[inn] + (j[inn] - 1L) * nr]
       top <- j > L_bins
-      Fq[top] <- cum[cbind(a[top], L_bins + 1L)]
+      Fq[top] <- cum[a[top] + L_bins * nr]
       Fq <- matrix(Fq, nrow(n))
       Fq[, -1, drop = FALSE] - Fq[, -(L_bins + 1L), drop = FALSE]
     }
@@ -772,6 +772,112 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   Npool_all <- matrix(0, L_bins, nsim)
   Rsum_all  <- numeric(nsim)
   cv_all    <- matrix(NA_real_, nsim, length(cv_keep), dimnames = list(NULL, names(cv_keep)))
+
+  # Process density-dependent summary simulations in bounded batches. Draws
+  # are stored by replicate so their order matches the full-output loop.
+  if (!collect_full_output && nsim > 0 && (isTRUE(enable_ddr) || dd_growth)) {
+    start_year <- min(burnin_years + 1L, Ymax)
+    last_start <- max(start_year, Ymax - 49L)
+    years <- start_year:Ymax
+    n50 <- Ymax - last_start + 1L
+    dd_recruit <- isTRUE(enable_ddr)
+    for (first in seq.int(1L, nsim, by = 100L)) {
+      cols <- first:min(nsim, first + 99L)
+      nc <- length(cols)
+      nrng <- if (dd_recruit) length(years) else Ymax
+      draws <- if (rec_cv == 0) matrix(1, nrng, nc) else
+        matrix(rlnorm(nrng * nc, meanlog = -0.5 * sigmaR^2, sd = sigmaR), nrng, nc)
+      # Rows are replicates within age; columns are length bins.
+      state <- matrix(rep(burnin_age_len, each = nc), nc * Amax, L_bins)
+      d <- matrix(1, nc, Amax)
+      eggs_prev <- rep(eggs_prev_ref, nc)
+      accum <- matrix(0, nc, 12L)
+      pool <- matrix(0, nc, L_bins)
+      series <- array(NA_real_, c(n50, nc, length(cv_keep)))
+      harv_n <- integer(nc)
+      for (t in seq_along(years)) {
+        i <- years[t]
+        if (dd_recruit) {
+          eggs_prev <- pmax(0, eggs_prev)
+          Rnew <- pmax(1, (4 * steepness * Ro * eggs_prev) /
+                         (SSB0_ref * (1 - steepness) + (5 * steepness - 1) * eggs_prev))
+          if (isTRUE(enable_depensation)) {
+            low <- eggs_prev < 0.2 * SSB0_ref
+            Rnew[low] <- Rnew[low] * (eggs_prev[low] / (0.2 * SSB0_ref)) ^ 2
+          }
+          Rnew <- pmax(1, Rnew * draws[t, ])
+        } else Rnew <- Ro * draws[i, ]
+        if (dd_growth) {
+          totals <- rowSums(matrix(rowSums(state), nc, Amax))
+          m <- ddg_tau / (1 + ddg_eta * totals)
+          ratios <- matrix(0, nc, Amax - 1L)
+          for (a in ages)
+            ratios[, a] <- pmax(1, (m * alpha_a[a] + rho * d[, a] * mu_a[a]) /
+                                    (d[, a] * mu_a[a]))
+          survive <- state * rep(Survival_bins, each = nc * Amax)
+          moved <- survive
+          moved[seq_len(nc), ] <- Rnew * rep(recruit_dist, each = nc)
+          moved[(nc + 1L):(nc * Amax), ] <- survive[seq_len(nc * (Amax - 1L)), ]
+          state <- scale_lengths(moved, c(m, ratios))
+          for (a in rev(ages)) d[, a + 1L] <- ratios[, a] * d[, a] * mu_a[a] / mu_a[a + 1L]
+          d[, 1L] <- m
+        } else {
+          survive <- state * rep(Survival_bins, each = nc * Amax)
+          next_state <- matrix(0, nc * Amax, L_bins)
+          next_state[seq_len(nc), ] <- Rnew * rep(recruit_dist, each = nc)
+          for (a in seq_len(Amax - 1L)) {
+            from <- (a - 1L) * nc + seq_len(nc)
+            to <- a * nc + seq_len(nc)
+            G_a <- if (is.null(G_list)) Growth_matrix else G_list[[a]]
+            next_state[to, ] <- survive[from, , drop = FALSE] %*% G_a
+          }
+          state <- next_state
+        }
+        N <- matrix(0, nc, L_bins)
+        for (a in seq_len(Amax)) N <- N + state[(a - 1L) * nc + seq_len(nc), , drop = FALSE]
+        eggs <- rowSums(N * rep(Fec_bins, each = nc))
+        if (i >= last_start) {
+          wt <- function(x) rowSums(N * rep(x, each = nc))
+          yld <- wt(harvest_weight_bins); mem <- wt(trophyvul_bins)
+          stk <- pmax(1, wt(stockvul_bins)); qual <- wt(quality_bins)
+          tro <- wt(trophy_bins); pref <- wt(preferred_bins); rsd <- wt(rsd_bins)
+          hn <- wt(harvest_number_bins); cn <- wt(catch_number_bins)
+          hl <- wt(harvest_number_bins * bin_midpoints)
+          accum <- accum + cbind(eggs / SPR_denom_ref, yld, qual / stk, mem / stk,
+                                  qual, mem, tro, Rnew, pref / stk, tro / stk,
+                                  rsd / stk, ifelse(hn > 0, hl / pmax(hn, .Machine$double.xmin), 0))
+          harv_n <- harv_n + (hn > 0)
+          pool <- pool + N
+          series[i - last_start + 1L, , ] <- cbind(yld, eggs, qual / stk, pref / stk,
+            mem / stk, tro / stk, rsd / stk, qual, pref, mem, tro, hn, cn)
+        }
+        eggs_prev <- eggs
+      }
+      sim_df$SPR[cols] <- accum[, 1] / n50
+      sim_df$YPR[cols] <- accum[, 2] / pmax(1, accum[, 8])
+      if (has_qual) sim_df$PSD[cols] <- accum[, 3] / n50
+      sim_df$PSDM[cols] <- accum[, 4] / n50
+      if (has_qual) sim_df$QPR[cols] <- 100 * accum[, 5] / pmax(1, accum[, 8])
+      sim_df$MPR[cols] <- 100 * accum[, 6] / pmax(1, accum[, 8])
+      if (has_tpr) sim_df$TPR[cols] <- 100 * accum[, 7] / pmax(1, accum[, 8])
+      sim_df$Recruit[cols] <- accum[, 8] / n50
+      sim_df$MeanLengthHarvested[cols] <- ifelse(harv_n > 0, accum[, 12] / pmax(1, harv_n), NA_real_)
+      if (has_pref) sim_df$PSDP[cols] <- accum[, 9] / n50
+      if (has_tpr) sim_df$PSDT[cols] <- accum[, 10] / n50
+      if (has_rsd) sim_df$RSDX[cols] <- accum[, 11] / n50
+      for (k in seq_len(nc)) {
+        yr <- matrix(series[, k, ], nrow = n50, dimnames = list(NULL, names(cv_keep)))
+        cv_all[cols[k], ] <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
+      }
+      Npool_all[, cols] <- t(pool)
+      Rsum_all[cols] <- accum[, 8]
+      if (!is.null(progress_fn)) progress_fn(max(cols), nsim)
+    }
+    sim_df <- fill_pooled(sim_df, seq_len(nsim), Npool_all, Rsum_all)
+    sim_df <- add_incremental(sim_df)
+    sim_df[paste0("CV_", names(cv_keep))] <- as.data.frame(cv_all)
+    return(list(sim_df = sim_df, burnin_years = burnin_years))
+  }
 
   for (k in seq_len(nsim)) {
     if (!is.null(progress_fn)) progress_fn(k, nsim)
