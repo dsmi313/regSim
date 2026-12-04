@@ -177,8 +177,14 @@ short_label <- function(x) {
   sub("^(Harvest|Protected) slot ", "Slot ", x)
 }
 
+# theme_bw with white facet labels and black label text
+theme_fig <- function(base_size = 10)
+  theme_bw(base_size = base_size) +
+  theme(strip.background = element_rect(fill = "white", colour = "grey20"),
+        strip.text = element_text(colour = "black"))
+
 theme_line <- function()
-  theme_bw(base_size = 10) +
+  theme_fig(base_size = 10) +
   theme(panel.grid.minor = element_blank(), legend.position = "bottom",
         panel.spacing.x = unit(1, "lines"))
 
@@ -217,7 +223,7 @@ unfished_lengths <- function(species_key, growth, growth_cv = 0.15) {
 }
 
 fig_inputs <- function(growth = "moderate", species = fig_species) {
-  th <- theme_bw(base_size = 10) + theme(panel.grid.minor = element_blank())
+  th <- theme_fig(base_size = 10) + theme(panel.grid.minor = element_blank())
   xmax <- c(lmb_south = 700, walleye = 1000, white_crappie = 450)
   row_plots <- function(k) {
     p  <- get_species_preset(k); g <- get_growth_preset(k, growth)
@@ -648,7 +654,7 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
            shape = guide_legend(order = 2)) +
     labs(x = "Years vulnerable to harvest before reaching the size (mean over fish that reach it)",
          y = "Share of unfished fish left (log scale)") +
-    theme_bw(base_size = 10) +
+    theme_fig(base_size = 10) +
     theme(panel.grid.minor = element_blank(), legend.position = "bottom", legend.box = "vertical",
           legend.spacing.y = unit(0, "lines"), strip.placement = "outside",
           strip.text.y.left = element_text(angle = 90))
@@ -664,7 +670,7 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
 fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
   metric <- match.arg(metric)
   yrs <- if (metric == "MPR") "memorable_years" else "trophy_years"
-  th  <- theme_bw(base_size = 10) +
+  th  <- theme_fig(base_size = 10) +
     theme(panel.grid.minor = element_blank(), legend.position = "bottom",
           panel.spacing.x = unit(1, "lines"))
   row_plot <- function(sp) {
@@ -802,7 +808,7 @@ make_violin_figure <- function(df, species_key, metrics,
                          labels = italicize_DU, name = NULL) +
       axes[[m]] +
       labs(x = NULL, y = metric_title[[m]]) +
-      theme_bw(base_size = 12) +
+      theme_fig(base_size = 12) +
       theme(legend.position    = "none",
             panel.grid.minor   = element_blank(),
             panel.grid.major.x = element_blank())
