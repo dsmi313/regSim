@@ -14,7 +14,8 @@ in the stochastic runs: Largemouth Bass 10, 25 and 50%; Walleye 15, 30 and
 
 **Figure 1.** [fig1_inputs.png] Model inputs by total length for Largemouth
 Bass (top), Walleye (middle) and White Crappie (bottom). The panels in each row
-share one length axis that runs just past trophy length. First column:
+share one length axis that runs just past trophy length (Walleye to 1,000 mm,
+so the upper tail of the length distribution shows). First column:
 proportion of females mature (cumulative normal ogive); the dotted line marks
 length at 50% maturity (L50). Second: eggs per mature female (thousands).
 Third: natural mortality (M) from the length-inverse Lorenzen model, on a log

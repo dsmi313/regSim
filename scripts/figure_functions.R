@@ -218,7 +218,7 @@ unfished_lengths <- function(species_key, growth, growth_cv = 0.15) {
 
 fig_inputs <- function(growth = "moderate", species = fig_species) {
   th <- theme_bw(base_size = 10) + theme(panel.grid.minor = element_blank())
-  xmax <- c(lmb_south = 700, walleye = 800, white_crappie = 450)
+  xmax <- c(lmb_south = 700, walleye = 1000, white_crappie = 450)
   row_plots <- function(k) {
     p  <- get_species_preset(k); g <- get_growth_preset(k, growth)
     b  <- make_length_bins(Linf = g$linf)
