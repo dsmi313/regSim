@@ -52,7 +52,7 @@ ui <- fluidPage(
       helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 recruits (final 50 years)."))),
       
       numericInput("nat_mort", "Natural Mortality (M):", value = 0.35, min = 0.05, max = 1.0, step = 0.01),
-      helpText(tags$small(tags$em("Annual natural mortality rate"))),
+      helpText(tags$small(tags$em("Length-dependent natural mortality follows Lorenzen (2022), with M inversely proportional to fish length: smaller fish have higher M. The entered value is the annual instantaneous M calibrated to the abundance-weighted mean for stock-size and larger fish in the unfished population. Annual survival at each length is exp(-M)."))),
       
       numericInput("rec_cv", "Recruitment CV:", value = 0.8, min = 0.0, max = 1.5, step = 0.05),
       helpText(tags$small(tags$em("Coefficient of variation for stochastic recruitment (0 = deterministic, higher = more variable)"))),
