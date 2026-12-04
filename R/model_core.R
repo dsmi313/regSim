@@ -422,11 +422,9 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'
 #' @return A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},
 #'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
-#'   \code{MeanLengthHarvested}, \code{Recruit}) and \code{burnin_years}. \code{SPR} is fished egg
-#'   production divided by the eggs the same recruits would have produced
-#'   unfished (natural mortality only), summed over the final 50 years. Because
-#'   both use the same recruitment, recruitment variability cancels and SPR is
-#'   the spawning potential per recruit. \code{MPR} is memorable-size fish in the
+#'   \code{MeanLengthHarvested}, \code{Recruit}) and \code{burnin_years}. \code{SPR} is stock egg
+#'   production relative to the unfished equilibrium; values above 1 occur in
+#'   favourable recruitment years. \code{MPR} is memorable-size fish in the
 #'   population per 100 recruits: memorable-size fish summed over the final 50
 #'   years, divided by recruits over the same years, times 100 (a ratio of
 #'   sums, like \code{YPR}). \code{TPR} is the same for trophy-size fish
@@ -571,18 +569,6 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     N_burnin[init_year, ]      <- colSums(burnin_age_len)
     eggs_burnin_ref[init_year] <- sum(N_burnin[init_year, ] * Fec_bins)
   }
-  # Unfished eggs per age-1 recruit at each age (natural survival only). SPR
-  # divides each year's fished egg production by the eggs the same recruits
-  # would have produced unfished: sum over ages of R(t - a + 1) * k0[a].
-  v0      <- matrix(0, Amax, L_bins)
-  v0[1, ] <- recruit_dist
-  for (a in seq_len(Amax - 1L)) {
-    G_a          <- if (is.null(G_list)) Growth_matrix else G_list[[a]]
-    v0[a + 1L, ] <- (v0[a, ] * S_bins) %*% G_a
-  }
-  k0 <- as.vector(v0 %*% Fec_bins)
-  eggs0_at <- function(Rhist, i) sum(k0 * Rhist[i - seq_len(Amax) + 1L])
-
   burnin_start_ref <- max(1L, burnin_years - 9L)
   SPR_denom_ref    <- mean(eggs_burnin_ref[burnin_start_ref:burnin_years])
   SSB0_ref         <- SPR_denom_ref
@@ -670,10 +656,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     harv   <- hn > 0
     n_harv <- colSums(harv)
 
-    eggs0 <- matrix(0, length(yrs), nsim)
-    for (a in seq_len(Amax)) eggs0 <- eggs0 + k0[a] * R[yrs - a + 1L, , drop = FALSE]
-    # SPR: fished eggs over unfished eggs from the same recruits (ratio of sums)
-    sim_df$SPR     <- colSums(eggs) / colSums(eggs0)
+    sim_df$SPR     <- colSums(eggs / SPR_denom_ref) / n50
     # Ratio of sums, as in the replicate loop
     sim_df$YPR     <- colSums(yld) / pmax(1, colSums(R50))
     sim_df$PSD     <- if (has_qual) colSums(qual / pmax(1, stk)) / n50 else NA_real_
@@ -691,7 +674,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     sim_df$PSDT     <- if (has_tpr) colSums(tro / stk1) / n50 else NA_real_
     sim_df$RSDX     <- if (has_rsd) colSums(rsdw / stk1) / n50 else NA_real_
     # Year-to-year CVs over the final years (yearly series in rows)
-    series <- list(YPR = yld, SPR = eggs / eggs0, PSD = qual / stk1, PSDP = pref / stk1,
+    series <- list(YPR = yld, SPR = eggs, PSD = qual / stk1, PSDP = pref / stk1,
                    PSDM = mem / stk1, PSDT = tro / stk1, RSDX = rsdw / stk1,
                    QPR = qual, PPR = pref, MPR = mem, TPR = tro, HPR = hn,
                    CPR = wsum("catch_n"))
@@ -737,9 +720,6 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       start_year    <- min(burnin_years + 1L, Ymax)
       last_50_start <- max(start_year, Ymax - 49L)
       n50           <- Ymax - last_50_start + 1L
-      # Burn-in recruitment was Ro (no draws are used before start_year)
-      Rcapacity[seq_len(start_year - 1L)] <- Ro
-      Eggs0_acc <- 0.0
 
       SPR_acc <- Yield_acc <- PSD_acc <- PSDM_acc <- Qual_acc <- Mem_acc <- Tro_acc <- Recruit_acc <- 0.0
       PSDP_acc <- PSDT_acc <- RSDX_acc <- 0.0
@@ -771,9 +751,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
 
         if (i >= last_50_start) {
           yld_i       <- sum(harvest_weight_bins * N_cur)
-          eggs0_i     <- eggs0_at(Rcapacity, i)
-          SPR_acc     <- SPR_acc     + eggs_cur
-          Eggs0_acc   <- Eggs0_acc   + eggs0_i
+          SPR_acc     <- SPR_acc     + eggs_cur / SPR_denom
           Yield_acc   <- Yield_acc   + yld_i
           mem_i       <- sum(trophyvul_bins * N_cur)
           stk_i       <- max(1, sum(stockvul_bins * N_cur))
@@ -793,7 +771,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
           Npool       <- Npool + N_cur
           hb_tot      <- sum(harvest_number_bins * N_cur)
           j           <- j + 1L
-          yr[j, ]     <- c(yld_i, eggs_cur / eggs0_i, qual_i / stk_i, pref_i / stk_i, mem_i / stk_i,
+          yr[j, ]     <- c(yld_i, eggs_cur, qual_i / stk_i, pref_i / stk_i, mem_i / stk_i,
                            tro_i / stk_i, rsd_i / stk_i, qual_i, pref_i, mem_i, tro_i,
                            hb_tot, sum(catch_number_bins * N_cur))
           if (hb_tot > 0) {
@@ -805,8 +783,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
         eggs_prev <- eggs_cur
       }
 
-      # SPR: fished eggs over unfished eggs from the same recruits (ratio of sums)
-      sim_df$SPR[k]               <- SPR_acc     / Eggs0_acc
+      sim_df$SPR[k]               <- SPR_acc     / n50
       # Ratio of sums, not mean of annual ratios: averaging yield_t / R_t
       # inflates YPR by about (1 + rec_cv^2) under lognormal recruitment,
       # because yield_t comes mostly from earlier cohorts.
@@ -885,8 +862,6 @@ run_population_simulation <- function(bin_midpoints, length_bins,
 
     # --- Fished simulation years ---------------------------------------------
     start_year <- min(burnin_years + 1L, Ymax)
-    Rcapacity[seq_len(start_year - 1L)] <- Ro   # burn-in recruitment
-    eggs0_t <- rep(NA_real_, Ymax)
     for (i in start_year:Ymax) {
       if (isTRUE(enable_ddr)) {
         eggs_prev <- max(0, sum(N[i - 1, ] * Fec_bins))
@@ -908,9 +883,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       Yield[i]              <- sum(harvest_weight_bins * N[i, ])
       eggs_t[i]        <- sum(N[i, ] * Fec_bins)
 
-      # SPR = fished eggs over the eggs the same recruits would produce unfished
-      eggs0_t[i]       <- eggs0_at(Rcapacity, i)
-      SPRt[i]          <- eggs_t[i] / eggs0_t[i]
+      # SPR = stock egg production relative to the unfished equilibrium.
+      # Values > 1 occur in favourable recruitment years (biologically meaningful).
+      SPRt[i]          <- eggs_t[i] / SPR_denom
       Mem[i]           <- sum(trophyvul_bins * N[i, ])
       Qual[i]          <- sum(quality_bins * N[i, ])
       PSDq[i]          <- Qual[i] / max(1, sum(stockvul_bins * N[i, ]))
@@ -924,7 +899,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     # --- Summarise last 50 fished years into sim_df row ----------------------
     last_50_start <- max(start_year, Ymax - 49L)
     idx           <- last_50_start:Ymax
-    sim_df$SPR[k]     <- sum(eggs_t[idx]) / sum(eggs0_t[idx])
+    sim_df$SPR[k]     <- mean(SPRt[idx], na.rm = TRUE)
     # Ratio of sums over the final 50 years (see fast path comment).
     sim_df$YPR[k]     <- sum(Yield[idx]) / max(1, sum(Rcapacity[idx]))
     # Annual YPR for the time-series plots: yield_t over this replicate's
@@ -960,7 +935,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     sim_df$PSDP[k]     <- if (has_pref) mean(Pref[idx] / Stk[idx]) else NA_real_
     sim_df$PSDT[k]     <- if (has_tpr) mean(Tro[idx] / Stk[idx]) else NA_real_
     sim_df$RSDX[k]     <- if (has_rsd) mean(Rsdv[idx] / Stk[idx]) else NA_real_
-    yr <- cbind(YPR = Yield[idx], SPR = SPRt[idx], PSD = PSDq[idx],
+    yr <- cbind(YPR = Yield[idx], SPR = eggs_t[idx], PSD = PSDq[idx],
                 PSDP = Pref[idx] / Stk[idx], PSDM = PSDM[idx], PSDT = Tro[idx] / Stk[idx],
                 RSDX = Rsdv[idx] / Stk[idx], QPR = Qual[idx], PPR = Pref[idx],
                 MPR = Mem[idx], TPR = Tro[idx],
