@@ -31,6 +31,7 @@ local({
 options(regsim.workers = 4, regsim.log = "worker.log")
 
 sim_scripts <- c(
+  "scripts/deterministic_grid.R", # line figures (U 0 to 100%, constant recruitment)
   "scripts/crappie_sim_dome.R",   # main results
   "scripts/walleye_sim_dome.R",
   "scripts/lmb_sim.R",

@@ -172,15 +172,25 @@ source("scripts/sim_everything.R")
 ```
 
 reruns every simulation (10,000 replicates per combination, four parallel
-workers, progress in `worker.log`) and then builds the figures and tables:
+workers, progress in `worker.log`) and then builds the figures and tables. It
+starts with `scripts/deterministic_grid.R`, which runs every regulation with
+constant recruitment across exploitation rates from 0 to 100% (about a minute)
+for the line figures.
 
-- `figures/`: six violin figures, two per species (`<species>_spr_ypr.png`
-  and `<species>_psd_mpr_tpr.png`), each with one row per growth rate and the
-  regulations side by side at three exploitation rates
-- `supp figures/`: the same two figures for every species in every
-  sensitivity run, plus `figure_index.csv` for captions
-- `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
+- `figures/`: the line figures `fig1_inputs.png` to
+  `fig6_crappie_exposure.png` and `figS1_memorable_exposure.png` and
+  `figS2_trophy_exposure.png`, and six violin figures, two per species
+  (`<species>_spr_ypr.png` and `<species>_psd_mpr_tpr.png`), each with one row
+  per growth rate and the regulations side by side at three exploitation rates
+- `supp figures/`: the two violin figures for every species in every
+  sensitivity run, plus `figure_index.csv`
+- `deterministic_results.csv`, `exposure_years.csv`,
+  `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
   `supplementary_table_sensitivity_runs.csv`
+
+The figures carry no title text; their captions are in
+`scripts/figure_captions.md`. The figure scripts need the `cowplot`,
+`ggrepel`, `scales`, and `tidyr` packages.
 
 Each script also runs on its own. The scripts work from the regSim folder; if
 R is somewhere else, they move to `Shiny/regSim` in the computer's OneDrive

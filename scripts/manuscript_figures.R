@@ -1,37 +1,57 @@
 # scripts/manuscript_figures.R
 #
-# Builds the six manuscript figures and the CSV files from the .rds files
-# written by the simulation scripts, at growth CV = main_cv.
-# Figure functions are in scripts/figure_functions.R; the same figures for
-# each sensitivity run come from scripts/supplementary_figures.R.
+# Builds the manuscript figures and the CSV files: the line figures from the
+# deterministic runs (scripts/deterministic_grid.R) and the violin figures
+# and summary tables from the stochastic runs written by the simulation
+# scripts, at growth CV = main_cv. Figure functions are in
+# scripts/figure_functions.R and captions in scripts/figure_captions.md; the
+# violin figures for each sensitivity run come from
+# scripts/supplementary_figures.R.
 #
-# Main results (figures):
-#   White Crappie   scripts/crappie_sim_results_dome.rds  (crappie_sim_dome.R)
-#   Walleye         scripts/walleye_sim_results_dome.rds  (walleye_sim_dome.R)
-#   Largemouth Bass scripts/lmb_sim_results.rds           (lmb_sim.R)
+# Inputs:
+#   Deterministic   scripts/deterministic_grid.rds          (deterministic_grid.R)
+#   White Crappie   scripts/crappie_sim_results_dome.rds    (crappie_sim_dome.R)
+#   Walleye         scripts/walleye_sim_results_dome.rds    (walleye_sim_dome.R)
+#   Largemouth Bass scripts/lmb_sim_results.rds             (lmb_sim.R)
 # Sensitivity results (CSV only):
 #   No dome         scripts/crappie_sim_results.rds, scripts/walleye_sim_results.rds
 #   Growth CV 0.10 and 0.20 (from the main results files)
-#   Other runs      scripts/sensitivity_results.rds        (sensitivity_runs.R)
+#   Other runs      scripts/sensitivity_results.rds          (sensitivity_runs.R)
 #
-# Size structure in the figures is PSD (quality-size fish as a proportion of
-# stock-size fish), MPR and TPR (memorable-size and trophy-size fish in the
-# population per 100 recruits), all over the final 50 years. The CSV files
-# also report PSD-M (memorable-size fish as a proportion of stock-size fish)
-# and QPR (quality-size fish per 100 recruits).
+# Size structure in the violin figures is PSD (quality-size fish as a
+# proportion of stock-size fish), MPR and TPR (memorable-size and trophy-size
+# fish in the population per 100 recruits), all over the final 50 years. The
+# CSV files also report PSD-M (memorable-size fish as a proportion of
+# stock-size fish) and QPR (quality-size fish per 100 recruits).
 #
-# Outputs:
-#   figures/<species>_spr_ypr.png          SPR and YPR, and PSD, MPR and TPR
-#   figures/<species>_psd_mpr_tpr.png      (MPR and TPR on log axes), by
-#                                          regulation at three exploitation
-#                                          rates, one row per growth rate;
-#                                          species = crappie, walleye, lmb
-#   all_results_summary.csv                every run, every combination: mean,
-#                                          2.5% and 97.5% quantiles, SD, n
+# Outputs (folder "figures"):
+#   fig1_inputs.png                 maturity, eggs per female and natural
+#                                   mortality by length
+#   fig2_spr_ypr_tradeoff.png       SPR against yield per recruit, U 0 to 100%
+#   fig3_walleye_eggs.png           Walleye eggs by length and mega-spawners
+#   fig4_change_from_reference.png  change from each species' reference
+#                                   regulation
+#   fig5_lmb_discard_mortality.png  Largemouth Bass gains over no regulation
+#   fig6_crappie_exposure.png       White Crappie memorable and trophy fish
+#                                   against years open to harvest
+#   figS1_memorable_exposure.png    memorable fish against years open to
+#                                   harvest, every species and growth rate
+#   figS2_trophy_exposure.png       the same for trophy fish
+#   <species>_spr_ypr.png           violin figures: SPR and YPR, and PSD, MPR
+#   <species>_psd_mpr_tpr.png       and TPR (MPR and TPR on log axes), by
+#                                   regulation at three exploitation rates,
+#                                   one row per growth rate; species =
+#                                   crappie, walleye, lmb
+# and in the regSim folder:
+#   deterministic_results.csv       every deterministic run (U 0 to 100%)
+#   exposure_years.csv              years open to harvest before memorable and
+#                                   trophy length, by regulation and growth
+#   all_results_summary.csv         every stochastic run, every combination:
+#                                   mean, 2.5% and 97.5% quantiles, SD, n
 #   supplementary_table_sensitivity.csv    each sensitivity run next to the
-#                                          main result for the same combination
+#                                   main result for the same combination
 #   supplementary_table_sensitivity_runs.csv  what each sensitivity run
-#                                          changed and why
+#                                   changed and why
 
 # Work from the regSim folder: stay there if R is already in it, otherwise go
 # to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
@@ -50,6 +70,32 @@ source("scripts/figure_functions.R")
 
 # Growth CV (length at age) shown in the figures and used as the main case.
 main_cv <- 0.15
+
+dir.create("figures", showWarnings = FALSE)
+save_fig <- function(p, file, width, height)
+  ggsave(file.path("figures", file), p, width = width, height = height, dpi = 300, bg = "white")
+
+# ── Line figures (deterministic runs) ────────────────────────────────────────
+grid <- readRDS("scripts/deterministic_grid.rds")
+res  <- grid$results
+save_fig(fig_inputs(),                                   "fig1_inputs.png",                9, 7.5)
+save_fig(fig_tradeoff(res),                              "fig2_spr_ypr_tradeoff.png",      9, 12)
+save_fig(fig_walleye_eggs(grid),                         "fig3_walleye_eggs.png",          9, 9)
+save_fig(fig_change(res),                                "fig4_change_from_reference.png", 9, 6.6)
+save_fig(fig_lmb_discard(res),                           "fig5_lmb_discard_mortality.png", 9, 5.4)
+save_fig(fig_exposure(res, grid$exposure),               "fig6_crappie_exposure.png",      9, 6.9)
+save_fig(fig_exposure_supp(res, grid$exposure, "MPR"),   "figS1_memorable_exposure.png",   9, 10.5)
+save_fig(fig_exposure_supp(res, grid$exposure, "TPR"),   "figS2_trophy_exposure.png",      9, 10.5)
+
+res |>
+  mutate(species = species_name[species]) |>
+  select(species, scenario, growth_preset, DisMort, U, SPR, YPR, MPR, TPR, QPR, PSD, PSDM,
+         HPR, DPR, Pmat, Popt, Pmega) |>
+  mutate(across(where(is.numeric), \(x) round(x, 5))) |>
+  write.csv("deterministic_results.csv", row.names = FALSE)
+grid$exposure |>
+  mutate(species = species_name[species], across(where(is.numeric), \(x) round(x, 4))) |>
+  write.csv("exposure_years.csv", row.names = FALSE)
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each
 # combination, for every output regSim reports (regSim::metric_info()).
@@ -73,7 +119,7 @@ summarise_results <- function(df, analysis) {
     )
 }
 
-# ── Main results ─────────────────────────────────────────────────────────────
+# ── Main results (stochastic runs) ───────────────────────────────────────────
 crappie_all <- read_results("scripts/crappie_sim_results_dome.rds")
 walleye_all <- read_results("scripts/walleye_sim_results_dome.rds")
 lmb_all     <- read_results("scripts/lmb_sim_results.rds")
@@ -89,19 +135,16 @@ walleye <- walleye_all |> filter(growth_cv == main_cv) |> mutate(scenario = shor
 lmb     <- lmb_all     |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
 rm(crappie_all, walleye_all, lmb_all)
 
-dir.create("figures", showWarnings = FALSE)
-
-# Two figures per species (SPR and YPR; PSD, MPR and TPR), each with one row
-# per growth rate (Largemouth Bass: southern presets, see R/growth_presets.R).
+# Two violin figures per species (SPR and YPR; PSD, MPR and TPR), each with one
+# row per growth rate (Largemouth Bass: southern presets, see R/growth_presets.R).
 # Regulations and exploitation rates for each species are in species_figs
 # (scripts/figure_functions.R).
 main <- list(white_crappie = crappie, walleye = walleye, lmb_south = lmb)
 for (sp in names(main)) for (metrics in figure_sets) {
   size <- violin_size(3, length(metrics))
-  ggsave(sprintf("figures/%s_%s.png", species_figs[[sp]]$tag,
-                 tolower(paste(metrics, collapse = "_"))),
-         make_violin_figure(main[[sp]], sp, metrics),
-         width = size[1], height = size[2], dpi = 300)
+  save_fig(make_violin_figure(main[[sp]], sp, metrics),
+           sprintf("%s_%s.png", species_figs[[sp]]$tag, tolower(paste(metrics, collapse = "_"))),
+           size[1], size[2])
 }
 
 
@@ -189,7 +232,10 @@ all_summary |>
 
 # ── Supplementary table: sensitivity run design ──────────────────────────────
 # One row per sensitivity run: what changed from the main settings and why.
-# Each run changes one setting; everything else matches the main runs.
+# Each run changes one setting; everything else matches the main runs. Preset
+# values come from regSim, so the table stays in step with the presets.
+fec <- function(k) format(get_species_preset(k)$fec_exp)
+M   <- function(k, g) format(get_growth_preset(k, g)$nat_mort)
 data.frame(
   `Sensitivity run` = c("No dome", "Fixed M", "Fecundity exp 1.0",
                         "Walleye dome 560-620 mm", "LMB dome 510-619 mm",
@@ -204,8 +250,15 @@ data.frame(
                          "Slow, moderate, fast"),
   `Change from main settings` = c(
     "Sigmoid capture vulnerability (no decline for the largest fish) instead of dome-shaped",
-    "Natural mortality held at the moderate-growth value (White Crappie 0.374, Walleye 0.465) instead of varying with growth (slow 0.325 and fast 0.691 for White Crappie; slow 0.375 and fast 0.585 for Walleye)",
-    "Fecundity proportional to weight (exponent 1.0) instead of 1.27 (White Crappie) or 1.18 (Walleye, Largemouth Bass)",
+    sprintf(paste("Natural mortality held at the moderate-growth value (White Crappie %s, Walleye %s)",
+                  "instead of varying with growth (slow %s and fast %s for White Crappie;",
+                  "slow %s and fast %s for Walleye)"),
+            M("white_crappie", "moderate"), M("walleye", "moderate"),
+            M("white_crappie", "slow"), M("white_crappie", "fast"),
+            M("walleye", "slow"), M("walleye", "fast")),
+    sprintf(paste("Fecundity proportional to weight (exponent 1.0) instead of %s (White Crappie),",
+                  "%s (Walleye) or %s (Largemouth Bass)"),
+            fec("white_crappie"), fec("walleye"), fec("lmb_south")),
     "Dome with 99% capture vulnerability at 560 mm and 50% at 620 mm instead of 430 and 600 mm",
     "Dome with 99% capture vulnerability at 510 mm (memorable length) and 50% at 619 mm (L-infinity) instead of sigmoid capture",
     "Coefficient of variation of length at age 0.10 instead of 0.15",
@@ -213,7 +266,7 @@ data.frame(
   Purpose = c(
     "Effect of the dome-shaped capture vulnerability from Miranda and Dorr (2000) and Serns and Kempinger (1981)",
     "Separates growth from natural mortality, which is tied to growth (White Crappie M = K; Walleye M = 1.5K); moderate growth is unchanged so is not rerun",
-    "Whether results depend on larger fish producing disproportionately more eggs",
+    "Whether results depend on how egg production scales with female weight",
     "Dome lengths from Newby et al. (2000) catchability at ages 3-5 versus 6-8, converted to lengths with moderate growth",
     "What a dome would do for Largemouth Bass; placeholder lengths with no supporting data",
     "Individual variation in growth",
@@ -222,5 +275,6 @@ data.frame(
 ) |>
   write.csv("supplementary_table_sensitivity_runs.csv", row.names = FALSE)
 
-cat("Saved figures/*.png, all_results_summary.csv, supplementary_table_sensitivity.csv,",
+cat("Saved figures/*.png, deterministic_results.csv, exposure_years.csv,",
+    "all_results_summary.csv, supplementary_table_sensitivity.csv,",
     "supplementary_table_sensitivity_runs.csv\n")

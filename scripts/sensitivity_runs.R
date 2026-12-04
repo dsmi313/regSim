@@ -13,7 +13,8 @@
 #                        scenarios no longer differ in M (crappie M = K; Walleye
 #                        M = 1.5K). Moderate growth is unchanged from the main run.
 #   "Fecundity exp 1.0"  All three species. Fecundity proportional to weight
-#                        (isometric) instead of 1.27 (crappie) or 1.18.
+#                        (isometric) instead of the preset exponents (White
+#                        Crappie 1.27, Walleye 0.95, Largemouth Bass 0.97).
 #   "Walleye dome 560-620 mm"  Walleye dome from Newby et al. (2000) ages 3-5 vs
 #                        6-8 converted to lengths with moderate growth, instead
 #                        of 430-600 mm (Serns and Kempinger 1981).
@@ -55,15 +56,15 @@ set.seed(2026)
 
 # ── Scenario tables (copied from the main scripts) ───────────────────────────
 crappie_scen <- data.frame(
-  scenario         = c("Min. length 254 mm (10 in.)", "Max. length 305 mm (12 in.)",
-                       "No regulation", "Slot 254-356 mm (10-14 in.)"),
-  Harvlim          = c(254, 0, 0, 254),
-  enable_slot      = c(FALSE, FALSE, FALSE, TRUE),
-  slot_type        = c("harvest", "harvest", "harvest", "harvest"),
-  slot_upper       = c(NA_real_, NA_real_, NA_real_, 356),
-  enable_max_limit = c(FALSE, TRUE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, 305, NA_real_, NA_real_),
-  DisMort          = c(0.09, 0.09, 0.09, 0.09),
+  scenario         = c("Max. 305 mm", "No regulation", "Harvest slot 254-356 mm",
+                       "Min. 254 mm", "Min. 279 mm"),
+  Harvlim          = c(0, 0, 254, 254, 279),
+  enable_slot      = c(FALSE, FALSE, TRUE, FALSE, FALSE),
+  slot_type        = c("harvest", "harvest", "harvest", "harvest", "harvest"),
+  slot_upper       = c(NA_real_, NA_real_, 356, NA_real_, NA_real_),
+  enable_max_limit = c(TRUE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(305, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.09, 0.09, 0.09, 0.09, 0.09),
   stringsAsFactors = FALSE
 )
 crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
@@ -71,15 +72,15 @@ crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
                         U_category = c("Low", "Moderate", "High"))
 
 walleye_scen <- data.frame(
-  scenario         = c("Min. length 356 mm (14 in.)", "Min. length 457 mm (18 in.)",
-                       "Harvest slot 356-457 mm"),
-  Harvlim          = c(356, 457, 356),
-  enable_slot      = c(FALSE, FALSE, TRUE),
-  slot_type        = c("harvest", "harvest", "harvest"),
-  slot_upper       = c(NA_real_, NA_real_, 457),
-  enable_max_limit = c(FALSE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, NA_real_, NA_real_),
-  DisMort          = c(0.10, 0.10, 0.10),
+  scenario         = c("Min. 356 mm", "Min. 457 mm", "Min. 508 mm",
+                       "Harvest slot 356-457 mm", "Harvest slot 406-559 mm"),
+  Harvlim          = c(356, 457, 508, 356, 406),
+  enable_slot      = c(FALSE, FALSE, FALSE, TRUE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest", "harvest", "harvest"),
+  slot_upper       = c(NA_real_, NA_real_, NA_real_, 457, 559),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.10, 0.10, 0.10, 0.10, 0.10),
   stringsAsFactors = FALSE
 )
 walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
@@ -87,17 +88,17 @@ walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
                         U_category = c("Low", "Moderate", "High"))
 
 lmb_scen <- data.frame(
-  scenario         = c("Min. length 305 mm, low mortality",
-                       "Min. length 305 mm, high mortality",
-                       "Protective slot 305-508 mm, low mortality",
-                       "Protective slot 305-508 mm, high mortality"),
-  Harvlim          = c(305, 305, 305, 305),
-  enable_slot      = c(FALSE, FALSE, TRUE, TRUE),
-  slot_type        = c("harvest", "harvest", "protective", "protective"),
-  slot_upper       = c(NA_real_, NA_real_, 508, 508),
-  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_),
-  DisMort          = c(0.05, 0.20, 0.05, 0.20),
+  scenario         = c("No regulation",
+                       "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30",
+                       "Protected slot 305-508 mm, D = 0.05",
+                       "Protected slot 305-508 mm, D = 0.30"),
+  Harvlim          = c(0, 305, 305, 305, 305),
+  enable_slot      = c(FALSE, FALSE, FALSE, TRUE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest", "protective", "protective"),
+  slot_upper       = c(NA_real_, NA_real_, NA_real_, 508, 508),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.05, 0.05, 0.30, 0.05, 0.30),
   stringsAsFactors = FALSE
 )
 lmb_U <- data.frame(U_label = c("Low", "Moderate", "High"),

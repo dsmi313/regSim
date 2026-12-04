@@ -1,5 +1,38 @@
 # regSim 0.2.0
 
+* SPR is again fished egg production divided by unfished equilibrium egg
+  production (the average over the last 10 years of the deterministic,
+  unfished burn-in), so recruitment variability shows in SPR and single
+  replicates can exceed 1. The earlier change that divided by the eggs the
+  same recruits would have produced unfished is undone, with its two tests.
+  With constant recruitment both give the traditional per-recruit SPR.
+* New case-study regulations, at most five per species. White Crappie: no
+  regulation, 254-mm and 279-mm minimum length limits, a 305-mm maximum
+  length limit, and a 254-356 mm harvest slot. Walleye: 356-, 457- and 508-mm
+  minimum length limits and 356-457 and 406-559 mm harvest slots. Largemouth
+  Bass: no regulation, a 305-mm minimum length limit, and a 305-508 mm
+  protected slot, the last two at discard mortality 0.05 and 0.30 (high
+  discard mortality was 0.20; 0.30 tests the threshold in Allen, Walters and
+  Myers 2008). Scenario names in the results are now the labels the figures
+  use (for example "Min. 254 mm", "Min. 305 mm, D = 0.30"); results saved
+  with the older names are still read.
+* New `scripts/deterministic_grid.R`: every regulation at every growth rate
+  across exploitation rates from 0 to 100% in steps of 1% with constant
+  recruitment, the years fish are open to harvest before memorable and trophy
+  length, and Walleye egg production by length. `sim_everything.R` runs it
+  first.
+* New manuscript figures (`scripts/manuscript_figures.R`, one function per
+  figure in `scripts/figure_functions.R`): model inputs by length; SPR against
+  yield per recruit; Walleye eggs and mega-spawners; change from each
+  species' reference regulation; Largemouth Bass gains over no regulation at
+  both discard mortalities; White Crappie exposure to harvest before
+  memorable size; and the exposure figures for every species (S1, S2). The
+  violin figures stay, for the main runs and every sensitivity run. Figures
+  carry no title text; captions are in `scripts/figure_captions.md`. Each
+  regulation keeps one color in every figure.
+* The sensitivity-run table takes fecundity exponents and natural mortality
+  from the presets (the fecundity text had the old exponents).
+
 * New size-structure outputs: PSD (the proportion of stock-size fish that are
   quality size, averaged over the final 50 years like PSD-M) and quality fish
   per 100 recruits (`QPR`, computed like `MPR` with the quality length as the
