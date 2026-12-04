@@ -24,7 +24,8 @@
 # Linf goes with low K. Linf is rounded to 1 mm, K to 0.001 and t0 to 0.01
 # (halves round up, as in Excel).
 #
-# Natural mortality: M = K for crappies (as in Smith et al. 2025, Table 1),
+# Natural mortality: M = K for crappies (Smith et al. 2025: the mean of
+# several M estimators was roughly K),
 # M = 1.5 K for Walleye and the
 # catfishes (Jensen 1996), and the Beamesderfer and North (1995) Table 2
 # means for black bass (0.46 Largemouth Bass, 0.43 Smallmouth Bass).

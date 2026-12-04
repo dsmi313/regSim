@@ -1,7 +1,8 @@
 # regSim 0.2.0
 
 * Citation check (no model values changed). Crappie M = K is now credited to
-  Smith et al. (2025, Table 1), not Pauly (1980); M = 1.5K is described as
+  Smith et al. (2025), where the mean of several M estimators was roughly K
+  (Supplement 1), not Pauly (1980); M = 1.5K is described as
   Jensen's (1996) theoretical ratio, not a median for freshwater fishes; the
   Beamesderfer and North (1995) notes now give the 40 and 29 populations with
   M estimates and say the 23-35% shortfall is for Pauly's regression; the

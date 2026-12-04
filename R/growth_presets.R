@@ -6,7 +6,9 @@
 #' Natural mortality defaults follow species-specific conventions:
 #' \itemize{
 #'   \item Crappie (white, black): \eqn{M = K}, as in Smith et al. (2025,
-#'     Fisheries 50:151-162, Table 1), where M equals K at each growth rate.
+#'     Fisheries 50:151-162): the mean of several M estimators (Pauly, Hoenig,
+#'     Jensen, Lorenzen) was roughly equal to K at each growth rate
+#'     (Supplement 1), so M was set equal to K (Table 1).
 #'   \item Largemouth and smallmouth bass: fixed literature instantaneous M
 #'     (0.46 and 0.43, respectively) from Beamesderfer and North (1995, N. Am.
 #'     J. Fish. Manage. 15:688-704, Table 2). These are the Table 2 means; the
@@ -39,7 +41,8 @@ get_growth_preset <- function(species, preset) {
   # and K are negatively correlated among populations, so large Linf goes with
   # low K.
   presets <- list(
-    # Crappie: M = K, as in Smith et al. (2025) Table 1
+    # Crappie: M = K, as in Smith et al. (2025): the mean of several M
+    # estimators was roughly K at each growth rate (Supplement 1)
     # White Crappie: slow and moderate are the Allen and Miranda (1995) curves
     # (mean minus 1 SD and mean of 65 lake-years); fast is the Texas curve from
     # Smith et al. (2025), because Texas crappie grow faster than 1 SD above
