@@ -283,41 +283,77 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
 fig_tradeoff <- function(res) {
   W <- 2.6; H <- 2.0; yspan <- 1.02 * 1.1   # panel size on the page (in.) and SPR axis span
   th <- theme_line()
-  # Where curves run on top of each other, nudge them apart perpendicular to
-  # their path on the page, like parallel lines on a transit map. Curves keep
-  # their order from the inside to the outside (ranked by SPR at half the
-  # smallest maximum yield in the panel), a curve with no neighbor within two
-  # bundle widths is not moved, and the nudge eases in from U = 0 so every
-  # curve still starts at SPR 100%.
-  nudge_curves <- function(d, pitch = 0.022) {
+  # Where curves run on top of each other, nudge them apart on the page, like
+  # parallel lines on a transit map. Along the line at right angles to a curve
+  # through each of its points, curves closer than `gap` inches are spread to
+  # that gap by the smallest moves that do it (least squares, so a bundle stays
+  # centered on its true position), and curves already `gap` or more apart are
+  # not moved. Curves within half a gap of each other keep one order (by mean
+  # yield per recruit at SPR 50% to 95%), so curves that run together do not
+  # braid. The gap opens over the first `fan` inches of each curve, so every
+  # curve still starts at SPR 100% and the bundle fans out from there. The
+  # nudge is full where SPR is 50% or more and fades to nothing at 30% SPR, so
+  # curves sit at their true values where they cross 30% SPR and below.
+  nudge_curves <- function(d, gap = 0.06, fan = 1, spr_full = 0.5, spr_zero = 0.3) {
+    # Signed distance from each point (X, Y) along its normal (nx, ny) to the
+    # nearest crossing of curve (bx, by); NA where the line misses that curve
+    offsets <- function(X, Y, nx, ny, bx, by) {
+      x1 <- head(bx, -1); y1 <- head(by, -1); dx <- diff(bx); dy <- diff(by)
+      vapply(seq_along(X), function(p) {
+        det <- ny[p] * dx - nx[p] * dy
+        rx <- x1 - X[p]; ry <- y1 - Y[p]
+        lam <- (ry * dx - rx * dy) / det
+        mu  <- (nx[p] * ry - ny[p] * rx) / det
+        lam <- lam[is.finite(lam) & mu >= 0 & mu <= 1 & abs(lam) < 1]
+        if (length(lam)) lam[which.min(abs(lam))] else NA_real_
+      }, 0)
+    }
+    # Running mean over 9 points; the window narrows near the ends so the first
+    # point (U = 0) keeps no shift
+    smooth9 <- function(x) {
+      n <- length(x)
+      vapply(seq_len(n), function(i) { h <- min(4, i - 1, n - i); mean(x[(i - h):(i + h)]) }, 0)
+    }
+    # Positions moved to at least `gp` apart with the least total squared move
+    spread <- function(pos, k, gp) {
+      o <- order(pos + 0.5 * gap * k); n <- length(o); s <- gp * (seq_len(n) - 1)
+      q <- numeric(n); q[o] <- (if (n > 1) isoreg(pos[o] - s)$yf else pos[o]) + s; q
+    }
     d <- d |> group_by(growth_f) |> mutate(xspan = 1.06 * max(YPR)) |> ungroup() |>
       mutate(X = YPR / xspan * W, Y = SPR / yspan * H)
-    sc <- d |> group_by(growth_f, scen) |> mutate(maxY = max(YPR)) |> group_by(growth_f) |>
-      mutate(ref = 0.5 * min(maxY)) |> group_by(growth_f, scen) |>
-      summarise(score = { k <- seq_len(which.max(YPR)); approx(YPR[k], SPR[k], xout = first(ref))$y },
-                .groups = "drop") |>
+    sc <- d |> group_by(growth_f, scen) |>
+      summarise(score = mean(approx(SPR, YPR, xout = seq(spr_full, 0.95, 0.05), rule = 2,
+                                    ties = mean)$y), .groups = "drop") |>
       group_by(growth_f) |> mutate(k = rank(score, ties.method = "first") - (n() + 1) / 2) |>
       ungroup()
-    d <- left_join(d, select(sc, growth_f, scen, k), by = c("growth_f", "scen"))
-    d$dmin <- NA_real_
-    for (g in unique(d$growth_f)) {
-      i <- which(d$growth_f == g)
-      for (s in unique(d$scen[i])) {
-        a <- i[d$scen[i] == s]; b <- i[d$scen[i] != s]
-        d$dmin[a] <- vapply(a, function(j) min(sqrt((d$X[b] - d$X[j])^2 + (d$Y[b] - d$Y[j])^2)), 0)
-      }
-    }
-    near <- pitch * (2 * max(abs(d$k)) + 1)
-    d |> group_by(growth_f, scen) |> arrange(U, .by_group = TRUE) |>
-      mutate(w = pmin(1, pmax(0, (2 * near - dmin) / near)),
-             w = coalesce(as.numeric(stats::filter(w, rep(1 / 15, 15), sides = 2)), w),
-             tx = lead(X, default = last(X)) - lag(X, default = first(X)),
+    d <- left_join(d, select(sc, growth_f, scen, k), by = c("growth_f", "scen")) |>
+      group_by(growth_f, scen) |> arrange(U, .by_group = TRUE) |>
+      mutate(tx = lead(X, default = last(X)) - lag(X, default = first(X)),
              ty = lead(Y, default = last(Y)) - lag(Y, default = first(Y)),
              nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
-             t = pmin(1, U / 0.15),
-             shift = k * pitch * w * t^2 * (3 - 2 * t),
+             r = pmin(1, c(0, cumsum(sqrt(diff(X)^2 + diff(Y)^2))) / fan), r = r * (2 - r)) |>
+      ungroup()
+    d$q <- 0
+    for (gr in unique(d$growth_f)) {
+      i  <- which(d$growth_f == gr)
+      cv <- split(i, droplevels(d$scen[i]))
+      kk <- vapply(cv, function(j) d$k[j[1]], 0)
+      for (a in seq_along(cv)) {
+        ia  <- cv[[a]]
+        lam <- vapply(cv[-a], function(ib) offsets(d$X[ia], d$Y[ia], d$nx[ia], d$ny[ia],
+                                                   d$X[ib], d$Y[ib]), numeric(length(ia)))
+        d$q[ia] <- vapply(seq_along(ia), function(p) {
+          pos <- c(0, lam[p, ]); ok <- !is.na(pos)
+          spread(pos[ok], c(kk[a], kk[-a])[ok], gap * d$r[ia[p]])[1]
+        }, 0)
+      }
+    }
+    d |> group_by(growth_f, scen) |>
+      mutate(q = smooth9(q),
+             g = pmin(1, pmax(0, (SPR - spr_zero) / (spr_full - spr_zero))),
+             shift = q * g^2 * (3 - 2 * g),
              YPR = (X + shift * nx) * xspan / W, SPR = (Y + shift * ny) * yspan / H) |>
-      ungroup() |> select(-X, -Y, -tx, -ty, -nx, -ny, -t)
+      ungroup() |> select(-X, -Y, -tx, -ty, -nx, -ny, -r, -q, -g)
   }
   rows <- lapply(fig_species, function(sp) {
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels; tc <- u_colors(sp)

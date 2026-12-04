@@ -40,8 +40,9 @@ curve at the three exploitation rates used in the stochastic runs, light to
 dark from low to high U, with each rate labeled once. Largemouth Bass
 regulations are shown at discard mortality (D) 0.05 (solid) and 0.30
 (dashed). The dashed horizontal line marks 30% SPR. Where curves would lie on
-top of each other they are offset perpendicular to their path, by at most 2.5
-percentage points of SPR, so every curve stays visible.
+top of each other they are spread apart, by at most 5 percentage points of
+SPR, so every curve stays visible. The spread fades out between 50% and 30%
+SPR, so curves are at their true values at 30% SPR and below.
 
 **Figure 3.** [fig3_walleye_eggs.png] Walleye egg production under each
 regulation at slow, moderate and fast growth. (A) Eggs per recruit in each
