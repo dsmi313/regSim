@@ -1,5 +1,19 @@
 # regSim 0.2.0
 
+* Citation check (no model values changed). Crappie M = K is now credited to
+  Smith et al. (2025, Table 1), not Pauly (1980); M = 1.5K is described as
+  Jensen's (1996) theoretical ratio, not a median for freshwater fishes; the
+  Beamesderfer and North (1995) notes now give the 40 and 29 populations with
+  M estimates and say the 23-35% shortfall is for Pauly's regression; the
+  Allen and Pine (2000) Largemouth Bass record is described as the
+  Beamesderfer and North 75th-percentile curve, not a single-lake fit; the
+  Walleye fecundity exponent note gives 9 study-years, as
+  `derive_presets.R` computes; the White Crappie maturity note cites
+  Bunnell et al. (2005), Meyer et al. (2021) and Hammers and Miranda (1991).
+  In the app, Smith et al. (2025) is cited as Fisheries 50:151-162, the tau
+  help text matches Ahrens et al. (2020, Table 2), the maturity ogive is
+  called cumulative normal, and the About tab lists a full reference for
+  every work the app cites.
 * Experimental density-dependent growth (`enable_ddg`, `ddg_tau` in
   `run_population_simulation()`, `run_yield_curve()`,
   `run_uncertainty_simulation()`, and the app under Growth Dynamics). Each
