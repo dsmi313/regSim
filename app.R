@@ -44,7 +44,8 @@ ui <- fluidPage(
       numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
       numericInput("wl_b", "b (exponent):", value = 3.38, min = 2.5, max = 4.0, step = 0.01),
       
-      numericInput("mat_size", "Maturity Size (mm):", value = 200, min = 50, max = 500, step = 10),
+      numericInput("mat_size", "Length at 50% Maturity (mm):", value = 200, min = 50, max = 800, step = 10),
+      numericInput("mat_sd", "SD of Length at Maturity (mm):", value = 20, min = 1, max = 200, step = 1),
       helpText(tags$small(tags$em("Fish at this size are sexually mature"))),
       
       numericInput("stock_size", "Stock Size (mm):", value = 130, min = 50, max = 400, step = 1),
@@ -78,6 +79,18 @@ ui <- fluidPage(
         br(),
         checkboxInput("enable_depensation", "Enable Depensation (Allee Effects)", value = FALSE),
         helpText(tags$small(tags$em("When enabled, recruitment is multiplied by (SSB / 0.2 SSB0)^2 when spawning stock falls below 20% of unfished, so it drops off steeply toward zero. Simulates mate-finding failure, predator swamping failure, and other critical thresholds.")))
+      ),
+      br(),
+
+      # Density-Dependent Growth (Experimental)
+      h4("Growth Dynamics (Experimental)", style = "color: orange;"),
+      checkboxInput("enable_ddg", "Enable Density-Dependent Growth", value = FALSE),
+      helpText(tags$small(tags$em(tags$strong("⚠️ Experimental:"), " When disabled (default), every year uses the growth curve below. When enabled, L∞ changes each year with the total number of fish (K stays the same): at unfished density growth equals the curve below, and with fewer fish they grow toward a larger L∞ (Walters and Post 1993; Ahrens et al. 2020). Natural mortality follows, since M depends on length. Runs are slower."))),
+      conditionalPanel(
+        condition = "input.enable_ddg == true",
+        sliderInput("ddg_tau", "L∞ multiplier at very low density (τ):",
+                    min = 1, max = 1.5, value = 1.11, step = 0.01),
+        helpText(tags$small(tags$em("How much larger L∞ gets as density falls toward zero. 1 = no effect. The default 1.11 is the 11% decline in L∞ from low to unfished density used by Ahrens et al. (2020), from Lorenzen and Enberg (2002); Ahrens et al. explored 1 to 1.5.")))
       ),
       br(),
       
@@ -317,15 +330,16 @@ ui <- fluidPage(
                  h4("Multi-Species Capability"),
                  p("The model includes presets for multiple species with standardized parameters:"),
                  tags$ul(
-                   tags$li(strong("White Crappie:"), "Empirical parameters from Smith et al. (2025)"),
+                   tags$li(strong("White Crappie:"), "Parameters from Smith et al. (2025); slow and moderate growth from Allen and Miranda (1995), fast growth from Texas reservoirs (Smith et al. 2025)"),
                    tags$li(strong("Black Crappie:"), "FishBase median weight-length and growth parameters"),
-                   tags$li(strong("Walleye:"), "FishBase median parameters"),
+                   tags$li(strong("Walleye:"), "Growth from 44 FishBase records and the 74 populations in Quist et al. (2003, Table A.1)"),
                    tags$li(strong("Largemouth Bass (North) and (South):"), "Separate northern and southern growth presets (see below)"),
                    tags$li(strong("Smallmouth Bass:"), "FishBase median parameters"),
                    tags$li(strong("Channel Catfish:"), "FishBase median parameters"),
                    tags$li(strong("Blue Catfish:"), "FishBase median parameters"),
                    tags$li(strong("Custom:"), "Enter your own species-specific parameters")
                  ),
+                 p("Growth presets for Black Crappie, Walleye, Smallmouth Bass and the catfishes are quartiles of published von Bertalanffy estimates: slow pairs the 75th percentile of Linf with the 25th percentile of K and t0, moderate uses the medians, and fast pairs the 25th percentile of Linf with the 75th percentile of K and t0. Linf and K are negatively correlated among populations, so large Linf goes with low K. inst/extdata/growth_records.csv in the regSim repository lists every record, and inst/extdata/growth_defaults.R builds the presets from it."),
                  br(),
                  h4("Largemouth Bass growth presets: North and South"),
                  p("Largemouth Bass grow differently with latitude: southern populations grow faster in their first years, and northern populations grow slower and live longer (Beamesderfer and North 1995; Helser and Lai 2004). The app therefore offers two Largemouth Bass options. Choose the one closest to your water body."),
@@ -347,11 +361,16 @@ ui <- fluidPage(
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
                    tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt stock-recruitment with configurable steepness"),
+                    tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
                    tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
                    tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
-                   tags$li(strong("Fecundity:"), "Weight-based egg production scaled by logistic maturity ogive"),
+                   tags$li(strong("Natural mortality:"), "Length-inverse (Lorenzen 2022): M falls in proportion to 1/length, ",
+                           "scaled so unfished stock-size and larger fish average the adult M entered"),
+                   tags$li(strong("Fecundity:"), "Eggs per kg times weight raised to a species exponent, for the female ",
+                           "half of the population, from published fecundity studies; scaled by a logistic ",
+                           "maturity ogive whose width comes from maturity data where available"),
                    tags$li(strong("MSY analysis:"), "Maximum Sustainable Yield calculated from equilibrium yield and recruitment curves")
                  ),
                  br(),
@@ -385,6 +404,8 @@ ui <- fluidPage(
                  p("Allen, M.S. and W.E. Pine III. 2000. Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation. North American Journal of Fisheries Management 20:672-682."),
                  p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416."),
                  p("Jensen, A.L. 1996. Beverton and Holt life history invariants result from optimal trade-off of reproduction and survival. Canadian Journal of Fisheries and Aquatic Sciences 53:820-822."),
+                 p("Allen, M.S. and L.E. Miranda. 1995. An evaluation of the value of harvest restrictions in managing crappie fisheries. North American Journal of Fisheries Management 15:766-772. (White Crappie slow and moderate growth.)"),
+                 p("Quist, M.C., C.S. Guy, R.D. Schultz, and J.L. Stephen. 2003. Latitudinal comparisons of walleye growth in North America and factors influencing growth of walleyes in Kansas reservoirs. North American Journal of Fisheries Management 23:677-692. (Walleye growth records.)"),
                  p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass; growth-based M regressions were found inappropriate for point estimates in these species.)"),
                  p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
                  p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
@@ -412,7 +433,8 @@ server <- function(input, output, session) {
   observeEvent(input$species, {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
-    ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on"))
+    ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
+                                              "eggs_per_kg", "female_frac"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
@@ -472,6 +494,12 @@ server <- function(input, output, session) {
 
       sp_preset <- get_species_preset(input$species)
       fec_exp   <- if (!is.null(sp_preset)) sp_preset$fec_exp else 1.18
+      # Data-based ogive width and egg units from the species preset; custom
+      # species keep the relative-units defaults.
+      fec_args  <- list(
+        eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
+        female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1
+      )
 
       gm <- make_growth_matrix(
         Linf = growth_params$Linf, vbk = growth_params$vbk, t0 = growth_params$t0,
@@ -487,6 +515,12 @@ server <- function(input, output, session) {
         quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
+        mat_sd           = input$mat_sd, eggs_per_kg = fec_args$eggs_per_kg,
+        female_frac      = fec_args$female_frac,
+        # Length-inverse natural mortality (Lorenzen 2022), calibrated so
+        # unfished stock-size fish average the adult M entered above
+        mort_method      = "lorenzen",
+        Growth_matrix    = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
@@ -511,6 +545,10 @@ server <- function(input, output, session) {
         enable_ddr         = isTRUE(input$enable_ddr),
         steepness          = input$steepness,
         enable_depensation = isTRUE(input$enable_depensation),
+        enable_ddg         = isTRUE(input$enable_ddg),
+        ddg_tau            = input$ddg_tau,
+        mean_length_at_age = gm$mean_length_at_age,
+        vbk                = input$vbk,
         collect_full_output = TRUE,
         progress_fn = function(k, n) incProgress(1/n, detail = paste("Simulation", k, "of", n))
       )
@@ -561,6 +599,9 @@ server <- function(input, output, session) {
               quality_size     = input$quality_size,
               wl_a             = input$wl_a,       wl_b           = input$wl_b,
               nat_mort         = input$nat_mort,   fec_exp        = fec_exp,
+              mat_sd           = input$mat_sd, eggs_per_kg = fec_args$eggs_per_kg,
+              female_frac      = fec_args$female_frac,
+              mort_method      = "lorenzen", mort_ref_length = vc$mort_ref_length,
               enable_slot      = isTRUE(input$enable_slot),
               slot_type        = input$slot_type,
               slot_upper       = input$slot_upper,
@@ -590,6 +631,10 @@ server <- function(input, output, session) {
             enable_ddr         = isTRUE(input$enable_ddr),
             steepness          = input$steepness,
             enable_depensation = isTRUE(input$enable_depensation),
+            enable_ddg         = isTRUE(input$enable_ddg),
+            ddg_tau            = input$ddg_tau,
+            mean_length_at_age = gm_k$mean_length_at_age,
+            vbk                = if (growth_cv_unc > 0) growth_samps$vbk[k] else input$vbk,
             collect_full_output = TRUE
           )
           ypr_list[[k]]  <- sim_k$all_YPR
@@ -1476,6 +1521,12 @@ server <- function(input, output, session) {
 
       sp_preset <- get_species_preset(input$species)
       fec_exp   <- if (!is.null(sp_preset)) sp_preset$fec_exp else 1.18
+      # Data-based ogive width and egg units from the species preset; custom
+      # species keep the relative-units defaults.
+      fec_args  <- list(
+        eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
+        female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1
+      )
 
       gm <- make_growth_matrix(
         Linf = growth_params$Linf, vbk = growth_params$vbk, t0 = growth_params$t0,
@@ -1491,6 +1542,12 @@ server <- function(input, output, session) {
         quality_size     = input$quality_size,
         wl_a             = input$wl_a,     wl_b    = input$wl_b,
         nat_mort         = input$nat_mort, fec_exp = fec_exp,
+        mat_sd           = input$mat_sd, eggs_per_kg = fec_args$eggs_per_kg,
+        female_frac      = fec_args$female_frac,
+        # Length-inverse natural mortality (Lorenzen 2022), calibrated so
+        # unfished stock-size fish average the adult M entered above
+        mort_method      = "lorenzen",
+        Growth_matrix    = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
@@ -1517,6 +1574,10 @@ server <- function(input, output, session) {
         enable_ddr         = isTRUE(input$enable_ddr),
         steepness          = input$steepness,
         enable_depensation = isTRUE(input$enable_depensation),
+        enable_ddg         = isTRUE(input$enable_ddg),
+        ddg_tau            = input$ddg_tau,
+        mean_length_at_age = gm$mean_length_at_age,
+        vbk                = input$vbk,
         progress_fn = function(u_idx, n) incProgress(1/n,
           detail = paste("U =", round(seq(0, 1, by = 0.1)[u_idx], 2)))
       )

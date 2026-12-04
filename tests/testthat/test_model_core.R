@@ -68,6 +68,33 @@ test_that("make_growth_matrix returns correct structure", {
 
 # ---- make_vulnerability_curves -----------------------------------------------
 
+test_that("fecundity defaults reproduce the relative-units formula exactly", {
+  g  <- make_wc_grid()
+  vc <- make_vulnerability_curves(
+    g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
+  )
+  W    <- 2.40991e-6 * g$bin_midpoints^3.38 / 1000
+  Wmat <- 2.40991e-6 * 180^3.38 / 1000
+  mat  <- 1 / (1 + exp(-(W - Wmat) / (Wmat * 0.1)))
+  expect_equal(vc$maturity_ogive_bins, mat)
+  expect_equal(vc$Fec_bins, W^1.27 * mat)
+})
+
+test_that("mat_spread widens the maturity ogive around mat_size", {
+  g  <- make_wc_grid()
+  b  <- g$bin_midpoints
+  narrow <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27)
+  wide   <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                      mat_spread = 0.4)
+  below <- b < 170; above <- b > 190
+  expect_true(all(wide$maturity_ogive_bins[below] >= narrow$maturity_ogive_bins[below]))
+  expect_true(all(wide$maturity_ogive_bins[above] <= narrow$maturity_ogive_bins[above]))
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, mat_spread = 0), "mat_spread")
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, female_frac = 1.5), "female_frac")
+})
+
 test_that("make_vulnerability_curves returns values in [0, 1]", {
   g  <- make_wc_grid()
   vc <- make_vulnerability_curves(
@@ -166,7 +193,8 @@ test_that("make_vulnerability_curves returns expected named list", {
   )
   expected_names <- c("Vulcap_bins", "Vulharv_bins", "trophyvul_bins", "trophy_bins",
                       "quality_bins", "preferred_bins", "rsd_bins", "stockvul_bins", "Fec_bins",
-                      "Wt_bins", "M_bins", "S_bins", "maturity_ogive_bins", "length_ref")
+                      "Wt_bins", "M_bins", "S_bins", "maturity_ogive_bins", "length_ref",
+                      "mort_ref_length")
   expect_named(vc, expected_names, ignore.order = TRUE)
 })
 
@@ -189,6 +217,26 @@ make_wc_inputs <- function(nsim = 20) {
     Ro = 1000, rec_cv = 0.8, U = 0.34, DisMort = 0.09, nsim = nsim
   )
 }
+
+test_that("eggs_per_kg and female_frac scale fecundity but leave SPR alone", {
+  g   <- make_wc_grid()
+  vc1 <- make_vulnerability_curves(
+    g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27
+  )
+  vc2 <- make_vulnerability_curves(
+    g$bin_midpoints, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+    eggs_per_kg = 220000, female_frac = 0.5
+  )
+  expect_equal(vc2$Fec_bins, 110000 * vc1$Fec_bins)
+  inp <- make_wc_inputs(nsim = 5)
+  set.seed(3)
+  o1 <- do.call(run_population_simulation, inp)
+  inp$Fec_bins <- vc2$Fec_bins
+  set.seed(3)
+  o2 <- do.call(run_population_simulation, inp)
+  expect_equal(o2$sim_df$SPR, o1$sim_df$SPR, tolerance = 1e-10)
+  expect_equal(o2$sim_df$YPR, o1$sim_df$YPR, tolerance = 1e-10)
+})
 
 test_that("run_population_simulation returns expected structure (full output)", {
   set.seed(1)
@@ -614,4 +662,104 @@ test_that("recruitment noise under density-dependent recruitment is mean-correct
   s <- do.call(run_population_simulation, c(inp, enable_ddr = TRUE, steepness = 0.95, collect_full_output = FALSE))
   # Uncorrected noise would inflate mean recruitment by exp(sigma^2 / 2) = 1.28 at CV 0.8
   expect_lt(abs(mean(s$sim_df$Recruit) / d$sim_df$Recruit - 1), 0.10)
+})
+
+test_that("Lorenzen mortality equals nat_mort at the reference length and ignores maturity", {
+  g <- make_wc_grid(); b <- g$bin_midpoints
+  v <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                 mort_method = "lorenzen", mort_ref_length = 225)
+  expect_equal(v$M_bins, 0.374 * (b / 225)^-1)
+  expect_equal(v$mort_ref_length, 225)
+  expect_true(all(diff(v$M_bins) < 0) && all(is.finite(v$S_bins)))
+  v2 <- make_vulnerability_curves(b, 204, 254, 230, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                  mort_method = "lorenzen", mort_ref_length = 225)
+  expect_equal(v2$M_bins, v$M_bins)
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, mort_method = "lorenzen"), "mort_ref_length")
+})
+
+test_that("calibrated Lorenzen M averages nat_mort over unfished stock-size fish", {
+  sp <- get_species_preset("white_crappie"); gp <- get_growth_preset("white_crappie", "moderate")
+  bins <- make_length_bins(Linf = gp$linf)
+  gm <- make_growth_matrix(Linf = gp$linf, vbk = gp$vbk, t0 = gp$t0,
+                           bin_midpoints = bins$bin_midpoints, length_bins = bins$length_bins,
+                           growth_cv = 0.15, Amax = sp$amax)
+  v <- make_vulnerability_curves(bins$bin_midpoints, sp$capsize, 0, sp$mat_size,
+                                 sp$memorable_size, sp$wl_a, sp$wl_b, gp$nat_mort, sp$fec_exp,
+                                 stock_size = sp$stock_size, mort_method = "lorenzen",
+                                 Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  o <- run_population_simulation(bins$bin_midpoints, bins$length_bins, gm$Growth_matrix,
+         gm$recruit_dist, v$Vulcap_bins, v$Vulharv_bins, v$trophyvul_bins, v$Fec_bins,
+         v$Wt_bins, v$S_bins, Amax = sp$amax, Ymax = sp$ymax, Ro = 1000, rec_cv = 0,
+         U = 0, DisMort = 0, nsim = 1, collect_full_output = TRUE)
+  w <- o$all_Abundance[, 1] * v$stockvul_bins
+  expect_equal(sum(w * v$M_bins) / sum(w), gp$nat_mort, tolerance = 2e-3)
+  # maturity length does not move the calibration
+  v2 <- make_vulnerability_curves(bins$bin_midpoints, sp$capsize, 0, 230,
+                                  sp$memorable_size, sp$wl_a, sp$wl_b, gp$nat_mort, sp$fec_exp,
+                                  stock_size = sp$stock_size, mort_method = "lorenzen",
+                                  Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  expect_equal(v2$M_bins, v$M_bins)
+})
+
+test_that("mat_sd gives a cumulative-normal ogive in length centred on mat_size", {
+  b <- make_wc_grid()$bin_midpoints
+  v <- make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27,
+                                 mat_sd = 20)
+  expect_equal(v$maturity_ogive_bins, pnorm((b - 180) / 20))
+  expect_error(make_vulnerability_curves(b, 204, 254, 180, 305, 2.40991e-6, 3.38, 0.374,
+                                         1.27, mat_sd = -1), "mat_sd")
+})
+
+# ── Density-dependent growth (experimental) ──────────────────────────────────
+ddg_setup <- function() {
+  sp <- get_species_preset("walleye"); g <- get_growth_preset("walleye", "moderate")
+  b  <- make_length_bins(Linf = g$linf)
+  gm <- make_growth_matrix(g$linf, g$vbk, g$t0, b$bin_midpoints, b$length_bins,
+                           growth_cv = 0.15, Amax = sp$amax)
+  vc <- make_vulnerability_curves(
+    bin_midpoints = b$bin_midpoints, Capsize = sp$capsize, Harvlim = 457,
+    mat_size = sp$mat_size, memorable_size = sp$memorable_size, stock_size = sp$stock_size,
+    trophy_size = sp$trophy_size, wl_a = sp$wl_a, wl_b = sp$wl_b, nat_mort = g$nat_mort,
+    fec_exp = sp$fec_exp, mat_sd = sp$mat_sd, mort_method = "lorenzen",
+    Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist)
+  function(U, rec_cv, ddg, tau = 1.11, full = FALSE, nsim = 1) {
+    set.seed(7)
+    run_population_simulation(
+      b$bin_midpoints, b$length_bins, gm$Growth_matrix, gm$recruit_dist,
+      vc$Vulcap_bins, vc$Vulharv_bins, vc$trophyvul_bins, vc$Fec_bins, vc$Wt_bins, vc$S_bins,
+      Amax = sp$amax, Ymax = 60, Ro = 1000, rec_cv = rec_cv, U = U, DisMort = 0.1,
+      nsim = nsim, stockvul_bins = vc$stockvul_bins, trophy_bins = vc$trophy_bins,
+      enable_ddg = ddg, ddg_tau = tau, mean_length_at_age = gm$mean_length_at_age,
+      vbk = g$vbk, collect_full_output = full)$sim_df[c("YPR", "SPR", "MPR", "TPR")]
+  }
+}
+
+test_that("density-dependent growth with tau = 1 reproduces the base model", {
+  run <- ddg_setup()
+  expect_equal(run(0.3, 1.1, TRUE, tau = 1, nsim = 5),
+               run(0.3, 1.1, FALSE, full = TRUE, nsim = 5), tolerance = 1e-10)
+})
+
+test_that("density-dependent growth is anchored at unfished density", {
+  run <- ddg_setup()
+  expect_equal(run(0, 0, TRUE), run(0, 0, FALSE), tolerance = 1e-10)
+})
+
+test_that("density-dependent growth compensates under fishing", {
+  run <- ddg_setup()
+  base <- run(0.3, 0, FALSE); dd <- run(0.3, 0, TRUE); dd15 <- run(0.3, 0, TRUE, tau = 1.5)
+  expect_gt(dd$SPR, base$SPR); expect_gt(dd15$SPR, dd$SPR)
+  expect_gt(dd$TPR, base$TPR)
+})
+
+test_that("density-dependent growth gives the same results on both loop paths", {
+  run <- ddg_setup()
+  expect_equal(run(0.3, 1.1, TRUE, nsim = 3), run(0.3, 1.1, TRUE, full = TRUE, nsim = 3),
+               tolerance = 1e-10)
+})
+
+test_that("density-dependent growth checks its inputs", {
+  run <- ddg_setup()
+  expect_error(run(0.3, 0, TRUE, tau = 1.6), "ddg_tau")
 })

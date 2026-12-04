@@ -49,9 +49,9 @@ source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 6.63e-6, wl_b = 3.10  (W in kg, L in mm)
-# mat_size = 356 mm (~14 in.), memorable_size = 630 mm (Gabelhouse 1984a, 63 cm)
+# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984a, 63 cm)
 # capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
-# rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 1.18
+# rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 0.95 (eggs_per_kg 57,600)
 sp <- get_species_preset("walleye")
 
 # Capture vulnerability shape. cap_spread is the spread of the capture
@@ -67,16 +67,19 @@ dome_start <- NULL
 dome_half  <- NULL
 
 # ── Growth presets ────────────────────────────────────────────────────────────
-# FishBase quartiles for walleye (42 records not flagged questionable, pulled
-# Nov 23, 2026): K at the 25th/50th/75th percentiles, Linf inversely paired.
-#   Slow:     Linf=750 mm, K=0.25 yr-1, t0=-0.66
-#   Moderate: Linf=683 mm, K=0.31 yr-1, t0=-0.52  (FishBase median)
-#   Fast:     Linf=622 mm, K=0.39 yr-1, t0=-0.20
+# Quartiles of 118 Walleye growth records: 44 FishBase records plus the 74
+# populations in Quist et al. (2003) Table A.1 (inst/extdata/growth_records.csv;
+# built by inst/extdata/growth_defaults.R). Slow = 75th percentile Linf with
+# 25th percentile K and t0; moderate = medians; fast = 25th percentile Linf
+# with 75th percentile K and t0. M = 1.5 K.
+#   Slow:     Linf=779 mm, K=0.216 yr-1, t0=-0.62
+#   Moderate: Linf=694 mm, K=0.262 yr-1, t0=-0.33
+#   Fast:     Linf=603 mm, K=0.342 yr-1, t0= 0.00
 growth_slow     <- get_growth_preset("walleye", "slow")
 growth_moderate <- get_growth_preset("walleye", "moderate")
 growth_fast     <- get_growth_preset("walleye", "fast")
 
-# ── Exploitation rates — Colby et al. 1979; Haglund et al. 2016 ──────────────
+# ── Exploitation rates: Colby et al. 1979; Haglund et al. 2016 ───────────────
 # Prior and elevated estimates at low / moderate / high effort.
 # Typical exploitation 20-30% (Colby et al. 1979; 17.5-26.8% at Escanaba Lake);
 # long-term Escanaba mean ~34% (Haglund et al. 2016). Range capped at 50%.
@@ -97,43 +100,67 @@ nsim <- sim_nsim(10000L)
 set.seed(2026)
 
 # ── Regulation scenario parameters ───────────────────────────────────────────
+# Five regulations that differ in where harvest falls relative to length at
+# maturity (L50 451 mm). Every scenario uses 10% release mortality:
+# conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%).
 
-# Scenario 1: Minimum length 356 mm (14 in.)
-# Common entry-level minimum in many Midwest walleye fisheries.
-scen1_name        <- "Min. length 356 mm (14 in.)"
-scen1_Harvlim     <- 356
+# Scenario 1: No regulation. Every fish caught can be harvested, so nothing
+# is released and release mortality has no effect. Reference regulation for
+# the Walleye comparisons, as for the other two species.
+scen1_name        <- "No regulation"
+scen1_Harvlim     <- 0
 scen1_enable_slot <- FALSE
 scen1_slot_type   <- "harvest"
 scen1_slot_upper  <- NA_real_
-scen1_DisMort     <- 0.10   # conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%)
+scen1_DisMort     <- 0.10
 
 # Scenario 2: Minimum length 457 mm (18 in.)
 # Conservative regulation used in trophy-focused or recovering stocks.
-scen2_name        <- "Min. length 457 mm (18 in.)"
+scen2_name        <- "Min. 457 mm"
 scen2_Harvlim     <- 457
 scen2_enable_slot <- FALSE
 scen2_slot_type   <- "harvest"
 scen2_slot_upper  <- NA_real_
-scen2_DisMort     <- 0.10   # conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%)
+scen2_DisMort     <- 0.10
 
-# Scenario 3: Harvest slot 356–457 mm (14–18 in.)
-# Fish within the slot (14–18") must be released; those below 14" and above
-# 18" are harvestable, allowing slot fish to grow through to the upper class.
-scen3_name        <- "Harvest slot 356-457 mm"
-scen3_Harvlim     <- 356
-scen3_enable_slot <- TRUE
+# Scenario 3: Minimum length 508 mm (20 in.)
+# A minimum above L50: about 76% of females are mature at 508 mm.
+scen3_name        <- "Min. 508 mm"
+scen3_Harvlim     <- 508
+scen3_enable_slot <- FALSE
 scen3_slot_type   <- "harvest"
-scen3_slot_upper  <- 457
-scen3_DisMort     <- 0.10   # conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%)
+scen3_slot_upper  <- NA_real_
+scen3_DisMort     <- 0.10
+
+# Scenario 4: Harvest slot 356-457 mm (14-18 in.)
+# Fish within the slot may be harvested; fish below 356 mm or above 457 mm
+# must be released.
+scen4_name        <- "Harvest slot 356-457 mm"
+scen4_Harvlim     <- 356
+scen4_enable_slot <- TRUE
+scen4_slot_type   <- "harvest"   # fish WITHIN [Harvlim, slot_upper] are harvestable
+scen4_slot_upper  <- 457
+scen4_DisMort     <- 0.10
+
+# Scenario 5: Harvest slot 406-559 mm (16-22 in.)
+# Fish within the slot may be harvested; fish below 406 mm or above 559 mm
+# must be released. One slot for every growth rate, since a regulation can't
+# be set for one growth rate.
+scen5_name        <- "Harvest slot 406-559 mm"
+scen5_Harvlim     <- 406
+scen5_enable_slot <- TRUE
+scen5_slot_type   <- "harvest"
+scen5_slot_upper  <- 559
+scen5_DisMort     <- 0.10
 
 # ── Scenario table ────────────────────────────────────────────────────────────
 scen_params <- data.frame(
-  scenario    = c(scen1_name,        scen2_name,        scen3_name),
-  Harvlim     = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim),
-  enable_slot = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot),
-  slot_type   = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type),
-  slot_upper  = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper),
-  DisMort     = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort),
+  scenario    = c(scen1_name,        scen2_name,        scen3_name,        scen4_name,        scen5_name),
+  Harvlim     = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim,     scen5_Harvlim),
+  enable_slot = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot, scen5_enable_slot),
+  slot_type   = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type,   scen5_slot_type),
+  slot_upper  = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper,  scen5_slot_upper),
+  DisMort     = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort,     scen5_DisMort),
   stringsAsFactors = FALSE
 )
 
@@ -144,7 +171,7 @@ growth_labels <- c("slow", "moderate", "fast")
 # runs reported alongside it in Supplementary Table S1.
 cv_levels <- c(0.10, 0.15, 0.20)
 
-# Full crossing: 3 scenarios × 3 growth × 3 U × 3 growth CV = 81 combinations
+# Full crossing: 5 scenarios × 3 growth × 3 U × 3 growth CV = 135 combinations
 combos <- merge(
   merge(
     merge(scen_params,
@@ -159,7 +186,7 @@ combos <- merge(
 combos <- combos[order(combos$scenario, combos$growth_preset, combos$U, combos$growth_cv), ]
 rownames(combos) <- NULL
 
-n_combos <- nrow(combos)  # 81
+n_combos <- nrow(combos)  # 135
 
 # ── Pre-compute cached inputs (bins depend on growth_preset, gmat on
 #    growth_preset x growth CV;
@@ -215,6 +242,12 @@ for (i in seq_len(nrow(combos))) {
       wl_b           = sp$wl_b,
       nat_mort       = growth_presets_list[[combo$growth_preset]]$nat_mort,
       fec_exp        = sp$fec_exp,
+      mat_sd         = sp$mat_sd,
+      eggs_per_kg    = sp$eggs_per_kg,
+      female_frac    = sp$female_frac,
+      mort_method    = "lorenzen",
+      Growth_matrix  = gmat_cache[[paste(combo$growth_preset, 0.15)]]$Growth_matrix,
+      recruit_dist   = gmat_cache[[paste(combo$growth_preset, 0.15)]]$recruit_dist,
       enable_slot    = combo$enable_slot,
       slot_type      = combo$slot_type,
       slot_upper     = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL
@@ -223,14 +256,14 @@ for (i in seq_len(nrow(combos))) {
 }
 
 cat("Walleye simulation\n")
-cat("  Combinations :", n_combos, "(3 scenarios x 3 growth x 3 U x 3 growth CV)\n")
+cat("  Combinations :", n_combos, "(5 scenarios x 3 growth x 3 U x 3 growth CV)\n")
 cat("  Replicates   :", nsim, "per combination\n\n")
 log_line("Started walleye_sim.R: ", n_combos, " combinations x ", nsim, " replicates, ",
          sim_workers, " workers")
 
 # ── Main simulation loop ──────────────────────────────────────────────────────
 results_list <- with_progress({
-  # NB: do not name this `p` — with_progress() evaluates this block in the
+  # NB: do not name this `p`; with_progress() evaluates this block in the
   # caller's environment, so `p` would leak into .GlobalEnv and shadow
   # shiny::p() (the <p> tag), breaking any Shiny app launched in the same
   # session.

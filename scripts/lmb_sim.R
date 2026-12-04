@@ -13,8 +13,8 @@
 #   137:1196-1207.
 #
 #   Allen, M.S., Walters, C.J., Myers, R. 2008. Temporal trends in largemouth
-#   bass exploitation in the United States and Canada. North American Journal
-#   of Fisheries Management 28:418-427.
+#   bass mortality, with fishery implications. North American Journal of
+#   Fisheries Management 28:418-427.
 #
 # Exploitation rates: Allen, Walters, and Myers (2008, NAJFM 28:418-427)
 # synthesized 32 estimates spanning 51 years; mean exploitation was 0.35
@@ -25,12 +25,12 @@
 # Muoneke and Childress (1994, Reviews in Fisheries Science 2:123-156)
 # compiled hooking mortality for 32 taxa; bass on artificial lures generally <5%.
 #
-# DisMort high (0.20): tournament conditions (summer heat, live-well stress,
-# delayed weigh-in). Neal and Lopez-Clayton (2001, NAJFM 21:834-842) reported
-# total tournament mortality averaging 42% in tropical conditions; temperate
-# estimates lower but still substantially elevated relative to recreational C&R.
-# Value of 0.20 represents a conservative upper bound for tournament mortality
-# under typical temperate conditions.
+# DisMort high (0.30): Allen, Walters, and Myers (2008) found that discard
+# mortality would not negate the benefit of lower exploitation unless it was
+# 0.3 or higher, so 0.30 tests that threshold. Tournament conditions (summer
+# heat, live-well stress, delayed weigh-in) raise discard mortality: Neal and
+# Lopez-Clayton (2001, NAJFM 21:834-842) reported total tournament mortality
+# averaging 42% in tropical conditions.
 #
 # To combine with other species:
 #   all_sims <- dplyr::bind_rows(crappie_simulations_df,
@@ -57,9 +57,9 @@ source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 8.16e-6, wl_b = 3.10  (W in kg, L in mm)
-# mat_size = 203 mm (~8 in.), memorable_size = 510 mm (Gabelhouse 1984a, 51 cm)
+# mat_size = 230 mm (~9 in.; L50, SD 82 mm), memorable_size = 510 mm (Gabelhouse 1984a, 51 cm)
 # capsize = 200 mm (50% capture vulnerability; Allen et al. 2008)
-# rec_cv = 0.5, amax = 12, ymax = 132, fec_exp = 1.18
+# rec_cv = 0.5, amax = 12, ymax = 132, fec_exp = 0.97 (eggs_per_kg 14,600)
 sp <- get_species_preset("lmb_south")
 
 # Capture vulnerability shape. cap_spread is the spread of the capture
@@ -83,7 +83,7 @@ growth_slow     <- get_growth_preset("lmb_south", "slow")
 growth_moderate <- get_growth_preset("lmb_south", "moderate")
 growth_fast     <- get_growth_preset("lmb_south", "fast")
 
-# ── Exploitation rates — Allen et al. 2008 ───────────────────────────────────
+# ── Exploitation rates: Allen et al. 2008 ────────────────────────────────────
 # Prior and elevated estimates at low / moderate / high effort.
 # Mean exploitation: 0.35 (1976-1989), 0.18 (1990-2003) as voluntary release
 # increased (Allen et al. 2008, NAJFM 28:418-427). Range spans typical to
@@ -105,49 +105,62 @@ nsim <- sim_nsim(10000L)
 set.seed(2026)
 
 # ── Regulation scenario parameters ───────────────────────────────────────────
-# 2×2 design: regulation (min. length vs. protective slot) × discard mortality
-# (low = recreational C&R, high = tournament conditions).
+# No regulation, a 305-mm minimum, and a 305-508 mm protected slot. The
+# minimum and the slot each run at low and high discard mortality to test
+# Allen, Walters, and Myers (2008): discard mortality of 0.3 or higher could
+# negate the benefit of lower exploitation.
 
-# Scenario 1: Minimum length 305 mm, low discard mortality
-scen1_name        <- "Min. length 305 mm, low mortality"
-scen1_Harvlim     <- 305
+# Scenario 1: No regulation. Every fish caught can be harvested, so nothing is
+# released and discard mortality has no effect; run once.
+scen1_name        <- "No regulation"
+scen1_Harvlim     <- 0
 scen1_enable_slot <- FALSE
 scen1_slot_type   <- "harvest"
 scen1_slot_upper  <- NA_real_
-scen1_DisMort     <- 0.05   # Muoneke and Childress 1994 (<5% for artificial lures)
+scen1_DisMort     <- 0.05
 
-# Scenario 2: Minimum length 305 mm, high discard mortality
-scen2_name        <- "Min. length 305 mm, high mortality"
+# Scenario 2: Minimum length 305 mm, low discard mortality
+scen2_name        <- "Min. 305 mm, D = 0.05"
 scen2_Harvlim     <- 305
 scen2_enable_slot <- FALSE
 scen2_slot_type   <- "harvest"
 scen2_slot_upper  <- NA_real_
-scen2_DisMort     <- 0.20   # tournament conditions; Neal and Lopez-Clayton 2001
+scen2_DisMort     <- 0.05   # Muoneke and Childress 1994 (<5% for artificial lures)
 
-# Scenario 3: Protective slot 305–508 mm, low discard mortality
-scen3_name        <- "Protective slot 305-508 mm, low mortality"
+# Scenario 3: Minimum length 305 mm, high discard mortality
+scen3_name        <- "Min. 305 mm, D = 0.30"
 scen3_Harvlim     <- 305
-scen3_enable_slot <- TRUE
-scen3_slot_type   <- "protective"
-scen3_slot_upper  <- 508
-scen3_DisMort     <- 0.05   # Muoneke and Childress 1994 (<5% for artificial lures)
+scen3_enable_slot <- FALSE
+scen3_slot_type   <- "harvest"
+scen3_slot_upper  <- NA_real_
+scen3_DisMort     <- 0.30   # threshold in Allen, Walters, and Myers 2008
 
-# Scenario 4: Protective slot 305–508 mm, high discard mortality
-scen4_name        <- "Protective slot 305-508 mm, high mortality"
+# Scenario 4: Protected slot 305-508 mm, low discard mortality
+# Fish 305-508 mm must be released; fish below 305 mm or above 508 mm may be
+# harvested.
+scen4_name        <- "Protected slot 305-508 mm, D = 0.05"
 scen4_Harvlim     <- 305
 scen4_enable_slot <- TRUE
 scen4_slot_type   <- "protective"
 scen4_slot_upper  <- 508
-scen4_DisMort     <- 0.20   # tournament conditions; Neal and Lopez-Clayton 2001
+scen4_DisMort     <- 0.05   # Muoneke and Childress 1994 (<5% for artificial lures)
+
+# Scenario 5: Protected slot 305-508 mm, high discard mortality
+scen5_name        <- "Protected slot 305-508 mm, D = 0.30"
+scen5_Harvlim     <- 305
+scen5_enable_slot <- TRUE
+scen5_slot_type   <- "protective"
+scen5_slot_upper  <- 508
+scen5_DisMort     <- 0.30   # threshold in Allen, Walters, and Myers 2008
 
 # ── Scenario table ────────────────────────────────────────────────────────────
 scen_params <- data.frame(
-  scenario    = c(scen1_name,        scen2_name,        scen3_name,        scen4_name),
-  Harvlim     = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim),
-  enable_slot = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot),
-  slot_type   = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type),
-  slot_upper  = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper),
-  DisMort     = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort),
+  scenario    = c(scen1_name,        scen2_name,        scen3_name,        scen4_name,        scen5_name),
+  Harvlim     = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim,     scen5_Harvlim),
+  enable_slot = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot, scen5_enable_slot),
+  slot_type   = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type,   scen5_slot_type),
+  slot_upper  = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper,  scen5_slot_upper),
+  DisMort     = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort,     scen5_DisMort),
   stringsAsFactors = FALSE
 )
 
@@ -158,7 +171,7 @@ growth_labels <- c("slow", "moderate", "fast")
 # runs reported alongside it in Supplementary Table S1.
 cv_levels <- c(0.10, 0.15, 0.20)
 
-# Full crossing: 4 scenarios × 3 growth × 3 U × 3 growth CV = 108 combinations
+# Full crossing: 5 scenarios × 3 growth × 3 U × 3 growth CV = 135 combinations
 combos <- merge(
   merge(
     merge(scen_params,
@@ -173,7 +186,7 @@ combos <- merge(
 combos <- combos[order(combos$scenario, combos$growth_preset, combos$U, combos$growth_cv), ]
 rownames(combos) <- NULL
 
-n_combos <- nrow(combos)  # 108
+n_combos <- nrow(combos)  # 135
 
 # ── Pre-compute cached inputs (bins depend on growth_preset, gmat on
 #    growth_preset x growth CV;
@@ -229,6 +242,12 @@ for (i in seq_len(nrow(combos))) {
       wl_b           = sp$wl_b,
       nat_mort       = growth_presets_list[[combo$growth_preset]]$nat_mort,
       fec_exp        = sp$fec_exp,
+      mat_sd         = sp$mat_sd,
+      eggs_per_kg    = sp$eggs_per_kg,
+      female_frac    = sp$female_frac,
+      mort_method    = "lorenzen",
+      Growth_matrix  = gmat_cache[[paste(combo$growth_preset, 0.15)]]$Growth_matrix,
+      recruit_dist   = gmat_cache[[paste(combo$growth_preset, 0.15)]]$recruit_dist,
       enable_slot    = combo$enable_slot,
       slot_type      = combo$slot_type,
       slot_upper     = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL
@@ -237,14 +256,14 @@ for (i in seq_len(nrow(combos))) {
 }
 
 cat("Largemouth bass (South) simulation\n")
-cat("  Combinations :", n_combos, "(4 scenarios x 3 growth x 3 U x 3 growth CV)\n")
+cat("  Combinations :", n_combos, "(5 scenarios x 3 growth x 3 U x 3 growth CV)\n")
 cat("  Replicates   :", nsim, "per combination\n\n")
 log_line("Started lmb_sim.R: ", n_combos, " combinations x ", nsim, " replicates, ",
          sim_workers, " workers")
 
 # ── Main simulation loop ──────────────────────────────────────────────────────
 results_list <- with_progress({
-  # NB: do not name this `p` — with_progress() evaluates this block in the
+  # NB: do not name this `p`; with_progress() evaluates this block in the
   # caller's environment, so `p` would leak into .GlobalEnv and shadow
   # shiny::p() (the <p> tag), breaking any Shiny app launched in the same
   # session.

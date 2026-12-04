@@ -14,8 +14,8 @@
 #   Fisheries, vuae015. https://doi.org/10.1093/fshmag/vuae015
 #
 # This script runs every regSim function call explicitly (no wrappers) so the
-# model mechanics are visible at each step. The output is crappie_simulations_df
-# — raw per-replicate data for you to summarize and plot yourself.
+# model mechanics are visible at each step. The output is crappie_simulations_df,
+# raw per-replicate data for you to summarize and plot yourself.
 #
 # To combine with other species later:
 #   all_sims <- dplyr::bind_rows(crappie_simulations_df,
@@ -60,16 +60,18 @@ dome_start <- sp$dome_start
 dome_half  <- sp$dome_half
 
 # ── Growth presets ────────────────────────────────────────────────────────────
-# Moderate growth matches Smith et al. 2025 population.
-# Slow and fast bracket the range observed in Texas crappie stocks.
+# Same growth rates as Smith et al. (2025): slow and moderate are the Allen and
+# Miranda (1995) curves (mean minus 1 SD and mean of 65 lake-years), and fast
+# is the curve Smith et al. (2025) fit to TPWD age-length data from five Texas
+# reservoirs, which grow faster than 1 SD above the mean. M = K.
 #   Slow:     Linf=333 mm, K=0.325 yr-1, t0= 0.174
-#   Moderate: Linf=353 mm, K=0.374 yr-1, t0= 0.197  (Smith et al. 2025)
+#   Moderate: Linf=353 mm, K=0.374 yr-1, t0= 0.197
 #   Fast:     Linf=356 mm, K=0.691 yr-1, t0=-0.056
 growth_slow     <- get_growth_preset("white_crappie", "slow")
 growth_moderate <- get_growth_preset("white_crappie", "moderate")
 growth_fast     <- get_growth_preset("white_crappie", "fast")
 
-# ── Exploitation rates — Smith et al. 2025 ───────────────────────────────────
+# ── Exploitation rates: Smith et al. 2025 ────────────────────────────────────
 # Six rates: prior creel-survey estimates paired with live-sonar-inflated
 # Three representative exploitation levels for scenario comparison.
 U_df <- data.frame(
@@ -89,63 +91,81 @@ nsim <- sim_nsim(10000L)   # Monte Carlo replicates per scenario × growth × U 
 set.seed(2026)
 
 # ── Regulation scenario parameters ───────────────────────────────────────────
+# Five regulations that differ in how long fish are open to harvest before
+# they reach memorable length (300 mm). Every scenario uses 9% release
+# mortality (Smith et al. 2025).
 
-# Scenario 1: Minimum length 254 mm (10 in.)
-# Most common state minimum for white crappie. Status quo benchmark.
-scen1_name        <- "Min. length 254 mm (10 in.)"
-scen1_Harvlim     <- 254
+# Scenario 1: Maximum length limit 305 mm (12 in.), no minimum.
+# All fish up to 12 in. may be harvested; fish over 12 in. must be released.
+# Illustrates growth overfishing: large fecund fish are protected, but
+# removing fish before they reach full size suppresses YPR and egg production.
+scen1_name        <- "Max. 305 mm"
+scen1_Harvlim     <- 0
 scen1_enable_slot <- FALSE
 scen1_slot_type   <- "harvest"   # slot args are ignored when enable_slot=FALSE
 scen1_slot_upper  <- NA_real_
-scen1_DisMort     <- 0.09            # 9% release mortality (Smith et al. 2025)
+scen1_enable_max  <- TRUE
+scen1_max_size    <- 305
+scen1_DisMort     <- 0.09        # 9% release mortality (Smith et al. 2025)
 
-# Scenario 2: Maximum length limit 305 mm (12 in.), no minimum.
-# All fish up to 12" may be harvested; fish > 12" must be released.
-# Illustrates growth overfishing — large fecund fish are protected but
-# removing sub-quality fish before they reach full size suppresses YPR
-# and egg production.
-scen2_name            <- "Max. length 305 mm (12 in.)"
-scen2_Harvlim         <- 0
-scen2_enable_slot     <- FALSE
-scen2_slot_type       <- "harvest"
-scen2_slot_upper      <- NA_real_
-scen2_enable_max      <- TRUE
-scen2_max_size        <- 305
-scen2_DisMort         <- 0.09
-
-# Scenario 3: No regulation.
+# Scenario 2: No regulation.
 # Common in many crappie fisheries; all fish are harvestable regardless of
-# size. Serves as an unregulated baseline — expect lower SPR and YPR at
-# high exploitation relative to size-limit scenarios.
-scen3_name        <- "No regulation"
-scen3_Harvlim     <- 0
-scen3_enable_slot <- FALSE
-scen3_slot_type   <- "harvest"
-scen3_slot_upper  <- NA_real_
+# size. Serves as the unregulated baseline.
+scen2_name        <- "No regulation"
+scen2_Harvlim     <- 0
+scen2_enable_slot <- FALSE
+scen2_slot_type   <- "harvest"
+scen2_slot_upper  <- NA_real_
+scen2_enable_max  <- FALSE
+scen2_max_size    <- NA_real_
+scen2_DisMort     <- 0.09
+
+# Scenario 3: Harvest slot 254-356 mm (10-14 in.)
+# Fish within the 10-14 in. slot are harvestable; fish below 10 in. or above
+# 14 in. must be released. L-infinity is 333-356 mm for the three growth
+# rates, so few fish reach 356 mm and the slot works almost like the 254-mm
+# minimum.
+scen3_name        <- "Harvest slot 254-356 mm"
+scen3_Harvlim     <- 254
+scen3_enable_slot <- TRUE
+scen3_slot_type   <- "harvest"   # fish WITHIN [Harvlim, slot_upper] are harvestable
+scen3_slot_upper  <- 356         # 14 in. = 355.6 mm, rounded to 356 mm
+scen3_enable_max  <- FALSE
+scen3_max_size    <- NA_real_
 scen3_DisMort     <- 0.09
 
-# Scenario 4: Harvest slot 254-356 mm (10-14 in.)
-# Fish within the 10-14" slot are harvestable; fish below 10" or above 14"
-# must be released. Under live-sonar exploitation, the slot concentrates
-# harvest pressure on quality-class fish while protecting the smallest and
-# largest individuals. Relevant as a proposed response to live-imaging sonar.
-scen4_name        <- "Slot 254-356 mm (10-14 in.)"
+# Scenario 4: Minimum length 254 mm (10 in.)
+# Most common state minimum for white crappie. Status quo benchmark.
+scen4_name        <- "Min. 254 mm"
 scen4_Harvlim     <- 254
-scen4_enable_slot <- TRUE
-scen4_slot_type   <- "harvest"     # fish WITHIN [Harvlim, slot_upper] are harvestable
-scen4_slot_upper  <- 356              # 14 in. = 355.6 mm → 356 mm
+scen4_enable_slot <- FALSE
+scen4_slot_type   <- "harvest"
+scen4_slot_upper  <- NA_real_
+scen4_enable_max  <- FALSE
+scen4_max_size    <- NA_real_
 scen4_DisMort     <- 0.09
+
+# Scenario 5: Minimum length 279 mm (11 in.)
+# A stricter minimum, closer to memorable length.
+scen5_name        <- "Min. 279 mm"
+scen5_Harvlim     <- 279
+scen5_enable_slot <- FALSE
+scen5_slot_type   <- "harvest"
+scen5_slot_upper  <- NA_real_
+scen5_enable_max  <- FALSE
+scen5_max_size    <- NA_real_
+scen5_DisMort     <- 0.09
 
 # ── Scenario table ────────────────────────────────────────────────────────────
 scen_params <- data.frame(
-  scenario         = c(scen1_name,        scen2_name,        scen3_name,        scen4_name),
-  Harvlim          = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim),
-  enable_slot      = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot),
-  slot_type        = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type),
-  slot_upper       = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper),
-  enable_max_limit = c(FALSE,             scen2_enable_max,  FALSE,             FALSE),
-  max_harvest_size = c(NA_real_,          scen2_max_size,    NA_real_,          NA_real_),
-  DisMort          = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort),
+  scenario         = c(scen1_name,        scen2_name,        scen3_name,        scen4_name,        scen5_name),
+  Harvlim          = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim,     scen5_Harvlim),
+  enable_slot      = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot, scen5_enable_slot),
+  slot_type        = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type,   scen5_slot_type),
+  slot_upper       = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper,  scen5_slot_upper),
+  enable_max_limit = c(scen1_enable_max,  scen2_enable_max,  scen3_enable_max,  scen4_enable_max,  scen5_enable_max),
+  max_harvest_size = c(scen1_max_size,    scen2_max_size,    scen3_max_size,    scen4_max_size,    scen5_max_size),
+  DisMort          = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort,     scen5_DisMort),
   stringsAsFactors = FALSE
 )
 
@@ -156,7 +176,7 @@ growth_labels <- c("slow", "moderate", "fast")
 # runs reported alongside it in Supplementary Table S1.
 cv_levels <- c(0.10, 0.15, 0.20)
 
-# Full crossing: 4 scenarios × 3 growth × 3 U × 3 growth CV = 108 combinations
+# Full crossing: 5 scenarios × 3 growth × 3 U × 3 growth CV = 135 combinations
 combos <- merge(
   merge(
     merge(scen_params,
@@ -171,7 +191,7 @@ combos <- merge(
 combos <- combos[order(combos$scenario, combos$growth_preset, combos$U, combos$growth_cv), ]
 rownames(combos) <- NULL
 
-n_combos <- nrow(combos)  # 108
+n_combos <- nrow(combos)  # 135
 
 # ── Pre-compute cached inputs (bins depend on growth_preset, gmat on
 #    growth_preset x growth CV;
@@ -227,6 +247,12 @@ for (i in seq_len(nrow(combos))) {
       wl_b             = sp$wl_b,
       nat_mort         = growth_presets_list[[combo$growth_preset]]$nat_mort,
       fec_exp          = sp$fec_exp,
+      mat_sd           = sp$mat_sd,
+      eggs_per_kg      = sp$eggs_per_kg,
+      female_frac      = sp$female_frac,
+      mort_method      = "lorenzen",
+      Growth_matrix    = gmat_cache[[paste(combo$growth_preset, 0.15)]]$Growth_matrix,
+      recruit_dist     = gmat_cache[[paste(combo$growth_preset, 0.15)]]$recruit_dist,
       enable_slot      = combo$enable_slot,
       slot_type        = combo$slot_type,
       slot_upper       = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL,
@@ -237,7 +263,7 @@ for (i in seq_len(nrow(combos))) {
 }
 
 cat("White crappie simulation (dome-shaped capture)\n")
-cat("  Combinations :", n_combos, "(4 scenarios x 3 growth x 3 U x 3 growth CV)\n")
+cat("  Combinations :", n_combos, "(5 scenarios x 3 growth x 3 U x 3 growth CV)\n")
 cat("  Replicates   :", nsim, "per combination\n\n")
 log_line("Started crappie_sim_dome.R: ", n_combos, " combinations x ", nsim, " replicates, ",
          sim_workers, " workers")
@@ -251,7 +277,7 @@ log_line("Started crappie_sim_dome.R: ", n_combos, " combinations x ", nsim, " r
 #   SPR = stock egg production relative to the unfished equilibrium
 #         (stochastic; may exceed 1 in favourable recruitment years)
 results_list <- with_progress({
-  # NB: do not name this `p` — with_progress() evaluates this block in the
+  # NB: do not name this `p`; with_progress() evaluates this block in the
   # caller's environment, so `p` would leak into .GlobalEnv and shadow
   # shiny::p() (the <p> tag), breaking any Shiny app launched in the same
   # session.

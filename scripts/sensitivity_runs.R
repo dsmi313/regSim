@@ -13,13 +13,26 @@
 #                        scenarios no longer differ in M (crappie M = K; Walleye
 #                        M = 1.5K). Moderate growth is unchanged from the main run.
 #   "Fecundity exp 1.0"  All three species. Fecundity proportional to weight
-#                        (isometric) instead of 1.27 (crappie) or 1.18.
+#                        (isometric) instead of the preset exponents (White
+#                        Crappie 1.27, Walleye 0.95, Largemouth Bass 0.97).
 #   "Walleye dome 560-620 mm"  Walleye dome from Newby et al. (2000) ages 3-5 vs
 #                        6-8 converted to lengths with moderate growth, instead
 #                        of 430-600 mm (Serns and Kempinger 1981).
 #   "LMB dome 510-619 mm"  Largemouth bass with a placeholder dome (memorable
 #                        length to L-infinity). No data support a dome for
 #                        largemouth bass; this shows what one would do.
+#   "DD recruitment"     All three species. Beverton-Holt recruitment with
+#                        steepness 0.7 (the regSim default; recruitment falls
+#                        as egg production falls), instead of recruitment
+#                        independent of spawners. SPR is then egg production
+#                        relative to the unfished equilibrium.
+#   "DD growth"          Walleye only (the species with evidence of
+#                        density-dependent growth in the recruited stock: Sass
+#                        et al. 2004; Lester et al. 2014). L-infinity changes
+#                        each year with total fish, tau = 1.11 (Ahrens et al.
+#                        2020, from Lorenzen and Enberg 2002); K fixed, M
+#                        follows through length-based M.
+#   "DD recruitment and growth"  Walleye, both of the above together.
 # The no-dome crappie and Walleye runs and the growth CV 0.10/0.20 runs come
 # from the main scripts and are combined in manuscript_figures.R.
 #
@@ -55,15 +68,15 @@ set.seed(2026)
 
 # ── Scenario tables (copied from the main scripts) ───────────────────────────
 crappie_scen <- data.frame(
-  scenario         = c("Min. length 254 mm (10 in.)", "Max. length 305 mm (12 in.)",
-                       "No regulation", "Slot 254-356 mm (10-14 in.)"),
-  Harvlim          = c(254, 0, 0, 254),
-  enable_slot      = c(FALSE, FALSE, FALSE, TRUE),
-  slot_type        = c("harvest", "harvest", "harvest", "harvest"),
-  slot_upper       = c(NA_real_, NA_real_, NA_real_, 356),
-  enable_max_limit = c(FALSE, TRUE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, 305, NA_real_, NA_real_),
-  DisMort          = c(0.09, 0.09, 0.09, 0.09),
+  scenario         = c("Max. 305 mm", "No regulation", "Harvest slot 254-356 mm",
+                       "Min. 254 mm", "Min. 279 mm"),
+  Harvlim          = c(0, 0, 254, 254, 279),
+  enable_slot      = c(FALSE, FALSE, TRUE, FALSE, FALSE),
+  slot_type        = c("harvest", "harvest", "harvest", "harvest", "harvest"),
+  slot_upper       = c(NA_real_, NA_real_, 356, NA_real_, NA_real_),
+  enable_max_limit = c(TRUE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(305, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.09, 0.09, 0.09, 0.09, 0.09),
   stringsAsFactors = FALSE
 )
 crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
@@ -71,15 +84,15 @@ crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
                         U_category = c("Low", "Moderate", "High"))
 
 walleye_scen <- data.frame(
-  scenario         = c("Min. length 356 mm (14 in.)", "Min. length 457 mm (18 in.)",
-                       "Harvest slot 356-457 mm"),
-  Harvlim          = c(356, 457, 356),
-  enable_slot      = c(FALSE, FALSE, TRUE),
-  slot_type        = c("harvest", "harvest", "harvest"),
-  slot_upper       = c(NA_real_, NA_real_, 457),
-  enable_max_limit = c(FALSE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, NA_real_, NA_real_),
-  DisMort          = c(0.10, 0.10, 0.10),
+  scenario         = c("No regulation", "Min. 457 mm", "Min. 508 mm",
+                       "Harvest slot 356-457 mm", "Harvest slot 406-559 mm"),
+  Harvlim          = c(0, 457, 508, 356, 406),
+  enable_slot      = c(FALSE, FALSE, FALSE, TRUE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest", "harvest", "harvest"),
+  slot_upper       = c(NA_real_, NA_real_, NA_real_, 457, 559),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.10, 0.10, 0.10, 0.10, 0.10),
   stringsAsFactors = FALSE
 )
 walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
@@ -87,17 +100,17 @@ walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
                         U_category = c("Low", "Moderate", "High"))
 
 lmb_scen <- data.frame(
-  scenario         = c("Min. length 305 mm, low mortality",
-                       "Min. length 305 mm, high mortality",
-                       "Protective slot 305-508 mm, low mortality",
-                       "Protective slot 305-508 mm, high mortality"),
-  Harvlim          = c(305, 305, 305, 305),
-  enable_slot      = c(FALSE, FALSE, TRUE, TRUE),
-  slot_type        = c("harvest", "harvest", "protective", "protective"),
-  slot_upper       = c(NA_real_, NA_real_, 508, 508),
-  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_),
-  DisMort          = c(0.05, 0.20, 0.05, 0.20),
+  scenario         = c("No regulation",
+                       "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30",
+                       "Protected slot 305-508 mm, D = 0.05",
+                       "Protected slot 305-508 mm, D = 0.30"),
+  Harvlim          = c(0, 305, 305, 305, 305),
+  enable_slot      = c(FALSE, FALSE, FALSE, TRUE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest", "protective", "protective"),
+  slot_upper       = c(NA_real_, NA_real_, NA_real_, 508, 508),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.05, 0.05, 0.30, 0.05, 0.30),
   stringsAsFactors = FALSE
 )
 lmb_U <- data.frame(U_label = c("Low", "Moderate", "High"),
@@ -111,7 +124,8 @@ lmb_U <- data.frame(U_label = c("Low", "Moderate", "High"),
 run_sensitivity <- function(label, species_key, scen, U_df,
                             growth = c("slow", "moderate", "fast"),
                             dome_start = NULL, dome_half = NULL,
-                            fec_exp = NULL, fixed_M = FALSE) {
+                            fec_exp = NULL, fixed_M = FALSE,
+                            enable_ddr = FALSE, enable_ddg = FALSE) {
   sp <- get_species_preset(species_key)
   if (is.null(fec_exp)) fec_exp <- sp$fec_exp
   gp_list <- lapply(setNames(growth, growth),
@@ -158,6 +172,12 @@ run_sensitivity <- function(label, species_key, scen, U_df,
         wl_b             = sp$wl_b,
         nat_mort         = if (fixed_M) M_moderate else gp_list[[combo$growth_preset]]$nat_mort,
         fec_exp          = fec_exp,
+        mat_sd           = sp$mat_sd,
+        eggs_per_kg      = sp$eggs_per_kg,
+        female_frac      = sp$female_frac,
+        mort_method      = "lorenzen",
+        Growth_matrix    = gmat_cache[[combo$growth_preset]]$Growth_matrix,
+        recruit_dist     = gmat_cache[[combo$growth_preset]]$recruit_dist,
         enable_slot      = combo$enable_slot,
         slot_type        = combo$slot_type,
         slot_upper       = if (!is.na(combo$slot_upper)) combo$slot_upper else NULL,
@@ -204,6 +224,12 @@ run_sensitivity <- function(label, species_key, scen, U_df,
         U              = combo$U,
         DisMort        = combo$DisMort,
         nsim           = nsim,
+        enable_ddr     = enable_ddr,
+        steepness      = 0.7,
+        enable_ddg     = enable_ddg,
+        ddg_tau        = 1.11,
+        mean_length_at_age = gmat$mean_length_at_age,
+        vbk            = gp_list[[combo$growth_preset]]$vbk,
         collect_full_output = FALSE
       )
       d               <- sim_out$sim_df
@@ -258,7 +284,22 @@ sensitivity_df <- bind_rows(
 
   # Placeholder largemouth bass dome (memorable length to L-infinity)
   run_sensitivity("LMB dome 510-619 mm", "lmb_south", lmb_scen, lmb_U,
-                  dome_start = lm$dome_start, dome_half = lm$dome_half)
+                  dome_start = lm$dome_start, dome_half = lm$dome_half),
+
+  # Beverton-Holt recruitment (main capture settings for each species)
+  run_sensitivity("DD recruitment", "white_crappie", crappie_scen, crappie_U,
+                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddr = TRUE),
+  run_sensitivity("DD recruitment", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE),
+  run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE),
+
+  # Density-dependent growth, Walleye only, alone and with Beverton-Holt
+  # recruitment
+  run_sensitivity("DD growth", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE),
+  run_sensitivity("DD recruitment and growth", "walleye", walleye_scen, walleye_U,
+                  dome_start = wy$dome_start, dome_half = wy$dome_half,
+                  enable_ddr = TRUE, enable_ddg = TRUE)
 )
 
 cat("\nDone.\n")

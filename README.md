@@ -35,8 +35,11 @@ interface for exploring those tradeoffs without writing code.
 
 - **Species presets** (White Crappie, Black Crappie, Walleye, Largemouth Bass
   north and south, Smallmouth Bass, Channel Catfish, Blue Catfish) with slow,
-  moderate, and fast growth scenarios. The Largemouth Bass growth records are
-  in `inst/extdata/lmb_growth_presets.xlsx`
+  moderate, and fast growth scenarios. Every growth record behind the presets
+  is in `inst/extdata/growth_records.csv`; `inst/extdata/growth_defaults.R`
+  builds the presets from it and writes `inst/extdata/growth_defaults.csv`.
+  The Largemouth Bass pools and their sources are also in
+  `inst/extdata/lmb_growth_presets.xlsx`
 - **Growth CV:** coefficient of variation in length at age (default 0.15),
   held constant across ages. Fish keep their relative size as they age, so
   the spread of lengths grows with age and some fish grow past L∞ (the length
@@ -115,10 +118,15 @@ friends.
 Install directly from GitHub as an R package and launch the app:
 
 ```r
+install.packages(c("pillar", "tibble", "cli", "vctrs", "dplyr", "tidyr"))
 install.packages("remotes")
 remotes::install_github("dsmi313/regSim", upgrade=F)
 regSim::run_app()
 ```
+
+The first line updates the tidyverse packages the app depends on; an
+out-of-date mix of them stops `run_app()` with "argument 1 (type 'list')
+cannot be handled by 'cat'". `scripts/install_regsim.R` runs the same steps.
 
 That's it: no need to clone the repository or source any files manually. The
 Shiny app and all modeling functions ship inside the package. Dependencies
@@ -167,15 +175,25 @@ source("scripts/sim_everything.R")
 ```
 
 reruns every simulation (10,000 replicates per combination, four parallel
-workers, progress in `worker.log`) and then builds the figures and tables:
+workers, progress in `worker.log`) and then builds the figures and tables. It
+starts with `scripts/deterministic_grid.R`, which runs every regulation with
+constant recruitment across exploitation rates from 0 to 100% (about a minute)
+for the line figures.
 
-- `figures/`: six violin figures, two per species (`<species>_spr_ypr.png`
-  and `<species>_psd_mpr_tpr.png`), each with one row per growth rate and the
-  regulations side by side at three exploitation rates
-- `supp figures/`: the same two figures for every species in every
-  sensitivity run, plus `figure_index.csv` for captions
-- `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
+- `figures/`: the line figures `fig1_inputs.png` to
+  `fig6_crappie_exposure.png` and `figS1_memorable_exposure.png` and
+  `figS2_trophy_exposure.png`, and six violin figures, two per species
+  (`<species>_spr_ypr.png` and `<species>_psd_mpr_tpr.png`), each with one row
+  per growth rate and the regulations side by side at three exploitation rates
+- `supp figures/`: the two violin figures for every species in every
+  sensitivity run, plus `figure_index.csv`
+- `deterministic_results.csv`, `exposure_years.csv`,
+  `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
   `supplementary_table_sensitivity_runs.csv`
+
+The figures carry no title text; their captions are in
+`scripts/figure_captions.md`. The figure scripts need the `cowplot`,
+`ggrepel`, `scales`, and `tidyr` packages.
 
 Each script also runs on its own. The scripts work from the regSim folder; if
 R is somewhere else, they move to `Shiny/regSim` in the computer's OneDrive

@@ -1,5 +1,79 @@
 # regSim 0.2.0
 
+* Experimental density-dependent growth (`enable_ddg`, `ddg_tau` in
+  `run_population_simulation()`, `run_yield_curve()`,
+  `run_uncertainty_simulation()`, and the app under Growth Dynamics). Each
+  year L-infinity is multiplied by tau / (1 + eta N), N = total fish, eta =
+  (tau - 1) / unfished N (Walters and Post 1993 form as used by Ahrens et al.
+  2020); K is unchanged, growth follows Ford-Walford toward that year's
+  L-infinity, and M follows through length-based M. tau runs 1 to 1.5,
+  default 1.11 (Lorenzen and Enberg 2002 via Ahrens et al.). Off by default,
+  so no results change; with tau = 1 or at unfished density it reproduces the
+  base model exactly.
+* Growth presets for every species are now built from the records in
+  `inst/extdata/growth_records.csv` by `inst/extdata/growth_defaults.R`,
+  which writes `inst/extdata/growth_defaults.csv`; a test checks that
+  `get_growth_preset()` matches that file. Rule for pooled species: slow =
+  75th percentile Linf with 25th percentile K and t0, moderate = medians,
+  fast = 25th percentile Linf with 75th percentile K and t0 (R's default
+  quantile, the same as Excel's QUARTILE.INC).
+* Walleye growth now pools 44 FishBase records with the 74 populations in
+  Quist et al. (2003, Table A.1; sexes combined). Two FishBase records that
+  duplicate Quist populations (Glen Elder Reservoir, Deep Creek Lake) are
+  left out. Slow 779 mm / K 0.216 / t0 -0.62, moderate 694 / 0.262 / -0.33,
+  fast 603 / 0.342 / 0.00 (was 750 / 0.25 / -0.66, 683 / 0.31 / -0.52,
+  622 / 0.39 / -0.20); M = 1.5 K. Rerun the Walleye simulations,
+  `deterministic_grid.R` and the figures.
+* Black Crappie, Smallmouth Bass and both catfishes are recomputed from the
+  same FishBase records with the rule above (the old values did not come out
+  of the records). Black Crappie: 403 / 0.184, 381 / 0.243, 356 / 0.447
+  (M = K). Smallmouth Bass: 606 / 0.150 / -0.49, 525 / 0.170 / -0.33,
+  507 / 0.210 / 0.03. Channel Catfish: 888 / 0.118 / -0.89, 602 / 0.167 /
+  -0.62, 500 / 0.228 / -0.50. Blue Catfish: 1396 / 0.051 / -1.83,
+  1300 / 0.079 / -1.32, 1234 / 0.095 / -0.72. White Crappie and Largemouth
+  Bass are unchanged.
+* The app's About tab and the sim script headers describe where each growth
+  preset comes from, and the White Crappie comments now say slow and moderate
+  growth are Allen and Miranda (1995) and fast growth is the Texas curve.
+* SPR is again fished egg production divided by unfished equilibrium egg
+  production (the average over the last 10 years of the deterministic,
+  unfished burn-in), so recruitment variability shows in SPR and single
+  replicates can exceed 1. The earlier change that divided by the eggs the
+  same recruits would have produced unfished is undone, with its two tests.
+  With constant recruitment both give the traditional per-recruit SPR.
+* New case-study regulations, at most five per species. White Crappie: no
+  regulation, 254-mm and 279-mm minimum length limits, a 305-mm maximum
+  length limit, and a 254-356 mm harvest slot. Walleye: no regulation, 457-
+  and 508-mm minimum length limits, and 356-457 and 406-559 mm harvest slots
+  (no regulation replaces the 356-mm minimum, so every species is compared
+  with no regulation). Largemouth
+  Bass: no regulation, a 305-mm minimum length limit, and a 305-508 mm
+  protected slot, the last two at discard mortality 0.05 and 0.30 (high
+  discard mortality was 0.20; 0.30 tests the threshold in Allen, Walters and
+  Myers 2008). Scenario names in the results are now the labels the figures
+  use (for example "Min. 254 mm", "Min. 305 mm, D = 0.30"); results saved
+  with the older names are still read.
+* New `scripts/deterministic_grid.R`: every regulation at every growth rate
+  across exploitation rates from 0 to 100% in steps of 1% with constant
+  recruitment, the years fish are open to harvest before memorable and trophy
+  length, and Walleye egg production by length. `sim_everything.R` runs it
+  first.
+* New manuscript figures (`scripts/manuscript_figures.R`, one function per
+  figure in `scripts/figure_functions.R`): model inputs by length, with the
+  unfished length distribution at each growth rate; SPR against
+  yield per recruit; Walleye eggs and mega-spawners; change from no
+  regulation; Largemouth Bass gains in memorable fish, SPR and yield over no
+  regulation at both discard mortalities; White Crappie exposure to harvest
+  before memorable size; and the exposure figures for every species (S1,
+  S2). The violin figures stay, for the main runs and every sensitivity run.
+  Figures
+  carry no title text; captions are in `scripts/figure_captions.md`. Each
+  regulation keeps one color in every figure, and regulations run from least
+  to most restrictive (by SPR at the middle exploitation rate, averaged over
+  growth rates), with no regulation first.
+* The sensitivity-run table takes fecundity exponents and natural mortality
+  from the presets (the fecundity text had the old exponents).
+
 * New size-structure outputs: PSD (the proportion of stock-size fish that are
   quality size, averaged over the final 50 years like PSD-M) and quality fish
   per 100 recruits (`QPR`, computed like `MPR` with the quality length as the

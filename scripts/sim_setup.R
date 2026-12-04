@@ -1,7 +1,8 @@
 # scripts/sim_setup.R
 #
-# Shared setup for the simulation scripts (crappie_sim.R, crappie_sim_dome.R,
-# walleye_sim.R, walleye_sim_dome.R, lmb_sim.R, sensitivity_runs.R). Each one
+# Shared setup for the simulation scripts (deterministic_grid.R, crappie_sim.R,
+# crappie_sim_dome.R, walleye_sim.R, walleye_sim_dome.R, lmb_sim.R,
+# sensitivity_runs.R). Each one
 # sources this file, so it runs on its own or from scripts/sim_everything.R.
 # Sourced from the regSim folder (each script moves there first).
 #
@@ -51,8 +52,16 @@ local({
       !all(c("preferred_size", "rsd_size", "linf", "vbk") %in%
            names(formals(regSim::make_vulnerability_curves))))
     stop("The installed regSim does not report PSD-P, RSD, the length-based ",
-         "indicators or angler catch. Reinstall it (remotes::install_github(",
-         "\"dsmi313/regSim@all-metrics\")), restart R and run the script again.")
+         "indicators or angler catch. Reinstall it with scripts/install_regsim.R, ",
+         "restart R and run the script again.")
+  # Lorenzen mortality, data-based fecundity and the length-based maturity
+  # ogive; an older install stops with an unused-argument error.
+  if (!"calibrate_mort_ref" %in% getNamespaceExports("regSim") ||
+      !all(c("mat_sd", "eggs_per_kg", "female_frac", "mort_method") %in%
+           names(formals(regSim::make_vulnerability_curves))) ||
+      is.null(regSim::get_species_preset("walleye")$eggs_per_kg))
+    stop("The installed regSim predates Lorenzen mortality and the data-based fecundity presets. ",
+         "Reinstall it with scripts/install_regsim.R, restart R and run the script again.")
 })
 
 sim_workers <- getOption("regsim.workers", parallelly::availableCores())

@@ -30,25 +30,40 @@
 #'   defined (e.g. \code{"custom"}).
 #' @export
 get_growth_preset <- function(species, preset) {
+  # Every value below is built by inst/extdata/growth_defaults.R from the
+  # records in inst/extdata/growth_records.csv and saved in
+  # inst/extdata/growth_defaults.csv. Pooled species (all but White Crappie):
+  # slow = 75th percentile Linf with 25th percentile K and t0; moderate =
+  # medians; fast = 25th percentile Linf with 75th percentile K and t0. Linf
+  # and K are negatively correlated among populations, so large Linf goes with
+  # low K.
   presets <- list(
     # Crappie: M = K (Pauly 1980)
+    # White Crappie: slow and moderate are the Allen and Miranda (1995) curves
+    # (mean minus 1 SD and mean of 65 lake-years); fast is the Texas curve from
+    # Smith et al. (2025), because Texas crappie grow faster than 1 SD above
+    # the mean.
     white_crappie = list(
       slow     = list(linf = 333, vbk = 0.325, t0 =  0.174, nat_mort = 0.325),
       moderate = list(linf = 353, vbk = 0.374, t0 =  0.197, nat_mort = 0.374),
       fast     = list(linf = 356, vbk = 0.691, t0 = -0.056, nat_mort = 0.691)
     ),
+    # Black Crappie: quartiles of 9 FishBase records (t0 from the 1 record with t0)
     black_crappie = list(
-      slow     = list(linf = 440, vbk = 0.17, t0 = 0.34, nat_mort = 0.17),
-      moderate = list(linf = 381, vbk = 0.19, t0 = 0.34, nat_mort = 0.19),
-      fast     = list(linf = 356, vbk = 0.26, t0 = 0.34, nat_mort = 0.26)
+      slow     = list(linf = 403, vbk = 0.184, t0 = 0.34, nat_mort = 0.184),
+      moderate = list(linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.243),
+      fast     = list(linf = 356, vbk = 0.447, t0 = 0.34, nat_mort = 0.447)
     ),
     # Non-crappie species: M = 1.5 * K (Jensen 1996, CJFAS 53:820-822)
     walleye = list(
-      # K = 25th/50th/75th percentiles of FishBase records (42 not flagged
-      # questionable, pulled Nov 23, 2026); Linf = 75th/50th/25th (inverse pairing)
-      slow     = list(linf = 750, vbk = 0.25, t0 = -0.66, nat_mort = 0.25 * 1.5),
-      moderate = list(linf = 683, vbk = 0.31, t0 = -0.52, nat_mort = 0.31 * 1.5),
-      fast     = list(linf = 622, vbk = 0.39, t0 = -0.20, nat_mort = 0.39 * 1.5)
+      # Quartiles of 118 records: 44 FishBase records plus the 74 populations
+      # in Quist et al. (2003, NAJFM 23:677-692) Table A.1 (sexes combined).
+      # Two FishBase records duplicate Quist populations (Glen Elder
+      # Reservoir, Deep Creek Lake) and are left out. t0 from the 108 records
+      # with t0. Spearman correlation of Linf and K = -0.58.
+      slow     = list(linf = 779, vbk = 0.216, t0 = -0.62, nat_mort = 0.216 * 1.5),
+      moderate = list(linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.262 * 1.5),
+      fast     = list(linf = 603, vbk = 0.342, t0 =  0.00, nat_mort = 0.342 * 1.5)
     ),
     # Black bass (lmb_north, lmb_south, smb): fixed M from Beamesderfer and North
     # (1995, NAJFM 15:688-704, Table 2 means), NOT the Jensen M = 1.5 K default used
@@ -84,20 +99,23 @@ get_growth_preset <- function(species, preset) {
       moderate = list(linf = 619, vbk = 0.254, t0 = -0.33, nat_mort = 0.46),
       fast     = list(linf = 563, vbk = 0.280, t0 = -0.07, nat_mort = 0.46)
     ),
+    # Smallmouth Bass: quartiles of 23 FishBase records (t0 from the 7 with t0)
     smb = list(
-      slow     = list(linf = 608, vbk = 0.14, t0 = -0.45, nat_mort = 0.43),
-      moderate = list(linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43),
-      fast     = list(linf = 506, vbk = 0.22, t0 =  0.02, nat_mort = 0.43)
+      slow     = list(linf = 606, vbk = 0.150, t0 = -0.49, nat_mort = 0.43),
+      moderate = list(linf = 525, vbk = 0.170, t0 = -0.33, nat_mort = 0.43),
+      fast     = list(linf = 507, vbk = 0.210, t0 =  0.03, nat_mort = 0.43)
     ),
+    # Channel Catfish: quartiles of 16 FishBase records (t0 from the 13 with t0)
     channel_catfish = list(
-      slow     = list(linf = 797, vbk = 0.12, t0 = -0.82, nat_mort = 0.12 * 1.5),
-      moderate = list(linf = 592, vbk = 0.17, t0 = -0.62, nat_mort = 0.17 * 1.5),
-      fast     = list(linf = 470, vbk = 0.23, t0 = -0.20, nat_mort = 0.23 * 1.5)
+      slow     = list(linf = 888, vbk = 0.118, t0 = -0.89, nat_mort = 0.118 * 1.5),
+      moderate = list(linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.167 * 1.5),
+      fast     = list(linf = 500, vbk = 0.228, t0 = -0.50, nat_mort = 0.228 * 1.5)
     ),
+    # Blue Catfish: quartiles of 9 FishBase records (t0 from the 8 with t0)
     blue_catfish = list(
-      slow     = list(linf = 1396, vbk = 0.051, t0 = -1.52, nat_mort = 0.051 * 1.5),
-      moderate = list(linf = 1300, vbk = 0.079, t0 = -1.30, nat_mort = 0.079 * 1.5),
-      fast     = list(linf = 1060, vbk = 0.095, t0 = -1.01, nat_mort = 0.095 * 1.5)
+      slow     = list(linf = 1396, vbk = 0.051, t0 = -1.83, nat_mort = 0.051 * 1.5),
+      moderate = list(linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.079 * 1.5),
+      fast     = list(linf = 1234, vbk = 0.095, t0 = -0.72, nat_mort = 0.095 * 1.5)
     )
   )
 

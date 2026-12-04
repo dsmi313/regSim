@@ -31,12 +31,13 @@ local({
 options(regsim.workers = 4, regsim.log = "worker.log")
 
 sim_scripts <- c(
+  "scripts/deterministic_grid.R", # line figures (U 0 to 100%, constant recruitment)
   "scripts/crappie_sim_dome.R",   # main results
   "scripts/walleye_sim_dome.R",
   "scripts/lmb_sim.R",
   "scripts/crappie_sim.R",        # no-dome sensitivity runs
   "scripts/walleye_sim.R",
-  "scripts/sensitivity_runs.R"    # fixed M, fecundity exponent, Walleye dome
+  "scripts/sensitivity_runs.R"    # fixed M, fecundity, domes, density dependence
 )
 figure_scripts <- c("scripts/manuscript_figures.R",
                     "scripts/supplementary_figures.R")
