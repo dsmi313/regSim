@@ -5,9 +5,8 @@ Captions for the figures made by `scripts/manuscript_figures.R` (folder
 figures carry no title text; everything a reader needs is here. File names are
 in brackets.
 
-Lengths used below: desirable size is memorable length (Largemouth Bass
-510 mm, Walleye 630 mm, White Crappie 300 mm) and trophy size is trophy length
-(630, 760 and 380 mm). Exploitation rates marked in the line figures and used
+Lengths used below: memorable length (Largemouth Bass 510 mm, Walleye
+630 mm, White Crappie 300 mm) and trophy length (630, 760 and 380 mm). Exploitation rates marked in the line figures and used
 in the stochastic runs: Largemouth Bass 10, 25 and 50%; Walleye 15, 30 and
 50%; White Crappie 30, 50 and 70%.
 
@@ -50,13 +49,13 @@ that mirrors the stock's size structure (30-40% a healthy age structure, below
 20% a matter of concern). Vertical lines in B and C mark U = 15, 30 and 50%.
 
 **Figure 4.** [fig4_change_from_reference.png] Change in SPR, YPR,
-desirable-size fish per 100 recruits (MPR) and trophy-size fish per 100
+memorable-size fish per 100 recruits (MPR) and trophy-size fish per 100
 recruits (TPR) under each regulation relative to no regulation, at U = 25%
 (Largemouth Bass), 30% (Walleye) and 50% (White Crappie). Points are growth rates. The horizontal axis is on a log
 scale, so a halving and a doubling are the same distance from 0%.
 
 **Figure 5.** [fig5_lmb_discard_mortality.png] Largemouth Bass gains over no
-regulation against U at slow, moderate and fast growth: desirable-size fish
+regulation against U at slow, moderate and fast growth: memorable-size fish
 per 100 recruits (top), SPR in percentage points (middle) and yield per
 recruit in kg (bottom; below 0 is a loss), under the
 305-mm minimum length limit and the 305-508 mm protected slot at discard
@@ -64,7 +63,7 @@ mortality 0.05 (solid) and 0.30 (dashed). Allen et al. (2008) found that
 discard mortality would not negate the benefit of lower exploitation unless it
 was 0.3 or higher. Vertical lines mark U = 10, 25 and 50%.
 
-**Figure 6.** [fig6_crappie_exposure.png] White Crappie desirable-size (top)
+**Figure 6.** [fig6_crappie_exposure.png] White Crappie memorable-size (top)
 and trophy-size (bottom) fish left in the population, as a share of unfished,
 against the years a fish is vulnerable to harvest before it reaches that
 length, at U = 30, 50 and 70% (columns). Years vulnerable is the mean, over
@@ -93,7 +92,7 @@ exceed 100%. The dashed line marks 30% SPR.
 
 **White Crappie size structure.** [crappie_psd_mpr_tpr.png] Proportional size
 distribution (PSD; quality-length fish as a percentage of stock-length fish),
-desirable-size fish per 100 recruits (MPR) and trophy-size fish per 100
+memorable-size fish per 100 recruits (MPR) and trophy-size fish per 100
 recruits (TPR) for White Crappie. MPR and TPR are on log scales.
 
 **Walleye SPR and YPR.** [walleye_spr_ypr.png] As for White Crappie, for
@@ -110,8 +109,8 @@ Crappie, for Largemouth Bass.
 
 ## Supplementary figures
 
-**Figure S1.** [figS1_memorable_exposure.png] Desirable-size fish per 100
-recruits against years vulnerable to harvest before desirable size, for
+**Figure S1.** [figS1_memorable_exposure.png] Memorable-size fish per 100
+recruits against years vulnerable to harvest before memorable length, for
 Largemouth Bass (top; discard mortality 0.05), Walleye (middle) and White
 Crappie (bottom) at slow, moderate and fast growth. Each regulation is a
 column of three points, the exploitation rates used in the stochastic runs
@@ -120,7 +119,7 @@ vulnerable (within 3% of the panel's largest value) are spread sideways so
 both show. The vertical axis is on a log scale.
 
 **Figure S2.** [figS2_trophy_exposure.png] As in Figure S1, for trophy-size
-fish and years vulnerable to harvest before trophy size.
+fish and years vulnerable to harvest before trophy length.
 
 **Sensitivity runs.** [supp figures/<run>_<species>_spr_ypr.png and
 <run>_<species>_psd_mpr_tpr.png; listed in supp figures/figure_index.csv]
