@@ -67,11 +67,14 @@ dome_start <- NULL
 dome_half  <- NULL
 
 # ── Growth presets ────────────────────────────────────────────────────────────
-# FishBase quartiles for walleye (42 records not flagged questionable, pulled
-# Nov 23, 2026): K at the 25th/50th/75th percentiles, Linf inversely paired.
-#   Slow:     Linf=750 mm, K=0.25 yr-1, t0=-0.66
-#   Moderate: Linf=683 mm, K=0.31 yr-1, t0=-0.52  (FishBase median)
-#   Fast:     Linf=622 mm, K=0.39 yr-1, t0=-0.20
+# Quartiles of 118 Walleye growth records: 44 FishBase records plus the 74
+# populations in Quist et al. (2003) Table A.1 (inst/extdata/growth_records.csv;
+# built by inst/extdata/growth_defaults.R). Slow = 75th percentile Linf with
+# 25th percentile K and t0; moderate = medians; fast = 25th percentile Linf
+# with 75th percentile K and t0. M = 1.5 K.
+#   Slow:     Linf=779 mm, K=0.216 yr-1, t0=-0.62
+#   Moderate: Linf=694 mm, K=0.262 yr-1, t0=-0.33
+#   Fast:     Linf=603 mm, K=0.342 yr-1, t0= 0.00
 growth_slow     <- get_growth_preset("walleye", "slow")
 growth_moderate <- get_growth_preset("walleye", "moderate")
 growth_fast     <- get_growth_preset("walleye", "fast")

@@ -95,3 +95,29 @@ test_that("species-level Largemouth Bass growth equals the moderate preset", {
   }
   expect_null(get_species_preset("lmb"))
 })
+
+test_that("presets match inst/extdata/growth_defaults.csv", {
+  # growth_defaults.csv is written by inst/extdata/growth_defaults.R from
+  # growth_records.csv, so the presets stay traceable to the records.
+  f <- system.file("extdata", "growth_defaults.csv", package = "regSim")
+  skip_if(f == "", "growth_defaults.csv is not installed")
+  d <- read.csv(f, stringsAsFactors = FALSE)
+  expect_setequal(unique(d$species), c("white_crappie", "black_crappie", "walleye", "lmb_north",
+                                       "lmb_south", "smb", "channel_catfish", "blue_catfish"))
+  for (i in seq_len(nrow(d))) {
+    gp <- get_growth_preset(d$species[i], d$scenario[i])
+    expect_equal(c(gp$linf, gp$vbk, gp$t0, gp$nat_mort),
+                 c(d$linf[i], d$vbk[i], d$t0[i], d$nat_mort[i]),
+                 tolerance = 1e-9, info = paste(d$species[i], d$scenario[i]))
+  }
+})
+
+test_that("species-level growth equals the moderate preset for every species", {
+  for (sp in c("white_crappie", "black_crappie", "walleye", "lmb_north", "lmb_south",
+               "smb", "channel_catfish", "blue_catfish")) {
+    p  <- get_species_preset(sp)
+    gp <- get_growth_preset(sp, "moderate")
+    expect_equal(c(p$linf, p$vbk, p$t0, p$nat_mort),
+                 c(gp$linf, gp$vbk, gp$t0, gp$nat_mort), info = sp)
+  }
+})

@@ -35,8 +35,11 @@ interface for exploring those tradeoffs without writing code.
 
 - **Species presets** (White Crappie, Black Crappie, Walleye, Largemouth Bass
   north and south, Smallmouth Bass, Channel Catfish, Blue Catfish) with slow,
-  moderate, and fast growth scenarios. The Largemouth Bass growth records are
-  in `inst/extdata/lmb_growth_presets.xlsx`
+  moderate, and fast growth scenarios. Every growth record behind the presets
+  is in `inst/extdata/growth_records.csv`; `inst/extdata/growth_defaults.R`
+  builds the presets from it and writes `inst/extdata/growth_defaults.csv`.
+  The Largemouth Bass pools and their sources are also in
+  `inst/extdata/lmb_growth_presets.xlsx`
 - **Growth CV:** coefficient of variation in length at age (default 0.15),
   held constant across ages. Fish keep their relative size as they age, so
   the spread of lengths grows with age and some fish grow past L∞ (the length

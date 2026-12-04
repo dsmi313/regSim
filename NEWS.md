@@ -1,5 +1,30 @@
 # regSim 0.2.0
 
+* Growth presets for every species are now built from the records in
+  `inst/extdata/growth_records.csv` by `inst/extdata/growth_defaults.R`,
+  which writes `inst/extdata/growth_defaults.csv`; a test checks that
+  `get_growth_preset()` matches that file. Rule for pooled species: slow =
+  75th percentile Linf with 25th percentile K and t0, moderate = medians,
+  fast = 25th percentile Linf with 75th percentile K and t0 (R's default
+  quantile, the same as Excel's QUARTILE.INC).
+* Walleye growth now pools 44 FishBase records with the 74 populations in
+  Quist et al. (2003, Table A.1; sexes combined). Two FishBase records that
+  duplicate Quist populations (Glen Elder Reservoir, Deep Creek Lake) are
+  left out. Slow 779 mm / K 0.216 / t0 -0.62, moderate 694 / 0.262 / -0.33,
+  fast 603 / 0.342 / 0.00 (was 750 / 0.25 / -0.66, 683 / 0.31 / -0.52,
+  622 / 0.39 / -0.20); M = 1.5 K. Rerun the Walleye simulations,
+  `deterministic_grid.R` and the figures.
+* Black Crappie, Smallmouth Bass and both catfishes are recomputed from the
+  same FishBase records with the rule above (the old values did not come out
+  of the records). Black Crappie: 403 / 0.184, 381 / 0.243, 356 / 0.447
+  (M = K). Smallmouth Bass: 606 / 0.150 / -0.49, 525 / 0.170 / -0.33,
+  507 / 0.210 / 0.03. Channel Catfish: 888 / 0.118 / -0.89, 602 / 0.167 /
+  -0.62, 500 / 0.228 / -0.50. Blue Catfish: 1396 / 0.051 / -1.83,
+  1300 / 0.079 / -1.32, 1234 / 0.095 / -0.72. White Crappie and Largemouth
+  Bass are unchanged.
+* The app's About tab and the sim script headers describe where each growth
+  preset comes from, and the White Crappie comments now say slow and moderate
+  growth are Allen and Miranda (1995) and fast growth is the Texas curve.
 * SPR is again fished egg production divided by unfished equilibrium egg
   production (the average over the last 10 years of the deterministic,
   unfished burn-in), so recruitment variability shows in SPR and single

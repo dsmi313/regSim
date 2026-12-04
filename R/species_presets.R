@@ -49,7 +49,8 @@ get_species_preset <- function(species) {
     black_crappie = list(
       wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180, memorable_size = 300, stock_size = 130, quality_size = 200, preferred_size = 250, trophy_size = 380,
       # nat_mort = vbk (M = K) for crappie
-      linf = 381, vbk = 0.19, t0 = 0.34, nat_mort = 0.19,
+      # Growth = moderate preset in growth_presets.R (median of the FishBase records)
+      linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.243,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       # Exponent kept at the White Crappie value. Baker and Heidinger (1994,
       # Trans. Ill. State Acad. Sci. 87:145-150; 11 females) fit 1.46 on weight
@@ -67,7 +68,9 @@ get_species_preset <- function(species) {
       wl_a = 6.63e-6, wl_b = 3.10, mat_size = 451, memorable_size = 630, stock_size = 250, quality_size = 380, preferred_size = 510, trophy_size = 760,
       harvlim = 356,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
-      linf = 683, vbk = 0.31, t0 = -0.52, nat_mort = 0.31 * 1.5,
+      # Growth = moderate preset in growth_presets.R (median of 44 FishBase
+      # records and the 74 Quist et al. 2003 Table A.1 populations)
+      linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.262 * 1.5,
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
       # over 10 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985 thesis;
@@ -82,7 +85,7 @@ get_species_preset <- function(species) {
       # 432-507 mm and 65% at 508+ mm. The decline starts at the top of the
       # peak bin; the 50% length is extrapolated beyond the data.
       dome_on = TRUE, dome_start = 430, dome_half = 600,
-      label = "Loaded Walleye parameters (FishBase median)"
+      label = "Loaded Walleye parameters (FishBase and Quist et al. 2003 median)"
     ),
     lmb_north = list(
       wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
@@ -165,7 +168,8 @@ get_species_preset <- function(species) {
       wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356, memorable_size = 710, stock_size = 280, quality_size = 410, preferred_size = 610, trophy_size = 910,
       harvlim = 305,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
-      linf = 592, vbk = 0.17, t0 = -0.62, nat_mort = 0.17 * 1.5,
+      # Growth = moderate preset in growth_presets.R (median of the FishBase records)
+      linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.167 * 1.5,
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
       # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb and 12,637
@@ -184,7 +188,8 @@ get_species_preset <- function(species) {
       wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490, memorable_size = 890, stock_size = 300, quality_size = 510, preferred_size = 760, trophy_size = 1140,
       harvlim = 305,
       # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
-      linf = 1300, vbk = 0.079, t0 = -1.3, nat_mort = 0.079 * 1.5,
+      # Growth = moderate preset in growth_presets.R (median of the FishBase records)
+      linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.079 * 1.5,
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue

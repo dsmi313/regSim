@@ -26,6 +26,8 @@ length distribution (percentage of fish in each 10-mm length class) at
 slow, moderate and fast growth, from recruits followed through growth
 (coefficient of variation of length at age 0.15) and natural mortality only;
 the dotted line marks L50 and the dashed lines memorable and trophy length.
+Age-1 fish stand out more than in survey length frequencies because the
+panel shows the whole population, not a gear sample biased by catchability.
 
 **Figure 2.** [fig2_spr_ypr_tradeoff.png] Spawning potential ratio (SPR)
 against yield per recruit (YPR, kg) for each regulation as the exploitation

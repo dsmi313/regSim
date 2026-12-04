@@ -60,10 +60,12 @@ dome_start <- sp$dome_start
 dome_half  <- sp$dome_half
 
 # ── Growth presets ────────────────────────────────────────────────────────────
-# Moderate growth matches Smith et al. 2025 population.
-# Slow and fast bracket the range observed in Texas crappie stocks.
+# Same growth rates as Smith et al. (2025): slow and moderate are the Allen and
+# Miranda (1995) curves (mean minus 1 SD and mean of 65 lake-years), and fast
+# is the curve Smith et al. (2025) fit to TPWD age-length data from five Texas
+# reservoirs, which grow faster than 1 SD above the mean. M = K.
 #   Slow:     Linf=333 mm, K=0.325 yr-1, t0= 0.174
-#   Moderate: Linf=353 mm, K=0.374 yr-1, t0= 0.197  (Smith et al. 2025)
+#   Moderate: Linf=353 mm, K=0.374 yr-1, t0= 0.197
 #   Fast:     Linf=356 mm, K=0.691 yr-1, t0=-0.056
 growth_slow     <- get_growth_preset("white_crappie", "slow")
 growth_moderate <- get_growth_preset("white_crappie", "moderate")
