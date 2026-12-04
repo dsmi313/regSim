@@ -125,6 +125,8 @@ run_sensitivity <- function(label, species_key, scen, U_df,
                             dome_start = NULL, dome_half = NULL,
                             fec_exp = NULL, fixed_M = FALSE,
                             enable_ddr = FALSE, enable_ddg = FALSE,
+                            M_multiplier = 1, maturity_multiplier = 1, capture_multiplier = 1,
+                            steepness = 0.7, ddg_tau = 1.11,
                             nsim = default_nsim) {
   sp <- get_species_preset(species_key)
   if (is.null(fec_exp)) fec_exp <- sp$fec_exp
@@ -154,12 +156,12 @@ run_sensitivity <- function(label, species_key, scen, U_df,
     if (is.null(vc_cache[[key]])) {
       vc_cache[[key]] <- make_vulnerability_curves(
         bin_midpoints    = bins_cache[[combo$growth_preset]]$bin_midpoints,
-        Capsize          = sp$capsize,
+        Capsize          = sp$capsize * capture_multiplier,
         cap_spread       = cap_spread,
         dome_start       = dome_start,
         dome_half        = dome_half,
         Harvlim          = combo$Harvlim,
-        mat_size         = sp$mat_size,
+        mat_size         = sp$mat_size * maturity_multiplier,
         memorable_size   = sp$memorable_size,
         stock_size       = sp$stock_size,
         trophy_size      = sp$trophy_size,
@@ -170,9 +172,9 @@ run_sensitivity <- function(label, species_key, scen, U_df,
         vbk              = gp_list[[combo$growth_preset]]$vbk,
         wl_a             = sp$wl_a,
         wl_b             = sp$wl_b,
-        nat_mort         = if (fixed_M) M_moderate else gp_list[[combo$growth_preset]]$nat_mort,
+        nat_mort         = M_multiplier * (if (fixed_M) M_moderate else gp_list[[combo$growth_preset]]$nat_mort),
         fec_exp          = fec_exp,
-        mat_sd           = sp$mat_sd,
+        mat_sd           = sp$mat_sd * maturity_multiplier,
         eggs_per_kg      = sp$eggs_per_kg,
         female_frac      = sp$female_frac,
         mort_method      = "lorenzen",
@@ -225,9 +227,9 @@ run_sensitivity <- function(label, species_key, scen, U_df,
         DisMort        = combo$DisMort,
         nsim           = nsim,
         enable_ddr     = enable_ddr,
-        steepness      = 0.7,
+        steepness      = steepness,
         enable_ddg     = enable_ddg,
-        ddg_tau        = 1.11,
+        ddg_tau        = ddg_tau,
         mean_length_at_age = gmat$mean_length_at_age,
         vbk            = gp_list[[combo$growth_preset]]$vbk,
         collect_full_output = FALSE
@@ -257,7 +259,38 @@ wc <- get_species_preset("white_crappie")
 wy <- get_species_preset("walleye")
 lm <- get_species_preset("lmb_south")
 
+# One-at-a-time parameter changes use the same scenarios and capture settings.
+extra_sensitivity <- list()
+for (species in c("white_crappie", "walleye", "lmb_south")) {
+  sp <- get_species_preset(species)
+  scen <- switch(species, white_crappie = crappie_scen, walleye = walleye_scen, lmb_south = lmb_scen)
+  rates <- switch(species, white_crappie = crappie_U, walleye = walleye_U, lmb_south = lmb_U)
+  dome_start <- if (species == "lmb_south") NULL else sp$dome_start
+  dome_half <- if (species == "lmb_south") NULL else sp$dome_half
+  base <- list(species_key = species, scen = scen, U_df = rates,
+               dome_start = dome_start, dome_half = dome_half)
+  for (factor in c(0.75, 1.25)) {
+    for (parameter in c("M_multiplier", "maturity_multiplier", "capture_multiplier")) {
+      label <- paste(parameter, factor)
+      args <- c(list(label = label), base, setNames(list(factor), parameter))
+      extra_sensitivity[[length(extra_sensitivity) + 1L]] <- do.call(run_sensitivity, args)
+    }
+  }
+  for (h in c(0.5, 0.9)) {
+    args <- c(list(label = paste("DD recruitment steepness", h)), base,
+              list(enable_ddr = TRUE, steepness = h))
+    extra_sensitivity[[length(extra_sensitivity) + 1L]] <- do.call(run_sensitivity, args)
+  }
+  for (both in c(FALSE, TRUE)) {
+    label <- if (both) "DD recruitment and growth tau 1.25" else "DD growth tau 1.25"
+    args <- c(list(label = label), base,
+              list(enable_ddr = both, enable_ddg = TRUE, ddg_tau = 1.25))
+    extra_sensitivity[[length(extra_sensitivity) + 1L]] <- do.call(run_sensitivity, args)
+  }
+}
+
 sensitivity_df <- bind_rows(
+  bind_rows(extra_sensitivity),
   # Natural mortality held at the moderate value (slow and fast growth only)
   run_sensitivity("Fixed M", "white_crappie", crappie_scen, crappie_U,
                   growth = c("slow", "fast"),
