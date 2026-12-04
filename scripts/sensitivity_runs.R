@@ -60,6 +60,7 @@ source("scripts/sim_setup.R")
 # ── Simulation settings (same as the main scripts) ───────────────────────────
 Ro        <- 10000L
 nsim      <- sim_nsim(10000L)
+default_nsim <- nsim
 growth_cv <- 0.15
 # Capture logistic spread as a fraction of capsize (Allen et al. 2013), as in
 # the main scripts.
@@ -125,7 +126,8 @@ run_sensitivity <- function(label, species_key, scen, U_df,
                             growth = c("slow", "moderate", "fast"),
                             dome_start = NULL, dome_half = NULL,
                             fec_exp = NULL, fixed_M = FALSE,
-                            enable_ddr = FALSE, enable_ddg = FALSE) {
+                            enable_ddr = FALSE, enable_ddg = FALSE,
+                            nsim = default_nsim) {
   sp <- get_species_preset(species_key)
   if (is.null(fec_exp)) fec_exp <- sp$fec_exp
   gp_list <- lapply(setNames(growth, growth),
@@ -288,18 +290,18 @@ sensitivity_df <- bind_rows(
 
   # Beverton-Holt recruitment (main capture settings for each species)
   run_sensitivity("DD recruitment", "white_crappie", crappie_scen, crappie_U,
-                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddr = TRUE),
+                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddr = TRUE, nsim = 2000),
   run_sensitivity("DD recruitment", "walleye", walleye_scen, walleye_U,
-                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE),
-  run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE),
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE, nsim = 2000),
+  run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE, nsim = 2000),
 
   # Density-dependent growth, Walleye only, alone and with Beverton-Holt
   # recruitment
   run_sensitivity("DD growth", "walleye", walleye_scen, walleye_U,
-                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE),
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE, nsim = 2000),
   run_sensitivity("DD recruitment and growth", "walleye", walleye_scen, walleye_U,
                   dome_start = wy$dome_start, dome_half = wy$dome_half,
-                  enable_ddr = TRUE, enable_ddg = TRUE)
+                  enable_ddr = TRUE, enable_ddg = TRUE, nsim = 2000)
 )
 
 cat("\nDone.\n")

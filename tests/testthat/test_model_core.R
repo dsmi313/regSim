@@ -763,3 +763,23 @@ test_that("density-dependent growth checks its inputs", {
   run <- ddg_setup()
   expect_error(run(0.3, 0, TRUE, tau = 1.6), "ddg_tau")
 })
+
+test_that("density-dependent batches match the original replicate loop", {
+  inp <- make_wc_inputs(nsim = 101)
+  g <- make_wc_grid()
+  gm <- make_growth_matrix(353, 0.374, 0.197, g$bin_midpoints, g$length_bins,
+                           0.20, Amax = inp$Amax)
+  inp$mean_length_at_age <- gm$mean_length_at_age
+  inp$vbk <- 0.374
+  for (settings in list(c(TRUE, FALSE), c(FALSE, TRUE), c(TRUE, TRUE))) {
+    args <- c(inp, list(enable_ddg = settings[1], enable_ddr = settings[2],
+                        enable_depensation = TRUE))
+    set.seed(712)
+    batched <- do.call(run_population_simulation, c(args, collect_full_output = FALSE))
+    batch_seed <- .Random.seed
+    set.seed(712)
+    reference <- do.call(run_population_simulation, c(args, collect_full_output = TRUE))
+    expect_equal(batched$sim_df, reference$sim_df, tolerance = 1e-10)
+    expect_identical(batch_seed, .Random.seed)
+  }
+})
