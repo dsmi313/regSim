@@ -255,12 +255,51 @@ run_sensitivity <- function(label, species_key, scen, U_df,
   bind_rows(res)
 }
 
+# Save each complete sensitivity run and its RNG state for safe restart.
+checkpoint_dir <- file.path("scripts", ".sensitivity_checkpoints")
+dir.create(checkpoint_dir, showWarnings = FALSE, recursive = TRUE)
+checkpoint_files <- c(list.files("R", pattern = "[.]R$", full.names = TRUE),
+                      "scripts/sensitivity_runs.R", "scripts/sim_setup.R")
+checkpoint_signature <- tools::md5sum(checkpoint_files)
+run_sensitivity_uncached <- run_sensitivity
+run_sensitivity <- function(...) {
+  args <- list(...)
+  seed_before <- .Random.seed
+  key_file <- tempfile()
+  saveRDS(list(args = args, seed = seed_before, signature = checkpoint_signature,
+               package = as.character(utils::packageVersion("regSim"))), key_file)
+  key <- unname(tools::md5sum(key_file))
+  unlink(key_file)
+  path <- file.path(checkpoint_dir, paste0(key, ".rds"))
+  if (file.exists(path)) {
+    saved <- tryCatch(readRDS(path), error = function(e) NULL)
+    if (is.list(saved) && !is.null(saved$result) && !is.null(saved$seed)) {
+      assign(".Random.seed", saved$seed, envir = .GlobalEnv)
+      cat("Resuming completed sensitivity run:", args$label, args$species_key, "\n")
+      return(saved$result)
+    }
+  }
+  result <- do.call(run_sensitivity_uncached, args)
+  tmp <- tempfile(tmpdir = checkpoint_dir)
+  saveRDS(list(result = result, seed = .Random.seed), tmp)
+  if (!file.rename(tmp, path)) stop("Could not save sensitivity checkpoint: ", path)
+  result
+}
+
 wc <- get_species_preset("white_crappie")
 wy <- get_species_preset("walleye")
 lm <- get_species_preset("lmb_south")
 
 # One-at-a-time parameter changes use the same scenarios and capture settings.
-extra_sensitivity <- list()
+# Keep completed runs on disk so future workers do not serialize prior results.
+extra_sensitivity <- character()
+extra_dir <- tempfile("regsim_sensitivity_")
+dir.create(extra_dir)
+save_extra <- function(result) {
+  path <- file.path(extra_dir, sprintf("run_%03d.rds", length(extra_sensitivity) + 1L))
+  saveRDS(result, path)
+  extra_sensitivity <<- c(extra_sensitivity, path)
+}
 for (species in c("white_crappie", "walleye", "lmb_south")) {
   sp <- get_species_preset(species)
   scen <- switch(species, white_crappie = crappie_scen, walleye = walleye_scen, lmb_south = lmb_scen)
@@ -273,24 +312,23 @@ for (species in c("white_crappie", "walleye", "lmb_south")) {
     for (parameter in c("M_multiplier", "maturity_multiplier", "capture_multiplier")) {
       label <- paste(parameter, factor)
       args <- c(list(label = label), base, setNames(list(factor), parameter))
-      extra_sensitivity[[length(extra_sensitivity) + 1L]] <- do.call(run_sensitivity, args)
+      save_extra(do.call(run_sensitivity, args))
     }
   }
   for (h in c(0.5, 0.9)) {
     args <- c(list(label = paste("DD recruitment steepness", h)), base,
               list(enable_ddr = TRUE, steepness = h))
-    extra_sensitivity[[length(extra_sensitivity) + 1L]] <- do.call(run_sensitivity, args)
+    save_extra(do.call(run_sensitivity, args))
   }
   for (both in c(FALSE, TRUE)) {
     label <- if (both) "DD recruitment and growth tau 1.25" else "DD growth tau 1.25"
     args <- c(list(label = label), base,
               list(enable_ddr = both, enable_ddg = TRUE, ddg_tau = 1.25))
-    extra_sensitivity[[length(extra_sensitivity) + 1L]] <- do.call(run_sensitivity, args)
+    save_extra(do.call(run_sensitivity, args))
   }
 }
 
 sensitivity_df <- bind_rows(
-  bind_rows(extra_sensitivity),
   # Natural mortality held at the moderate value (slow and fast growth only)
   run_sensitivity("Fixed M", "white_crappie", crappie_scen, crappie_U,
                   growth = c("slow", "fast"),
@@ -341,6 +379,10 @@ sensitivity_df <- bind_rows(
                   dome_start = wy$dome_start, dome_half = wy$dome_half,
                   enable_ddr = TRUE, enable_ddg = TRUE)
 )
+
+# Read completed runs only after the workers have finished.
+sensitivity_df <- bind_rows(sensitivity_df, lapply(extra_sensitivity, readRDS))
+unlink(extra_dir, recursive = TRUE)
 
 cat("\nDone.\n")
 cat("  sensitivity_df:", nrow(sensitivity_df), "rows\n")
