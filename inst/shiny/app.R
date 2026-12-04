@@ -13,6 +13,12 @@ library(regSim)
 # Version shown on the About tab
 app_version <- as.character(utils::packageVersion("regSim"))
 
+# Consistent precision for numeric result axes and hover values.
+app_ggplotly <- function(p, ...) {
+  plotly::ggplotly(p, ...) %>%
+    plotly::layout(yaxis = list(tickformat = ".4f", hoverformat = ".4f"))
+}
+
 # UI Definition
 ui <- fluidPage(
   titlePanel("Length-Structured Population Model: YPR Analysis"),
@@ -732,14 +738,14 @@ server <- function(input, output, session) {
                   mean(results$PSDM, na.rm = TRUE),
                   sd(results$PSDM, na.rm = TRUE)))
       if (!all(is.na(results[["QPR"]])))
-        cat(sprintf("  QPR:              %.2f ± %.2f quality fish per 100 recruits\n",
+        cat(sprintf("  QPR:              %.4f ± %.4f quality fish per 100 recruits\n",
                     mean(results[["QPR"]], na.rm = TRUE),
                     sd(results[["QPR"]], na.rm = TRUE)))
-      cat(sprintf("  MPR:              %.2f ± %.2f memorable fish per 100 recruits\n",
+      cat(sprintf("  MPR:              %.4f ± %.4f memorable fish per 100 recruits\n",
                   mean(results$MPR, na.rm = TRUE),
                   sd(results$MPR, na.rm = TRUE)))
       if (!all(is.na(results$TPR)))
-        cat(sprintf("  TPR:              %.3f ± %.3f trophy fish per 100 recruits\n",
+        cat(sprintf("  TPR:              %.4f ± %.4f trophy fish per 100 recruits\n",
                     mean(results$TPR, na.rm = TRUE),
                     sd(results$TPR, na.rm = TRUE)))
     } else {
@@ -778,12 +784,12 @@ server <- function(input, output, session) {
       cat(sprintf("  PSD-M:            %.4f [%.4f, %.4f]\n",
                   psdm_row$median, psdm_row$lower95, psdm_row$upper95))
       if (nrow(qpr_row) == 1)
-        cat(sprintf("  QPR:              %.2f [%.2f, %.2f] quality fish per 100 recruits\n",
+        cat(sprintf("  QPR:              %.4f [%.4f, %.4f] quality fish per 100 recruits\n",
                     qpr_row$median, qpr_row$lower95, qpr_row$upper95))
-      cat(sprintf("  MPR:              %.2f [%.2f, %.2f] memorable fish per 100 recruits\n",
+      cat(sprintf("  MPR:              %.4f [%.4f, %.4f] memorable fish per 100 recruits\n",
                   mpr_row$median, mpr_row$lower95, mpr_row$upper95))
       if (nrow(tpr_row) == 1)
-        cat(sprintf("  TPR:              %.3f [%.3f, %.3f] trophy fish per 100 recruits\n",
+        cat(sprintf("  TPR:              %.4f [%.4f, %.4f] trophy fish per 100 recruits\n",
                     tpr_row$median, tpr_row$lower95, tpr_row$upper95))
     }
   })
@@ -808,7 +814,7 @@ server <- function(input, output, session) {
            x = "", y = "YPR (kg)") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$spr_plot <- renderPlotly({
@@ -835,7 +841,7 @@ server <- function(input, output, session) {
            x = "", y = "Spawning potential ratio (SPR)") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$psd_plot <- renderPlotly({
@@ -860,7 +866,7 @@ server <- function(input, output, session) {
            x = "", y = "PSD") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$psdm_plot <- renderPlotly({
@@ -884,7 +890,7 @@ server <- function(input, output, session) {
            x = "", y = "PSD-M") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$qpr_plot <- renderPlotly({
@@ -909,7 +915,7 @@ server <- function(input, output, session) {
            x = "", y = "Quality fish per 100 recruits") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$mpr_plot <- renderPlotly({
@@ -933,7 +939,7 @@ server <- function(input, output, session) {
            x = "", y = "Memorable fish per 100 recruits") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$tpr_plot <- renderPlotly({
@@ -958,7 +964,7 @@ server <- function(input, output, session) {
            x = "", y = "Trophy fish per 100 recruits") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$timeseries_plot <- renderPlotly({
@@ -1084,9 +1090,9 @@ server <- function(input, output, session) {
            subtitle = paste0("Absolute egg output | Gray: burn-in | ", band_lbl),
            x = "Year", y = "Egg production") +
       theme_minimal()
-    panels <- c(list(ggplotly(p1), ggplotly(p2)), if (has_psd) list(ggplotly(p2q)),
-                list(ggplotly(p3)), if (has_qpr) list(ggplotly(p3q)), list(ggplotly(p3b)),
-                if (has_tpr) list(ggplotly(p3c)), list(ggplotly(p4)))
+    panels <- c(list(app_ggplotly(p1), app_ggplotly(p2)), if (has_psd) list(app_ggplotly(p2q)),
+                list(app_ggplotly(p3)), if (has_qpr) list(app_ggplotly(p3q)), list(app_ggplotly(p3b)),
+                if (has_tpr) list(app_ggplotly(p3c)), list(app_ggplotly(p4)))
     subplot(panels, nrows = length(panels), shareX = TRUE, titleY = TRUE) %>%
       layout(
         title  = list(
@@ -1135,7 +1141,7 @@ server <- function(input, output, session) {
         geom_histogram(fill = "darkorchid", alpha = 0.7, bins = 30, color = "white") +
         geom_vline(xintercept = input$dismort, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "Discard Mortality", y = "") + theme_minimal()
-      plots <- c(plots, list(ggplotly(p_m), ggplotly(p_u), ggplotly(p_dm)))
+      plots <- c(plots, list(app_ggplotly(p_m), app_ggplotly(p_u), app_ggplotly(p_dm)))
     }
 
     if (growth_cv_u > 0) {
@@ -1147,7 +1153,7 @@ server <- function(input, output, session) {
         geom_histogram(fill = "goldenrod3", alpha = 0.7, bins = 30, color = "white") +
         geom_vline(xintercept = input$vbk, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "K", y = "") + theme_minimal()
-      plots <- c(plots, list(ggplotly(p_linf), ggplotly(p_k)))
+      plots <- c(plots, list(app_ggplotly(p_linf), app_ggplotly(p_k)))
     }
 
     do.call(subplot, c(plots, list(nrows = 1, shareY = FALSE, titleX = TRUE))) %>%
@@ -1177,7 +1183,7 @@ server <- function(input, output, session) {
            subtitle = "Bars show median abundance. Shaded area shows 95% prediction interval across simulations (median ± 1.96 × SD).",
            x = "Age (years)", y = "Abundance") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$vulnerability_plot <- renderPlotly({
@@ -1248,7 +1254,7 @@ server <- function(input, output, session) {
       scale_color_manual(values = vul_cols[vul_keep], breaks = vul_keep,
                          labels = unname(vul_labs[vul_keep])) +
       theme_minimal()
-    ggplotly(p) %>%
+    app_ggplotly(p) %>%
       layout(legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.2))
   })
 
@@ -1269,7 +1275,7 @@ server <- function(input, output, session) {
            subtitle = "Shaded area shows 95% prediction interval (mean ± 1.96 × SD)",
            x = "Total Length (mm)", y = "Abundance") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   observeEvent(input$save_scenario, {
@@ -1357,7 +1363,7 @@ server <- function(input, output, session) {
                       scenarios$Linf[i],
                       scenarios$K[i]))
         }
-        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSD=%.4f, PSD-M=%.4f, QPR=%.2f, MPR=%.2f, TPR=%.3f\n\n",
+        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSD=%.4f, PSD-M=%.4f, QPR=%.4f, MPR=%.4f, TPR=%.4f\n\n",
                     scenarios$YPR_mean[i],
                     scenarios$SPR_mean[i],
                     scenarios$PSD_mean[i],
@@ -1381,7 +1387,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_spr <- renderPlotly({
@@ -1396,7 +1402,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_psd <- renderPlotly({
@@ -1411,7 +1417,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_psdm <- renderPlotly({
@@ -1426,7 +1432,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_qpr <- renderPlotly({
@@ -1441,7 +1447,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_mpr <- renderPlotly({
@@ -1456,7 +1462,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_tpr <- renderPlotly({
@@ -1471,7 +1477,7 @@ server <- function(input, output, session) {
       theme_minimal() +
       theme(axis.text.x = element_text(angle = 45, hjust = 1),
             legend.position = "none")
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$compare_table <- renderTable({
@@ -1501,10 +1507,10 @@ server <- function(input, output, session) {
              SPR = round(SPR, 4),
              PSD = round(PSD, 4),
              `PSD-M` = round(`PSD-M`, 4),
-             QPR = round(QPR, 2),
-             MPR = round(MPR, 2),
-             TPR = round(TPR, 3))
-  }, striped = TRUE, hover = TRUE, bordered = TRUE)
+             QPR = round(QPR, 4),
+             MPR = round(MPR, 4),
+             TPR = round(TPR, 4))
+  }, digits = 4, striped = TRUE, hover = TRUE, bordered = TRUE)
 
   observeEvent(input$run_yield_curve, {
     withProgress(message = 'Generating yield curve...', value = 0, {
@@ -1639,7 +1645,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "YPR (kg)") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$spr_curve_plot <- renderPlotly({
@@ -1661,7 +1667,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "SPR") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$psd_curve_plot <- renderPlotly({
@@ -1680,7 +1686,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "PSD") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$psdm_curve_plot <- renderPlotly({
@@ -1699,7 +1705,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "PSD-M") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$qpr_curve_plot <- renderPlotly({
@@ -1718,7 +1724,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "Quality fish per 100 recruits") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$mpr_curve_plot <- renderPlotly({
@@ -1737,7 +1743,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "Memorable fish per 100 recruits") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$tpr_curve_plot <- renderPlotly({
@@ -1756,7 +1762,7 @@ server <- function(input, output, session) {
            x = "Exploitation Rate (%)",
            y = "Trophy fish per 100 recruits") +
       theme_minimal()
-    ggplotly(p)
+    app_ggplotly(p)
   })
 
   output$download_results <- downloadHandler(
