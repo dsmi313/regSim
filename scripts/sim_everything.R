@@ -28,7 +28,7 @@ local({
   }
 })
 
-options(regsim.workers = 4, regsim.log = "worker.log")
+options(regsim.workers = 4, regsim.log = "worker.log", regsim.nsim = 10000L)
 
 sim_scripts <- c(
   "scripts/deterministic_grid.R", # line figures (U 0 to 100%, constant recruitment)

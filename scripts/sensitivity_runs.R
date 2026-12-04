@@ -290,18 +290,18 @@ sensitivity_df <- bind_rows(
 
   # Beverton-Holt recruitment (main capture settings for each species)
   run_sensitivity("DD recruitment", "white_crappie", crappie_scen, crappie_U,
-                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddr = TRUE, nsim = 2000),
+                  dome_start = wc$dome_start, dome_half = wc$dome_half, enable_ddr = TRUE),
   run_sensitivity("DD recruitment", "walleye", walleye_scen, walleye_U,
-                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE, nsim = 2000),
-  run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE, nsim = 2000),
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddr = TRUE),
+  run_sensitivity("DD recruitment", "lmb_south", lmb_scen, lmb_U, enable_ddr = TRUE),
 
   # Density-dependent growth, Walleye only, alone and with Beverton-Holt
   # recruitment
   run_sensitivity("DD growth", "walleye", walleye_scen, walleye_U,
-                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE, nsim = 2000),
+                  dome_start = wy$dome_start, dome_half = wy$dome_half, enable_ddg = TRUE),
   run_sensitivity("DD recruitment and growth", "walleye", walleye_scen, walleye_U,
                   dome_start = wy$dome_start, dome_half = wy$dome_half,
-                  enable_ddr = TRUE, enable_ddg = TRUE, nsim = 2000)
+                  enable_ddr = TRUE, enable_ddg = TRUE)
 )
 
 cat("\nDone.\n")
