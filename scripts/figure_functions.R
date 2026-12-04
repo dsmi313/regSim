@@ -288,15 +288,23 @@ fig_tradeoff <- function(res) {
   # through each of its points, curves closer than `gap` inches are spread to
   # that gap by the smallest moves that do it (least squares, so a bundle stays
   # centered on its true position), and curves already `gap` or more apart are
-  # not moved. Curves within half a gap of each other keep one order (by mean
-  # yield per recruit at SPR 50% to 95%), so curves that run together do not
-  # braid. The gap opens over the first `fan` inches of each curve, so every
-  # curve still starts at SPR 100% and the bundle fans out from there. The
-  # nudge is full where SPR is 50% or more and fades to nothing at 30% SPR, so
-  # curves sit at their true values where they cross 30% SPR and below.
-  nudge_curves <- function(d, gap = 0.06, fan = 1, spr_full = 0.5, spr_zero = 0.3) {
+  # not moved. Only curves running side by side are spread: a curve that meets
+  # another at more than 30 degrees (one hooking back across the others) is
+  # left out, and between 10 and 30 degrees it counts in part, so it crosses
+  # cleanly instead of shoving the others aside. Curves keep their order at
+  # 50% SPR, so a curve that hooks back ends up on the inside and does not
+  # have to cross the others, and curves that run together do not braid. A
+  # curve that truly crosses its neighbor by more than a gap swaps order, and
+  # the two orders are blended near the swap so the curves cross smoothly. The
+  # gap opens over the first `fan` inches of each curve, so every curve still
+  # starts at SPR 100% and the bundle fans out from there. The nudge is full
+  # where SPR is 50% or more and fades to nothing at 30% SPR, so curves sit at
+  # their true values where they cross 30% SPR and below.
+  nudge_curves <- function(d, gap = 0.06, fan = 1, spr_full = 0.5, spr_zero = 0.3,
+                           side_by_side = 10, crossing = 30) {
     # Signed distance from each point (X, Y) along its normal (nx, ny) to the
-    # nearest crossing of curve (bx, by); NA where the line misses that curve
+    # nearest crossing of curve (bx, by) (row 1), and the cosine of the angle
+    # between the two curves there (row 2); NA where the line misses that curve
     offsets <- function(X, Y, nx, ny, bx, by) {
       x1 <- head(bx, -1); y1 <- head(by, -1); dx <- diff(bx); dy <- diff(by)
       vapply(seq_along(X), function(p) {
@@ -304,26 +312,45 @@ fig_tradeoff <- function(res) {
         rx <- x1 - X[p]; ry <- y1 - Y[p]
         lam <- (ry * dx - rx * dy) / det
         mu  <- (nx[p] * ry - ny[p] * rx) / det
-        lam <- lam[is.finite(lam) & mu >= 0 & mu <= 1 & abs(lam) < 1]
-        if (length(lam)) lam[which.min(abs(lam))] else NA_real_
-      }, 0)
+        j <- which(is.finite(lam) & mu >= 0 & mu <= 1 & abs(lam) < 1)
+        if (!length(j)) return(c(NA_real_, NA_real_))
+        j <- j[which.min(abs(lam[j]))]
+        c(lam[j], abs(det[j]) / sqrt(dx[j]^2 + dy[j]^2))
+      }, numeric(2))
     }
+    c_in <- cos(side_by_side * pi / 180); c_out <- cos(crossing * pi / 180)
     # Running mean over 9 points; the window narrows near the ends so the first
     # point (U = 0) keeps no shift
     smooth9 <- function(x) {
       n <- length(x)
       vapply(seq_len(n), function(i) { h <- min(4, i - 1, n - i); mean(x[(i - h):(i + h)]) }, 0)
     }
-    # Positions moved to at least `gp` apart with the least total squared move
-    spread <- function(pos, k, gp) {
-      o <- order(pos + 0.5 * gap * k); n <- length(o); s <- gp * (seq_len(n) - 1)
-      q <- numeric(n); q[o] <- (if (n > 1) isoreg(pos[o] - s)$yf else pos[o]) + s; q
+    # Positions moved to at least `gp` apart with the least total squared move,
+    # keeping the curves in order `o`
+    spread_in <- function(pos, o, gp) {
+      s <- gp * (seq_along(o) - 1)
+      q <- numeric(length(o)); q[o] <- (if (length(o) > 1) isoreg(pos[o] - s)$yf else pos[o]) + s
+      q
+    }
+    # Shift of the first curve among curves at offsets `pos` with ranks `k`.
+    # Curves keep their rank order until one has crossed a gap past its
+    # neighbor; near that point the two orders are blended, so the curves
+    # cross smoothly instead of jumping
+    shift1 <- function(pos, k, gp) {
+      key <- pos + gap * k; o <- order(key); q0 <- spread_in(pos, o, gp)[1]; q <- q0
+      dk  <- diff(key[o])
+      for (m in which(dk < 0.5 * gap)) {
+        om <- o; om[m:(m + 1)] <- o[(m + 1):m]
+        w  <- 1 - dk[m] / (0.5 * gap); w <- 0.5 * w^2 * (3 - 2 * w)
+        q  <- q + w * (spread_in(pos, om, gp)[1] - q0)
+      }
+      q
     }
     d <- d |> group_by(growth_f) |> mutate(xspan = 1.06 * max(YPR)) |> ungroup() |>
       mutate(X = YPR / xspan * W, Y = SPR / yspan * H)
     sc <- d |> group_by(growth_f, scen) |>
-      summarise(score = mean(approx(SPR, YPR, xout = seq(spr_full, 0.95, 0.05), rule = 2,
-                                    ties = mean)$y), .groups = "drop") |>
+      summarise(score = approx(SPR, YPR, xout = spr_full, rule = 2, ties = mean)$y,
+                .groups = "drop") |>
       group_by(growth_f) |> mutate(k = rank(score, ties.method = "first") - (n() + 1) / 2) |>
       ungroup()
     d <- left_join(d, select(sc, growth_f, scen, k), by = c("growth_f", "scen")) |>
@@ -340,11 +367,24 @@ fig_tradeoff <- function(res) {
       kk <- vapply(cv, function(j) d$k[j[1]], 0)
       for (a in seq_along(cv)) {
         ia  <- cv[[a]]
-        lam <- vapply(cv[-a], function(ib) offsets(d$X[ia], d$Y[ia], d$nx[ia], d$ny[ia],
-                                                   d$X[ib], d$Y[ib]), numeric(length(ia)))
+        o   <- lapply(cv[-a], function(ib) offsets(d$X[ia], d$Y[ia], d$nx[ia], d$ny[ia],
+                                                   d$X[ib], d$Y[ib]))
+        lam <- vapply(o, function(m) m[1, ], numeric(length(ia)))
+        wt  <- pmin(pmax((vapply(o, function(m) m[2, ], numeric(length(ia))) - c_out) /
+                           (c_in - c_out), 0), 1)   # matrix first, so it keeps its dims
+        wt  <- wt^2 * (3 - 2 * wt)
+        ko  <- kk[-a]
         d$q[ia] <- vapply(seq_along(ia), function(p) {
-          pos <- c(0, lam[p, ]); ok <- !is.na(pos)
-          spread(pos[ok], c(kk[a], kk[-a])[ok], gap * d$r[ia[p]])[1]
+          gp   <- gap * d$r[ia[p]]
+          ok   <- !is.na(lam[p, ]) & wt[p, ] > 0
+          full <- ok & wt[p, ] >= 1
+          q0   <- shift1(c(0, lam[p, full]), c(kk[a], ko[full]), gp)
+          q    <- q0
+          for (j in which(ok & !full)) {   # curves partly side by side count in part
+            inc <- full | seq_along(ko) == j
+            q <- q + wt[p, j] * (shift1(c(0, lam[p, inc]), c(kk[a], ko[inc]), gp) - q0)
+          }
+          q
         }, 0)
       }
     }
