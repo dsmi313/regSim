@@ -51,15 +51,23 @@ log_path <- getOption("regsim.log")
 lines <- if (file.exists(log_path)) readLines(log_path, warn = FALSE) else character()
 starts <- grep("sim_everything.R started:", lines, fixed = TRUE)
 previous <- if (length(starts)) lines[seq.int(tail(starts, 1L), length(lines))] else character()
+run_start <- if (length(previous)) as.POSIXct(substr(previous[1], 1, 19),
+                                               format = "%Y-%m-%d %H:%M:%S") else as.POSIXct(NA)
+origin_line <- grep("Resume origin: ", previous, fixed = TRUE, value = TRUE)
+if (length(origin_line)) run_start <- as.POSIXct(sub(".*Resume origin: ", "", tail(origin_line, 1L)), format = "%Y-%m-%d %H:%M:%S")
 outputs <- c("scripts/deterministic_grid.rds", "scripts/crappie_sim_results_dome.rds",
              "scripts/walleye_sim_results_dome.rds", "scripts/lmb_sim_results.rds",
              "scripts/crappie_sim_results.rds", "scripts/walleye_sim_results.rds",
              "scripts/sensitivity_results.rds")
 log_line("sim_everything.R started: ", length(sim_scripts), " simulation scripts on ",
          getOption("regsim.workers"), " workers")
+if (is.na(run_start)) run_start <- Sys.time()
+log_line("Resume origin: ", format(run_start, "%Y-%m-%d %H:%M:%S"))
 for (i in seq_along(sim_scripts)) {
   marker <- paste0("Finished ", basename(sim_scripts[i]), " -> ", outputs[i])
-  if (file.exists(outputs[i]) && any(grepl(marker, previous, fixed = TRUE))) {
+  output_is_current <- file.exists(outputs[i]) && !is.na(run_start) &&
+    file.info(outputs[i])$mtime >= run_start
+  if (output_is_current && any(grepl(marker, previous, fixed = TRUE))) {
     cat("Resuming: skipping completed", sim_scripts[i], "\n")
     log_line(marker)
   } else {
