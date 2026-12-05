@@ -810,7 +810,7 @@ make_violin_figure <- function(df, species_key, metrics,
                    linewidth = 0.4, show.legend = FALSE) +
       stat_summary(aes(group = scenario, shape = scenario), fun = mean,
                    geom = "point", position = dodge, colour = "black",
-                   size = 1.8, stroke = 0.4, show.legend = TRUE) +
+                   size = 1.26, stroke = 0.28, show.legend = TRUE) +
       scale_fill_manual(values = scenario_colors(cfg$scen_levels), guide = "none") +
       scale_shape_manual(values = scenario_shapes(cfg$scen_levels), limits = cfg$scen_levels,
                          labels = italicize_DU, name = NULL,
