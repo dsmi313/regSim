@@ -87,20 +87,20 @@ cv_risk <- list()
 for (sp in names(main_files)) {
   d <- read_results(main_files[[sp]])
   for (cv in c(0.10, 0.20)) {
-    save_supp(filter(d, growth_cv == cv), sp, sprintf("Growth CV %.2f", cv))
-    cv_risk[[length(cv_risk) + 1]] <- filter(d, growth_cv == cv)[c(risk_cols, "growth_cv")]
+    save_supp(dplyr::filter(d, growth_cv == cv), sp, sprintf("Growth CV %.2f", cv))
+    cv_risk[[length(cv_risk) + 1]] <- dplyr::filter(d, growth_cv == cv)[c(risk_cols, "growth_cv")]
   }
 }
 rm(d)
 cv_risk <- bind_rows(cv_risk)
 for (cv in c(0.10, 0.20))
-  save_risk(filter(cv_risk, growth_cv == cv), sprintf("Growth CV %.2f", cv))
+  save_risk(dplyr::filter(cv_risk, growth_cv == cv), sprintf("Growth CV %.2f", cv))
 rm(cv_risk)
 
 # ── No dome (crappie and Walleye, growth CV 0.15) ───────────────────────────
 nodome <- list(
-  white_crappie = filter(read_results("scripts/crappie_sim_results.rds"), growth_cv == 0.15),
-  walleye       = filter(read_results("scripts/walleye_sim_results.rds"), growth_cv == 0.15))
+  white_crappie = dplyr::filter(read_results("scripts/crappie_sim_results.rds"), growth_cv == 0.15),
+  walleye       = dplyr::filter(read_results("scripts/walleye_sim_results.rds"), growth_cv == 0.15))
 for (sp in names(nodome)) save_supp(nodome[[sp]], sp, "No dome")
 save_risk(bind_rows(lapply(nodome, function(d) d[risk_cols])), "No dome")
 rm(nodome)
@@ -109,8 +109,8 @@ rm(nodome)
 sens <- read_results("scripts/sensitivity_results.rds")
 for (s in unique(sens$sensitivity)) {
   for (sp in unique(sens$species[sens$sensitivity == s]))
-    save_supp(filter(sens, sensitivity == s, species == sp), sp, s)
-  save_risk(filter(sens, sensitivity == s), s)
+    save_supp(dplyr::filter(sens, sensitivity == s, species == sp), sp, s)
+  save_risk(dplyr::filter(sens, sensitivity == s), s)
 }
 
 write.csv(bind_rows(index), file.path(supp_dir, "figure_index.csv"), row.names = FALSE)

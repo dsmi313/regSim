@@ -78,6 +78,10 @@ save_fig <- function(p, file, width, height)
 
 # ── Line figures (deterministic runs) ────────────────────────────────────────
 grid <- readRDS("scripts/deterministic_grid.rds")
+grid$results <- drop_retired_walleye(grid$results)
+grid$exposure <- drop_retired_walleye(grid$exposure)
+grid$walleye <- drop_retired_walleye(grid$walleye, "walleye")
+grid$profile <- drop_retired_walleye(grid$profile, "walleye")
 res  <- grid$results
 save_fig(fig_inputs(),                                   "fig1_inputs.png",                11, 8)
 save_fig(fig_tradeoff(res),                              "fig2_spr_ypr_tradeoff.png",      9, 12)
@@ -131,9 +135,9 @@ main_summary <- bind_rows(
   summarise_results(lmb_all,     "Main")
 )
 
-crappie <- crappie_all |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
-walleye <- walleye_all |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
-lmb     <- lmb_all     |> filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
+crappie <- crappie_all |> dplyr::filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
+walleye <- walleye_all |> dplyr::filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
+lmb     <- lmb_all     |> dplyr::filter(growth_cv == main_cv) |> mutate(scenario = short_scenario(scenario))
 rm(crappie_all, walleye_all, lmb_all)
 
 # Two violin figures per species (SPR and YPR; PSD, MPR and TPR), each with one
@@ -182,7 +186,7 @@ all_summary |>
 # and QPR, MPR and TPR in quality, memorable and trophy fish per 100 recruits,
 # differences as percent change from the main result.
 main_ref <- all_summary |>
-  filter(analysis == "Main") |>
+  dplyr::filter(analysis == "Main") |>
   select(species, scenario, growth_preset, U, DisMort,
          SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean,
          TPR_main = TPR_mean, QPR_main = QPR_mean, PSD_main = PSD_mean,
@@ -191,7 +195,7 @@ main_ref <- all_summary |>
 # The no-dome runs also include growth CV 0.10 and 0.20; only CV 0.15 is
 # compared here so each row changes one assumption.
 all_summary |>
-  filter(analysis != "Main",
+  dplyr::filter(analysis != "Main",
          growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
   select(species, analysis, scenario, growth_preset, U, DisMort,
          SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean,
@@ -242,7 +246,7 @@ all_summary |>
 # values come from regSim, so the table stays in step with the presets.
 fec <- function(k) format(get_species_preset(k)$fec_exp)
 M   <- function(k, g) format(get_growth_preset(k, g)$nat_mort)
-data.frame(
+design <- data.frame(
   `Sensitivity run` = c("No dome", "Fixed M", "Fecundity exp 1.0",
                         "Walleye dome 560-620 mm", "LMB dome 510-619 mm",
                         "Growth CV 0.10", "Growth CV 0.20"),
@@ -278,7 +282,26 @@ data.frame(
     "Individual variation in growth",
     "Individual variation in growth"),
   check.names = FALSE
+)
+extra_design <- tibble::tribble(
+  ~`Sensitivity run`, ~`Change from main settings`, ~Purpose,
+  "M_multiplier 0.75", "Multiply the growth-specific natural mortality input by 0.75.", "Sensitivity to the natural mortality assumption",
+  "maturity_multiplier 0.75", "Multiply the length at maturity and the maturity ogive spread by 0.75.", "Sensitivity to the size at which fish mature",
+  "capture_multiplier 0.75", "Multiply the capture length parameter (Capsize) by 0.75.", "Sensitivity to size at capture",
+  "M_multiplier 1.25", "Multiply the growth-specific natural mortality input by 1.25.", "Sensitivity to the natural mortality assumption",
+  "maturity_multiplier 1.25", "Multiply the length at maturity and the maturity ogive spread by 1.25.", "Sensitivity to the size at which fish mature",
+  "capture_multiplier 1.25", "Multiply the capture length parameter (Capsize) by 1.25.", "Sensitivity to size at capture",
+  "DD recruitment steepness 0.5", "Enable Beverton-Holt recruitment with steepness 0.5.", "Sensitivity to recruitment steepness",
+  "DD recruitment steepness 0.9", "Enable Beverton-Holt recruitment with steepness 0.9.", "Sensitivity to recruitment steepness",
+  "DD recruitment", "Enable Beverton-Holt recruitment with steepness 0.7.", "Effect of recruitment responding to egg production",
+  "DD growth", "Enable density-dependent growth with tau = 1.11.", "Effect of growth responding to abundance",
+  "DD recruitment and growth", "Enable Beverton-Holt recruitment (steepness 0.7) and density-dependent growth (tau = 1.11).", "Joint effects of density dependence in recruitment and growth",
+  "DD growth tau 1.25", "Enable density-dependent growth with tau = 1.25.", "Sensitivity to the strength of density-dependent growth",
+  "DD recruitment and growth tau 1.25", "Enable Beverton-Holt recruitment (steepness 0.7) and density-dependent growth (tau = 1.25).", "Sensitivity to growth compensation when recruitment is density dependent"
 ) |>
+  mutate(Species = "White Crappie, Walleye, Largemouth Bass",
+         `Growth scenarios` = "Slow, moderate, fast")
+bind_rows(design, extra_design) |>
   write.csv("supplementary_table_sensitivity_runs.csv", row.names = FALSE)
 
 cat("Saved figures/*.png, deterministic_results.csv, exposure_years.csv,",

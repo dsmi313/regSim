@@ -34,13 +34,22 @@ local({
          paste0('"', miss, '"', collapse = ", "), ")).")
 })
 
+# Older result files include a Walleye minimum length removed from the study.
+# Match the two saved labels exactly so the 356-457 mm harvest slot is retained.
+drop_retired_walleye <- function(df, species = df$species) {
+  retired <- species %in% "walleye" &
+    df$scenario %in% c("Min. 356 mm", "Min. length 356 mm (14 in.)")
+  if (any(retired)) df <- df[!retired, , drop = FALSE]
+  df
+}
+
 # Results saved before the PSD-M rename have a "Prop" column; read either.
 # Results saved before regSim reported MPR, TPR, QPR and PSD (memorable,
 # trophy and quality fish per 100 recruits, and quality-size fish as a
 # proportion of stock-size fish) cannot make the figures and tables, so stop
 # with a message. [[ ]] matches names exactly ($ would match PSD to PSDM).
 read_results <- function(path) {
-  df <- readRDS(path)
+  df <- drop_retired_walleye(readRDS(path))
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
   need <- c("MPR", "TPR", "QPR", "PSD")
   missing <- need[!need %in% names(df) | vapply(need, \(m) all(is.na(df[[m]])), logical(1))]
@@ -253,7 +262,7 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
     ld <- bind_rows(lapply(growth_levels, function(gr)
       cbind(unfished_lengths(k, gr), growth = growth_labels[[gr]]))) |>
       group_by(growth) |> mutate(N = 100 * N / sum(N)) |> ungroup() |>   # percent of fish
-      filter(L <= xmax[[k]] + 20) |>
+      dplyr::filter(L <= xmax[[k]] + 20) |>
       mutate(growth = factor(growth, names(growth_colors)), spn = species_name[[k]])
     marks <- data.frame(x = c(p$mat_size, p$memorable_size, p$trophy_size),
                         label = c("L50", "Memorable", "Trophy"))
@@ -403,7 +412,7 @@ fig_tradeoff <- function(res) {
   }
   rows <- lapply(fig_species, function(sp) {
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels; tc <- u_colors(sp)
-    d <- res |> filter(species == sp) |> arrange(U) |>
+    d <- res |> dplyr::filter(species == sp) |> arrange(U) |>
       transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U, YPR, SPR) |>
       nudge_curves() |> mutate(spn = species_name[[sp]])
     message(sprintf("Figure 2, %s: curves nudged by at most %.2f SPR percentage points",
@@ -413,7 +422,7 @@ fig_tradeoff <- function(res) {
     xspan <- distinct(d, growth_f, xspan)
     tk <- d |> group_by(growth_f, scen) |>
       mutate(tx = (lead(YPR) - lag(YPR)) / xspan * W, ty = (lead(SPR) - lag(SPR)) / yspan * H) |>
-      ungroup() |> filter(round(U, 2) %in% round(cfg$target_U, 2)) |>
+      ungroup() |> dplyr::filter(round(U, 2) %in% round(cfg$target_U, 2)) |>
       mutate(nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
              x = YPR - half * nx / W * xspan, xend = YPR + half * nx / W * xspan,
              y = SPR - half * ny / H * yspan, yend = SPR + half * ny / H * yspan,
@@ -473,7 +482,7 @@ fig_walleye_eggs <- function(grid) {
     mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset)) |>
     group_by(growth_f, reg) |> mutate(mega_kept = mega_eggs / mega_eggs[U == 0]) |> ungroup()
   pr  <- grid$profile |> mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset))
-  unf <- filter(pr, U == 0, reg == wl[1]); fis <- filter(pr, round(U, 2) == 0.3)
+  unf <- dplyr::filter(pr, U == 0, reg == wl[1]); fis <- dplyr::filter(pr, round(U, 2) == 0.3)
   band <- distinct(unf, growth_f, Lopt)
   pa <- ggplot() +
     geom_rect(data = band, aes(xmin = 1.1 * Lopt, xmax = Inf, ymin = -Inf, ymax = Inf), fill = "#f1eaf4") +
@@ -525,12 +534,12 @@ fig_walleye_eggs <- function(grid) {
 fig_change <- function(res) {
   ref  <- vapply(fig_species, function(s) species_figs[[s]]$reference, character(1))
   midU <- vapply(fig_species, function(s) species_figs[[s]]$target_U[2], numeric(1))
-  ch <- res |> filter(species %in% fig_species, round(U, 2) == round(midU[species], 2)) |>
+  ch <- res |> dplyr::filter(species %in% fig_species, round(U, 2) == round(midU[species], 2)) |>
     select(species, scenario, growth_preset, SPR, YPR, MPR, TPR) |>
     tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
     group_by(species, growth_preset, metric) |>
     mutate(ratio = value / value[scenario == ref[first(species)]]) |> ungroup() |>
-    filter(scenario != ref[species])
+    dplyr::filter(scenario != ref[species])
   ch$ord <- mapply(function(s, g) match(g, species_figs[[s]]$scen_levels), ch$species, ch$scenario)
   ch$scen <- factor(ch$scenario,
                     rev(unique(ch$scenario[order(match(ch$species, fig_species), ch$ord)])))
@@ -581,10 +590,10 @@ fig_lmb_discard <- function(res) {
   rows <- c(dMPR = "Memorable fish gained over\nno regulation (per 100 recruits)",
             dSPR = "SPR gain over\nno regulation (points)",
             dYPR = "YPR gain over\nno regulation (kg)")
-  d   <- filter(res, species == "lmb_south")
-  nr  <- d |> filter(scenario == "No regulation") |>
+  d   <- dplyr::filter(res, species == "lmb_south")
+  nr  <- d |> dplyr::filter(scenario == "No regulation") |>
     select(growth_preset, U, SPR0 = SPR, MPR0 = MPR, YPR0 = YPR)
-  dd  <- d |> filter(scenario != "No regulation", U > 0) |>
+  dd  <- d |> dplyr::filter(scenario != "No regulation", U > 0) |>
     left_join(nr, by = c("growth_preset", "U")) |>
     transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U,
               dMPR = MPR - MPR0, dSPR = 100 * (SPR - SPR0), dYPR = YPR - YPR0) |>
@@ -617,10 +626,10 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
   lab_m <- sprintf("Memorable fish (%d mm)", sp$memorable_size)
   lab_t <- sprintf("Trophy fish (%d mm)", sp$trophy_size)
   ulab  <- paste0("U = ", round(100 * cfg$target_U), "%")
-  d <- res |> filter(species == species_key) |> group_by(scenario, growth_preset) |>
+  d <- res |> dplyr::filter(species == species_key) |> group_by(scenario, growth_preset) |>
     mutate(MPR = MPR / MPR[U == 0], TPR = TPR / TPR[U == 0]) |> ungroup() |>
-    filter(round(100 * U) %in% round(100 * cfg$target_U)) |>
-    left_join(filter(exposure, species == species_key) |>
+    dplyr::filter(round(100 * U) %in% round(100 * cfg$target_U)) |>
+    left_join(dplyr::filter(exposure, species == species_key) |>
                 select(scenario, growth_preset, memorable_years, trophy_years),
               by = c("scenario", "growth_preset"))
   long <- bind_rows(
@@ -676,7 +685,7 @@ fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
   row_plot <- function(sp) {
     cfg  <- species_figs[[sp]]
     size <- unique(exposure[[if (metric == "MPR") "memorable_size" else "trophy_size"]][exposure$species == sp])
-    e <- exposure |> filter(species == sp, !grepl("D = 0.30", scenario)) |>
+    e <- exposure |> dplyr::filter(species == sp, !grepl("D = 0.30", scenario)) |>
       transmute(scenario, growth_preset, years = .data[[yrs]])
     # Within a panel, regulations within 3% of the axis of each other are
     # moved sideways so both show
@@ -685,7 +694,7 @@ fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
       mutate(grp = cumsum(c(TRUE, diff(years) > first(tol)))) |> group_by(growth_preset, grp) |>
       mutate(years = mean(years) + (rank(years, ties.method = "first") - (n() + 1) / 2) * 4 / 3 * tol) |>
       ungroup() |> select(scenario, growth_preset, years)
-    d <- res |> filter(species == sp, !grepl("D = 0.30", scenario),
+    d <- res |> dplyr::filter(species == sp, !grepl("D = 0.30", scenario),
                        round(U, 2) %in% round(cfg$target_U, 2)) |>
       transmute(scenario, growth_preset, U, value = .data[[metric]]) |>
       left_join(e, by = c("scenario", "growth_preset")) |>
@@ -772,7 +781,7 @@ make_violin_figure <- function(df, species_key, metrics,
                                growths = c("slow", "moderate", "fast")) {
   cfg <- species_figs[[species_key]]
   d   <- df |>
-    filter(U %in% cfg$target_U) |>
+    dplyr::filter(U %in% cfg$target_U) |>
     mutate(scenario = factor(scenario, levels = cfg$scen_levels),
            # U as evenly spaced groups, regulations side by side
            U_label  = factor(scales::percent(U, accuracy = 1),
@@ -787,7 +796,7 @@ make_violin_figure <- function(df, species_key, metrics,
 
   panels <- list()
   for (g in growths) for (m in metrics) {
-    p <- ggplot(filter(d, growth_preset == g), aes(x = U_label, y = .data[[m]], fill = scenario))
+    p <- ggplot(dplyr::filter(d, growth_preset == g), aes(x = U_label, y = .data[[m]], fill = scenario))
     if (m == "SPR")
       p <- p + geom_hline(yintercept = 0.30, linetype = "dashed",
                           colour = "grey40", linewidth = 0.5)
@@ -871,7 +880,7 @@ fig_spr_risk <- function(sims) {
   sps  <- intersect(fig_species, unique(prob$species))
   rows <- lapply(sps, function(sp) {
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
-    d <- prob |> filter(species == sp) |>
+    d <- prob |> dplyr::filter(species == sp) |>
       mutate(scen = factor(scenario, rev(lv)), growth_f = growth_factor(growth_preset),
              Uf = factor(scales::percent(U, 1), scales::percent(cfg$target_U, 1)),
              spn = species_name[[sp]])
