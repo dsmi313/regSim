@@ -77,7 +77,7 @@ get_species_preset <- function(species) {
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
       # (0.947) over 9 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985
-      # thesis; Miller and Erb, Red Lakes). eggs_per_kg = median of 21
+      # thesis; Glade et al. 2023, Red Lakes). eggs_per_kg = median of 21
       # population values (57,560 eggs/kg), including Wolfert 1969 and others
       # via Colby et al. 1979 (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: female L50 451 mm, the mean of the compilation in Bozek et al.

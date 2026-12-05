@@ -131,6 +131,12 @@ density of largemouth bass. North American Journal of Fisheries Management
 6:481-489.
 Why: the incremental PSD outputs (PSD S-Q, Q-P, P-M and M-T).
 
+**Glade et al. 2023.** Glade, K.C., A.J. Kennedy, B.J. Miller, B.D. Erb,
+A.L. Thompson, and A.W. Hafs. 2023. Comparisons of Walleye fecundity before,
+during, and after rehabilitation of the Red Lakes fishery. Journal of Fish
+and Wildlife Management 14:400-409.
+Why: Walleye fecundity exponent (Red Lakes, three study years).
+
 **Guy et al. 2007.** Guy, C.S., R.M. Neumann, D.W. Willis, and R.O.
 Anderson. 2007. Proportional size distribution (PSD): a further refinement
 of population size structure index terminology. Fisheries 32:348.
@@ -257,10 +263,6 @@ growth.
 and M.P. Peterson. 2021. Factors related to crappie indices of abundance in a
 large, fluctuating canyon reservoir in Idaho. Northwest Science 95:210-224.
 Why: crappie spawner length (179 mm), behind the 180-mm White Crappie L50.
-
-**Miller and Erb.** Miller, B.J., and B.D. Erb. Changes in Walleye fecundity
-and egg size (Red Lakes, Minnesota). Bemidji State University report.
-Why: Walleye fecundity exponent (three study years).
 
 **Miranda and Dorr 2000.** Miranda, L.E., and B.S. Dorr. 2000. Size
 selectivity of crappie angling. North American Journal of Fisheries
