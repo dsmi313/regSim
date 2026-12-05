@@ -15,8 +15,9 @@
   help text matches Ahrens et al. (2020, Table 2), the maturity ogive is
   called cumulative normal, the 40% and 30% SPR reference lines cite Harford
   et al. (2019) and Prince and Hordyk (2019) for 40% and Dotson et al. (2009)
-  and Smith et al. (2025) for 30%, and the About tab lists a full reference
-  for every work the app cites.
+  and Smith et al. (2025) for 30%, PSD and PSD-M also cite Neumann et al.
+  (2012), and the About tab lists a full reference for every work the app
+  cites.
 * Experimental density-dependent growth (`enable_ddg`, `ddg_tau` in
   `run_population_simulation()`, `run_yield_curve()`,
   `run_uncertainty_simulation()`, and the app under Growth Dynamics). Each
