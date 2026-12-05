@@ -34,13 +34,22 @@ local({
          paste0('"', miss, '"', collapse = ", "), ")).")
 })
 
+# Older result files include a Walleye minimum length removed from the study.
+# Match the two saved labels exactly so the 356-457 mm harvest slot is retained.
+drop_retired_walleye <- function(df, species = df$species) {
+  retired <- species %in% "walleye" &
+    df$scenario %in% c("Min. 356 mm", "Min. length 356 mm (14 in.)")
+  if (any(retired)) df <- df[!retired, , drop = FALSE]
+  df
+}
+
 # Results saved before the PSD-M rename have a "Prop" column; read either.
 # Results saved before regSim reported MPR, TPR, QPR and PSD (memorable,
 # trophy and quality fish per 100 recruits, and quality-size fish as a
 # proportion of stock-size fish) cannot make the figures and tables, so stop
 # with a message. [[ ]] matches names exactly ($ would match PSD to PSDM).
 read_results <- function(path) {
-  df <- readRDS(path)
+  df <- drop_retired_walleye(readRDS(path))
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
   need <- c("MPR", "TPR", "QPR", "PSD")
   missing <- need[!need %in% names(df) | vapply(need, \(m) all(is.na(df[[m]])), logical(1))]
