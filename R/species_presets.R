@@ -109,7 +109,7 @@ get_species_preset <- function(species) {
       # Brown and Maceina (2002, JAPM 40:28-35; 0.97) and Laarman and
       # Schneider (1985, MDNR FRR 1931; 1.06). eggs_per_kg = median of the
       # northern studies (Kelley 29,232; Laarman and Schneider 66,139).
-      # Maturity: L50 230 mm (Feltz 2017 thesis, Alabama: 227 and 235 mm;
+      # Maturity: L50 230 mm (Feltz 2015 thesis, Alabama: 227 and 235 mm;
       # Laarman and Schneider 1985: about 219). SD 82 mm = mean of Feltz's
       # logistic slopes (h = 0.018 and 0.029; SD = 1.814 / h).
       fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_sd = 82,

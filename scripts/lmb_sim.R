@@ -7,11 +7,6 @@
 # R/growth_presets.R and inst/extdata/lmb_growth_presets.xlsx. The manuscript
 # case study uses southern moderate growth; slow and fast are still run for the
 # sensitivity results in Supplementary Table S1. See also:
-#   Allen, M.S., Pine, W.E., Walters, C.J. 2008. Temporal trends in largemouth
-#   bass fisheries in Florida lakes: Estimates and simulations of contributed
-#   and harvested fish. Transactions of the American Fisheries Society
-#   137:1196-1207.
-#
 #   Allen, M.S., Walters, C.J., Myers, R. 2008. Temporal trends in largemouth
 #   bass mortality, with fishery implications. North American Journal of
 #   Fisheries Management 28:418-427.

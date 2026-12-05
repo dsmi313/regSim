@@ -7,15 +7,12 @@
 #
 # Walleye regulation scenario simulations
 #
-# Growth parameters: FishBase median; see also:
+# Growth parameters: Walleye presets, quartiles of the FishBase records and the
+# populations in Quist et al. (2003, Table A.1; see R/growth_presets.R):
 #   Quist, M.C., Guy, C.S., Schultz, R.D., Stephen, J.L. 2003.
 #   Latitudinal comparisons of walleye growth in North America and factors
-#   influencing growth of walleye in Kansas reservoirs.
+#   influencing growth of walleyes in Kansas reservoirs.
 #   North American Journal of Fisheries Management 23:677-692.
-#
-#   Hansen, M.J., Bozek, M.A. 1994. Factors affecting the suitability of
-#   von Bertalanffy models for estimating walleye Stizostedion vitreum growth.
-#   North American Journal of Fisheries Management 14:561-572.
 #
 # Exploitation rates span documented walleye fisheries. Exploitation typically
 # averages 20-30% (Colby et al. 1979; 17.5-26.8% at Escanaba Lake, Wisconsin);
