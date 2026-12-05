@@ -78,6 +78,10 @@ save_fig <- function(p, file, width, height)
 
 # ── Line figures (deterministic runs) ────────────────────────────────────────
 grid <- readRDS("scripts/deterministic_grid.rds")
+grid$results <- drop_retired_walleye(grid$results)
+grid$exposure <- drop_retired_walleye(grid$exposure)
+grid$walleye <- drop_retired_walleye(grid$walleye, "walleye")
+grid$profile <- drop_retired_walleye(grid$profile, "walleye")
 res  <- grid$results
 save_fig(fig_inputs(),                                   "fig1_inputs.png",                11, 8)
 save_fig(fig_tradeoff(res),                              "fig2_spr_ypr_tradeoff.png",      9, 12)
