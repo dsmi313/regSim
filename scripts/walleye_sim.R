@@ -46,7 +46,7 @@ source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 6.63e-6, wl_b = 3.10  (W in kg, L in mm)
-# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984a, 63 cm)
+# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984, 63 cm)
 # capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
 # rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 0.95 (eggs_per_kg 57,600)
 sp <- get_species_preset("walleye")

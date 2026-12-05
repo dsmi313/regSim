@@ -96,7 +96,7 @@
   quality size, averaged over the final 50 years like PSD-M) and quality fish
   per 100 recruits (`QPR`, computed like `MPR` with the quality length as the
   cutoff). QPR counts a fish in every year it is quality size, so it can
-  exceed 100. Species presets gain `quality_size`, the Gabelhouse (1984a)
+  exceed 100. Species presets gain `quality_size`, the Gabelhouse (1984)
   quality length (crappies 200 mm, Walleye 380, Largemouth Bass 300,
   Smallmouth Bass 280, Channel Catfish 410, Blue Catfish 510).
   `make_vulnerability_curves()` takes an optional `quality_size` and returns
@@ -129,7 +129,7 @@
   layout.
 * New size-structure output: trophy fish per 100 recruits (`TPR`), computed
   like `MPR` with the trophy length as the cutoff. Species presets gain
-  `trophy_size`, the Gabelhouse (1984a) trophy length (crappies 380 mm,
+  `trophy_size`, the Gabelhouse (1984) trophy length (crappies 380 mm,
   Walleye 760, Largemouth Bass 630, Smallmouth Bass 510, Channel Catfish 910,
   Blue Catfish 1140). `make_vulnerability_curves()` takes an optional
   `trophy_size` and returns `trophy_bins`; `run_population_simulation()` takes
@@ -325,7 +325,7 @@
 * Proportion memorable is now memorable-size fish divided by stock-size fish
   (an RSD-M-type index; Gabelhouse 1984), not divided by every fish in the
   population. Species presets gain `stock_size`, and stock and memorable sizes
-  now use the Gabelhouse (1984a) metric lengths: stock 130 (crappies), 250
+  now use the Gabelhouse (1984) metric lengths: stock 130 (crappies), 250
   (Walleye), 200 (Largemouth Bass), 180 (Smallmouth Bass), 280 (Channel
   Catfish), 300 mm (Blue Catfish); memorable 300, 630, 510, 430, 710 and
   890 mm (previously inch conversions: 305, 635, 508, 432, 711, 889 mm).

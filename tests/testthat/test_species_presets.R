@@ -78,7 +78,7 @@ test_that("all numeric preset values are positive", {
   }
 })
 
-test_that("stock, quality, preferred, memorable and trophy sizes are Gabelhouse (1984a) metric lengths", {
+test_that("stock, quality, preferred, memorable and trophy sizes are Gabelhouse (1984) metric lengths", {
   stock <- c(white_crappie = 130, black_crappie = 130, walleye = 250, lmb_north = 200, lmb_south = 200,
              smb = 180, channel_catfish = 280, blue_catfish = 300)
   quality <- c(white_crappie = 200, black_crappie = 200, walleye = 380, lmb_north = 300, lmb_south = 300,
