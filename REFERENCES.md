@@ -182,8 +182,9 @@ thesis. University of Florida, Gainesville.
 Why: cited through Allen et al. (2008): the largest Largemouth Bass were
 exploited more, one reason Largemouth Bass capture is sigmoid.
 
-**Hubert 1976.** Hubert, W.A. 1976. Journal of the Tennessee Academy of
-Science 51:142-144 (title not recorded in regSim).
+**Hubert 1976.** Hubert, W.A. 1976. Estimation of the fecundity of
+smallmouth bass, Micropterus dolomieui Lacepede, found in Wilson Dam
+tailwaters, Alabama. Journal of the Tennessee Academy of Science 51:142-144.
 Why: Smallmouth Bass egg counts and weights behind its fecundity exponent and
 eggs per kg.
 
