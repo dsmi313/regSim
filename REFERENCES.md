@@ -1,0 +1,417 @@
+# regSim references
+
+Every work cited in the regSim app, R code, scripts and data, with what regSim
+uses it for.
+
+**Ahrens et al. 2020.** Ahrens, R.N.M., M.S. Allen, C. Walters, and R.
+Arlinghaus. 2020. Saving large fish through harvest slots outperforms the
+classical minimum-length limit when the aim is to achieve multiple harvest and
+catch-related fisheries objectives. Fish and Fisheries 21:483-510.
+Why: form of the experimental density-dependent growth option and its tau
+(default 1.11, range 1 to 1.5); the angler catch outputs (fish caught and
+trophy fish caught per recruit).
+
+**Allen et al. 2013.** Allen, M.S., R.N.M. Ahrens, M.J. Hansen, and R.
+Arlinghaus. 2013. Dynamic angling effort influences the value of
+minimum-length limits to prevent recruitment overfishing. Fisheries
+Management and Ecology 20:247-257.
+Why: capture vulnerability spread of 10% of the 50% capture length.
+
+**Allen and Miranda 1995.** Allen, M.S., and L.E. Miranda. 1995. An
+evaluation of the value of harvest restrictions in managing crappie
+fisheries. North American Journal of Fisheries Management 15:766-772.
+Why: White Crappie slow and moderate growth (mean minus 1 SD and mean of 65
+lake-years).
+
+**Allen and Pine 2000.** Allen, M.S., and W.E. Pine III. 2000. Detecting fish
+population responses to a minimum length limit: effects of variable
+recruitment and duration of evaluation. North American Journal of Fisheries
+Management 20:672-682.
+Why: the Beamesderfer and North (1995) 75th-percentile ("high productivity")
+Largemouth Bass growth curve in the southern growth pool.
+
+**Allen et al. 2008.** Allen, M.S., C.J. Walters, and R. Myers. 2008.
+Temporal trends in largemouth bass mortality, with fishery implications.
+North American Journal of Fisheries Management 28:418-427.
+Why: Largemouth Bass exploitation rates, 200-mm capture length and the 0.30
+discard mortality scenario in the case-study script; its report of Henry
+(2003) that the largest bass were exploited more, one reason Largemouth Bass
+capture is sigmoid.
+
+**Baker and Heidinger 1994.** Baker, S.C., and R.C. Heidinger. 1994.
+Individual and relative fecundity of black crappie (Pomoxis nigromaculatus)
+in Baldwin Cooling Pond. Transactions of the Illinois State Academy of
+Science 87:145-150.
+Why: Black Crappie eggs per kg.
+
+**Beamesderfer and North 1995.** Beamesderfer, R.C.P., and J.A. North. 1995.
+Growth, natural mortality, and predicted response to fishing for largemouth
+bass and smallmouth bass populations in North America. North American
+Journal of Fisheries Management 15:688-704.
+Why: default natural mortality for Largemouth Bass (0.46) and Smallmouth Bass
+(0.43), the Table 2 means; the reason M is not tied to growth for black bass;
+Largemouth Bass state growth records (Table A.2) and mean lengths at age
+refit for t0 (Table A.1); slower growth of northern Largemouth Bass.
+
+**Beverton 1992.** Beverton, R.J.H. 1992. Patterns of reproductive strategy
+parameters in some marine teleost fishes. Journal of Fish Biology
+41(Supplement B):137-160.
+Why: optimum length, Lopt = L-infinity x 3 / (3 + M/K), used by the
+length-based indicators and the mega-spawner figure.
+
+**Bozek et al. 2011.** Bozek, M.A., D.A. Baccante, and N.P. Lester. 2011.
+Walleye and sauger life history. Chapter 7 in B.A. Barton, editor. Biology,
+management, and culture of Walleye and Sauger. American Fisheries Society,
+Bethesda, Maryland.
+Why: Walleye female length at 50% maturity (451 mm, the mean in their Figure
+7.6).
+
+**Brown and Maceina 2002.** Brown, S.J., and M.J. Maceina. 2002. The
+influence of disparate levels of submersed aquatic vegetation on largemouth
+bass population characteristics in a Georgia reservoir. Journal of Aquatic
+Plant Management 40:28-35.
+Why: Largemouth Bass fecundity exponent and southern eggs per kg.
+
+**Bunnell et al. 2005.** Bunnell, D.B., M.A. Scantland, and R.A. Stein. 2005.
+Testing for evidence of maternal effects among individuals and populations
+of white crappie. Transactions of the American Fisheries Society
+134:607-619.
+Why: White Crappie fecundity (exponent and eggs per kg) and maturity by 18 cm.
+
+**Clady 1970.** Clady, M.D. 1970. Regulation of fish populations in three
+lightly exploited lakes in northern Michigan. Doctoral dissertation.
+University of Michigan, Ann Arbor.
+Why: Smallmouth Bass egg counts behind Latta's (1975) fecundity regression.
+
+**Colby et al. 1979.** Colby, P.J., R.E. McNicol, and R.A. Ryder. 1979.
+Synopsis of biological data on the walleye, Stizostedion v. vitreum
+(Mitchill 1818). FAO Fisheries Synopsis 119.
+Why: Walleye eggs per kg values it compiles from other studies; Walleye
+exploitation rates in the case-study script.
+
+**Cope and Punt 2009.** Cope, J.M., and A.E. Punt. 2009. Length-based
+reference points for data-limited situations: applications and
+restrictions. Marine and Coastal Fisheries 1:169-186.
+Why: the Pobj indicator (Pmat + Popt + Pmega) and its reference values.
+
+**Dotson et al. 2009.** Dotson, J.R., M.S. Allen, W.E. Johnson, and J.
+Benton. 2009. Impacts of commercial gill-net bycatch and recreational
+fishing on a Florida black crappie population. North American Journal of
+Fisheries Management 29:1454-1465.
+Why: the 30% SPR reference line (recruitment overfishing).
+
+**Feltz 2015.** Feltz, N.G. 2015. Factors affecting Largemouth Bass size
+structure at Wheeler and Guntersville reservoirs, Alabama. Master's thesis.
+Auburn University, Auburn, Alabama.
+Why: Largemouth Bass length at 50% maturity (227 and 235 mm) and the spread
+of the maturity ogive.
+
+**Froese 2004.** Froese, R. 2004. Keep it simple: three indicators to deal
+with overfishing. Fish and Fisheries 5:86-91.
+Why: the Pmat, Popt and Pmega indicators and their reference values; the
+mega-spawner definition (longer than Lopt plus 10%) in the Walleye egg
+figure.
+
+**FishBase.** Froese, R., and D. Pauly, editors. 2024. FishBase. World Wide
+Web electronic publication. www.fishbase.org.
+Why: growth records for Black Crappie, Walleye, Smallmouth Bass, the
+catfishes and some Largemouth Bass populations; weight-length relationships;
+a Channel Catfish fecundity record; Smallmouth Bass and Channel Catfish
+maturity records.
+
+**Gabelhouse 1984.** Gabelhouse, D.W., Jr. 1984. A length-categorization
+system to assess fish stocks. North American Journal of Fisheries Management
+4:273-285.
+Why: stock, quality, preferred, memorable and trophy lengths for every
+species preset (Table 2, metric lengths).
+
+**Gabelhouse and Willis 1986.** Gabelhouse, D.W., Jr., and D.W. Willis. 1986.
+Biases and utility of angler catch data for assessing size structure and
+density of largemouth bass. North American Journal of Fisheries Management
+6:481-489.
+Why: the incremental PSD outputs (PSD S-Q, Q-P, P-M and M-T).
+
+**Glade et al. 2023.** Glade, K.C., A.J. Kennedy, B.J. Miller, B.D. Erb,
+A.L. Thompson, and A.W. Hafs. 2023. Comparisons of Walleye fecundity before,
+during, and after rehabilitation of the Red Lakes fishery. Journal of Fish
+and Wildlife Management 14:400-409.
+Why: Walleye fecundity exponent (Red Lakes, three study years).
+
+**Guy et al. 2007.** Guy, C.S., R.M. Neumann, D.W. Willis, and R.O.
+Anderson. 2007. Proportional size distribution (PSD): a further refinement
+of population size structure index terminology. Fisheries 32:348.
+Why: PSD and PSD-X terminology (PSD, PSD-M).
+
+**Haglund et al. 2016.** Haglund, J.M., D.A. Isermann, and G.G. Sass. 2016.
+Walleye population and fishery responses after elimination of legal harvest
+on Escanaba Lake, Wisconsin. North American Journal of Fisheries Management
+36:1315-1324.
+Why: Walleye exploitation rates in the case-study script.
+
+**Hale and Timmons 1988.** Hale, R.S., and T.J. Timmons. 1988. Spawning
+season and maturity of blue catfish in Kentucky Lake. Proceedings of the
+Annual Conference Southeastern Association of Fish and Wildlife Agencies
+42:128-132.
+Why: spread of the Blue Catfish maturity ogive (lengths at 10%, 50% and 90%
+mature).
+
+**Hammers and Miranda 1991.** Hammers, B.E., and L.E. Miranda. 1991.
+Comparison of methods for estimating age, growth, and related population
+characteristics of white crappies. North American Journal of Fisheries
+Management 11:492-498.
+Why: White Crappie length at maturity (175 mm), with Bunnell et al. (2005)
+and Meyer et al. (2021) behind the 180-mm L50.
+
+**Harford et al. 2019.** Harford, W.J., S.R. Sagarese, and M. Karnauskas.
+2019. Coping with information gaps in stock productivity for rebuilding and
+achieving maximum sustainable yield for grouper-snapper fisheries. Fish and
+Fisheries 20:303-321.
+Why: the 40% SPR reference line (a common management target).
+
+**Helm 1975.** Helm, D.R. 1975. Variations in the abundance of channel
+catfish year classes in the upper Mississippi River and causative factors.
+Iowa Fisheries Research Technical Series 75-1.
+Why: Channel Catfish fecundity (ova on weight, 277 fish): the fecundity
+exponent for both catfishes and the Channel Catfish eggs per kg.
+
+**Helser and Lai 2004.** Helser, T.E., and H.-L. Lai. 2004. A Bayesian
+hierarchical meta-analysis of fish growth: with an example for North
+American largemouth bass, Micropterus salmoides. Ecological Modelling
+178:399-416.
+Why: negative correlation of L-infinity and K among populations (large
+L-infinity paired with low K in the growth presets); slower growth of
+northern Largemouth Bass.
+
+**Henry 2003.** Henry, K.R. 2003. Evaluation of largemouth bass exploitation
+and potential harvest restrictions at Rodman Reservoir, Florida. Master's
+thesis. University of Florida, Gainesville.
+Why: cited through Allen et al. (2008): the largest Largemouth Bass were
+exploited more, one reason Largemouth Bass capture is sigmoid.
+
+**Hubert 1976.** Hubert, W.A. 1976. Estimation of the fecundity of
+smallmouth bass, Micropterus dolomieui Lacepede, found in Wilson Dam
+tailwaters, Alabama. Journal of the Tennessee Academy of Science 51:142-144.
+Why: Smallmouth Bass egg counts and weights behind its fecundity exponent and
+eggs per kg.
+
+**ICES 2015.** ICES. 2015. Report of the Fifth Workshop on the Development
+of Quantitative Assessment Methodologies based on Life-history Traits,
+Exploitation Characteristics and other Relevant Parameters for Data-limited
+Stocks (WKLIFE V), 5-9 October 2015, Lisbon, Portugal. ICES CM
+2015/ACOM:56.
+Why: the length-based indicators Lc/Lmat, L25%/Lmat, Lmax5%/L-infinity,
+Lmean/Lopt and Lmean/LF=M and their reference values.
+
+**Isermann 2007.** Isermann, D.A. 2007. Evaluating walleye length limits in
+the face of population variability: case histories from western Minnesota.
+North American Journal of Fisheries Management 27:551-568.
+Why: RSD at a chosen length (such as a length limit) and the year-to-year CV
+of size-structure indices as a measure of stability.
+
+**Jensen 1996.** Jensen, A.L. 1996. Beverton and Holt life history
+invariants result from optimal trade-off of reproduction and survival.
+Canadian Journal of Fisheries and Aquatic Sciences 53:820-822.
+Why: M = 1.5K for Walleye and the catfishes.
+
+**Kelley 1962.** Kelley, J.W. 1962. Sexual maturity and fecundity of the
+largemouth bass in Maine. Transactions of the American Fisheries Society
+91:23-28.
+Why: Largemouth Bass fecundity exponent and northern eggs per kg.
+
+**Kerns et al. 2015.** Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E.
+Hightower. 2015. Estimating regional fishing mortality for freshwater
+systems: a Florida Largemouth Bass example. North American Journal of
+Fisheries Management 35:681-689.
+Why: Largemouth Bass capture stays sigmoid (fishing mortality and capture
+rates did not differ between 350-500-mm and longer bass).
+
+**Laarman and Schneider 1985.** Laarman, P.W., and J.C. Schneider. 1985.
+Maturity and fecundity of largemouth bass as a function of age and size.
+Michigan Department of Natural Resources, Fisheries Research Report 1931.
+Why: Largemouth Bass fecundity exponent, northern eggs per kg and length at
+maturity.
+
+**Latta 1957.** Latta, W.C. 1957. The ecology of the smallmouth bass,
+Micropterus d. dolomieui Lacepede, at Waugoshance Point, Lake Michigan.
+Doctoral dissertation. University of Michigan, Ann Arbor.
+Why: one of three Smallmouth Bass lengths at maturity behind the 294-mm L50.
+
+**Latta 1975.** Latta, W.C. 1975. Fishing regulations for smallmouth bass in
+Michigan. Michigan Department of Natural Resources, Fisheries Research
+Report 1834.
+Why: Smallmouth Bass fecundity regression (fit to Clady's 1970 egg counts).
+
+**Lorenzen 1996.** Lorenzen, K. 1996. The relationship between body weight
+and natural mortality in juvenile and adult fish: a comparison of natural
+ecosystems and aquaculture. Journal of Fish Biology 49:627-647.
+Why: size-dependent natural mortality (with Lorenzen 2022).
+
+**Lorenzen 2022.** Lorenzen, K. 2022. Size- and age-dependent natural
+mortality in fish populations: biology, models, implications, and a
+generalized length-inverse mortality paradigm. Fisheries Research
+255:106454.
+Why: length-inverse natural mortality (exponent -1).
+
+**Lorenzen and Enberg 2002.** Lorenzen, K., and K. Enberg. 2002.
+Density-dependent growth as a key mechanism in the regulation of fish
+populations: evidence from among-population comparisons. Proceedings of the
+Royal Society of London B 269:49-54.
+Why: source of the 1.11 tau used by Ahrens et al. (2020) for density-dependent
+growth.
+
+**Meyer et al. 2021.** Meyer, K.A., T.J. Richter, J.E. Anderson, M.M. McLeod,
+and M.P. Peterson. 2021. Factors related to crappie indices of abundance in a
+large, fluctuating canyon reservoir in Idaho. Northwest Science 95:210-224.
+Why: crappie spawner length (179 mm), behind the 180-mm White Crappie L50.
+
+**Miranda and Dorr 2000.** Miranda, L.E., and B.S. Dorr. 2000. Size
+selectivity of crappie angling. North American Journal of Fisheries
+Management 20:706-710.
+Why: dome-shaped capture for crappie (Table 2 logistic fits).
+
+**Muoneke and Childress 1994.** Muoneke, M.I., and W.M. Childress. 1994.
+Hooking mortality: a review for recreational fisheries. Reviews in Fisheries
+Science 2:123-156.
+Why: the 0.05 Largemouth Bass discard mortality scenario in the case-study
+script.
+
+**Neal and Lopez-Clayton 2001.** Neal, J.W., and D. Lopez-Clayton. 2001.
+Mortality of largemouth bass during catch-and-release tournaments in a
+Puerto Rico reservoir. North American Journal of Fisheries Management
+21:834-842.
+Why: tournament conditions behind the 0.30 Largemouth Bass discard mortality
+scenario.
+
+**Nepal and Fabrizio 2021.** Nepal, V., and M.C. Fabrizio. 2021.
+Reproductive characteristics differ in two invasive populations of blue
+catfish. North American Journal of Fisheries Management 41:S180-S194.
+Why: Blue Catfish eggs per kg.
+
+**Neumann et al. 2012.** Neumann, R.M., C.S. Guy, and D.W. Willis. 2012.
+Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L.
+Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition.
+American Fisheries Society, Bethesda, Maryland.
+Why: PSD and PSD-X terminology and formula, with Guy et al. (2007).
+
+**Newby et al. 2000.** Newby, J.R., M.J. Hansen, S.P. Newman, and C.J.
+Edwards. 2000. Catchability of walleyes to angling in Escanaba Lake,
+Wisconsin, 1980-1995. North American Journal of Fisheries Management
+20:873-881.
+Why: the alternative Walleye dome (560-620 mm) in the sensitivity runs.
+
+**Pauly 1980.** Pauly, D. 1980. On the interrelationships between natural
+mortality, growth parameters, and mean environmental temperature in 175 fish
+stocks. Journal du Conseil International pour l'Exploration de la Mer
+39:175-192.
+Why: cited through Beamesderfer and North (1995): M from Pauly's regression
+ran 23-35% below their averages, so a growth-based M is not used for black
+bass.
+
+**Payer et al. 1989.** Payer, R.D., R.B. Pierce, and D.L. Pereira. 1989.
+Hooking mortality of walleyes caught on live and artificial baits. North
+American Journal of Fisheries Management 9:188-192.
+Why: Walleye discard mortality (0.10) in the case-study script.
+
+**Perry and Carver 1972.** Perry, W.G., and D.C. Carver. 1972. Length at
+maturity and total length-collarbone length conversions for channel catfish,
+Ictalurus punctatus, and blue catfish, Ictalurus furcatus, collected from
+the marshes of southwest Louisiana. Proceedings of the Annual Conference
+Southeastern Association of Game and Fish Commissioners, pages 541-552.
+Why: spread of the Channel Catfish maturity ogive (lengths at 10% and 90%
+mature).
+
+**Perry and Carver 1977.** Perry, W.G., and D.C. Carver. 1977. Length at
+maturity, total-collarbone length, and dressout for flathead catfish and
+length at maturity of blue catfish, southwest Louisiana. Proceedings of the
+Annual Conference Southeastern Association of Fish and Wildlife Agencies
+31:529-537.
+Why: Blue Catfish length at 50% maturity (490 mm).
+
+**Porak et al. 1986.** Porak, W., W.S. Coleman, and S. Crawford. 1986. Age,
+growth, and mortality of Florida largemouth bass utilizing otoliths.
+Proceedings of the Annual Conference Southeastern Association of Fish and
+Wildlife Agencies 40:206-215.
+Why: six Florida Largemouth Bass growth records (Table 5 lengths, refit) in
+the southern growth pool.
+
+**Prince and Hordyk 2019.** Prince, J., and A. Hordyk. 2019. What to do when
+you have almost nothing: a simple quantitative prescription for managing
+extremely data-poor fisheries. Fish and Fisheries 20:224-238.
+Why: the 40% SPR reference line (a common management target).
+
+**Pullen 2024.** Pullen, T.J. 2024. Effects of size-selective
+catch-and-release angling on population size structure of two black bass
+(Micropterus spp.) species in an Alabama reservoir. Master's thesis. Auburn
+University, Auburn, Alabama.
+Why: a southern Largemouth Bass growth record.
+
+**Quist et al. 2003.** Quist, M.C., C.S. Guy, R.D. Schultz, and J.L.
+Stephen. 2003. Latitudinal comparisons of walleye growth in North America
+and factors influencing growth of walleyes in Kansas reservoirs. North
+American Journal of Fisheries Management 23:677-692.
+Why: 74 Walleye growth records (Table A.1, sexes combined) in the Walleye
+growth presets.
+
+**Reeves and Bruesewitz 2007.** Reeves, K.A., and R.E. Bruesewitz. 2007.
+Factors influencing the hooking mortality of walleyes caught by recreational
+anglers on Mille Lacs, Minnesota. North American Journal of Fisheries
+Management 27:443-452.
+Why: Walleye discard mortality (0.10) in the case-study script.
+
+**Reid 1985.** Reid, D.M. 1985. Effects of an episodic removal scheme on a
+walleye population. Master's thesis. Lakehead University.
+Why: Walleye fecundity exponent (three study years).
+
+**Rochet 2000.** Rochet, M.-J. 2000. Does the concept of spawning per recruit
+make sense? ICES Journal of Marine Science 57:1160-1174.
+Why: with density-dependent growth on, SPR is spawning relative to the
+unfished equilibrium, not strictly per recruit.
+
+**Serns 1982.** Serns, S.L. 1982. Walleye fecundity, potential egg
+deposition, and survival from egg to fall young-of-year in Escanaba Lake,
+Wisconsin, 1979-1981. North American Journal of Fisheries Management
+2:388-394.
+Why: Walleye fecundity exponent and eggs per kg.
+
+**Serns and Kempinger 1981.** Serns, S.L., and J.J. Kempinger. 1981.
+Relationship of angler exploitation to the size, age, and sex of walleyes in
+Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society
+110:216-220.
+Why: dome-shaped capture for Walleye (Table 3 exploitation by length).
+
+**Smith et al. 2025.** Smith, D.R., D.L. Bennett, J.D. Norman, and M.S.
+Allen. 2025. Live-imaging sonar use in Texas crappie fisheries: examining
+population-level responses due to potential increases in exploitation.
+Fisheries 50:151-162.
+Why: the model regSim was first built for; White Crappie fast growth (Texas
+reservoirs); crappie M = K (Supplement 1: the mean of several M estimators
+was roughly K); White Crappie weight-length; maturity SD of 20 mm; crappie
+recruitment CV of 0.8; the 30% SPR reference line.
+
+**Walters and Post 1993.** Walters, C.J., and J.R. Post. 1993.
+Density-dependent growth and competitive asymmetries in size-structured fish
+populations: a theoretical model and recommendations for field experiments.
+Transactions of the American Fisheries Society 122:34-45.
+Why: hyperbolic density-dependent growth in which only asymptotic length
+changes with density.
+
+**Wolfert 1969.** Wolfert, D.R. 1969. Maturity and fecundity of walleyes
+from the eastern and western basins of Lake Erie. Journal of the Fisheries
+Research Board of Canada 26:1877-1888.
+Why: two Walleye eggs per kg values (via Colby et al. 1979).
+
+## Data sources without a publication
+
+- North Carolina Wildlife Resources Commission survey data: Lake Rhodhiss
+  (2005 to 2007) and Glenville Reservoir (2000 to 2002, 2005 report).
+  Why: southern Largemouth Bass growth records.
+- Frawley, Idaho Department of Fish and Game, unpublished catch-curve data.
+  Why: Idaho M/K ratios for black bass, a reason M is not tied to K for black
+  bass.
+- Smallmouth Bass maturity at St. Marys River (Chong et al. 2015, via
+  FishBase) and Lake Nipissing (2020 Smallmouth Bass report). Why: with Latta
+  (1957), the three lengths behind the 294-mm L50.
+
+analysis/fecundity-maturity/data lists every fecundity and maturity study
+behind the presets, including values reported through Colby et al. (1979)
+and Serns (1982).

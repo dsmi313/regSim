@@ -1,5 +1,23 @@
 # regSim 0.2.0
 
+* Citation check (no model values changed). Crappie M = K is now credited to
+  Smith et al. (2025), where the mean of several M estimators was roughly K
+  (Supplement 1), not Pauly (1980); M = 1.5K is described as
+  Jensen's (1996) theoretical ratio, not a median for freshwater fishes; the
+  Beamesderfer and North (1995) notes now give the 40 and 29 populations with
+  M estimates and say the 23-35% shortfall is for Pauly's regression; the
+  Allen and Pine (2000) Largemouth Bass record is described as the
+  Beamesderfer and North 75th-percentile curve, not a single-lake fit; the
+  Walleye fecundity exponent note gives 9 study-years, as
+  `derive_presets.R` computes; the White Crappie maturity note cites
+  Bunnell et al. (2005), Meyer et al. (2021) and Hammers and Miranda (1991).
+  In the app, Smith et al. (2025) is cited as Fisheries 50:151-162, the tau
+  help text matches Ahrens et al. (2020, Table 2), the maturity ogive is
+  called cumulative normal, the 40% and 30% SPR reference lines cite Harford
+  et al. (2019) and Prince and Hordyk (2019) for 40% and Dotson et al. (2009)
+  and Smith et al. (2025) for 30%, PSD and PSD-M also cite Neumann et al.
+  (2012), and the About tab lists a full reference for every work the app
+  cites.
 * Experimental density-dependent growth (`enable_ddg`, `ddg_tau` in
   `run_population_simulation()`, `run_yield_curve()`,
   `run_uncertainty_simulation()`, and the app under Growth Dynamics). Each
@@ -78,7 +96,7 @@
   quality size, averaged over the final 50 years like PSD-M) and quality fish
   per 100 recruits (`QPR`, computed like `MPR` with the quality length as the
   cutoff). QPR counts a fish in every year it is quality size, so it can
-  exceed 100. Species presets gain `quality_size`, the Gabelhouse (1984a)
+  exceed 100. Species presets gain `quality_size`, the Gabelhouse (1984)
   quality length (crappies 200 mm, Walleye 380, Largemouth Bass 300,
   Smallmouth Bass 280, Channel Catfish 410, Blue Catfish 510).
   `make_vulnerability_curves()` takes an optional `quality_size` and returns
@@ -111,7 +129,7 @@
   layout.
 * New size-structure output: trophy fish per 100 recruits (`TPR`), computed
   like `MPR` with the trophy length as the cutoff. Species presets gain
-  `trophy_size`, the Gabelhouse (1984a) trophy length (crappies 380 mm,
+  `trophy_size`, the Gabelhouse (1984) trophy length (crappies 380 mm,
   Walleye 760, Largemouth Bass 630, Smallmouth Bass 510, Channel Catfish 910,
   Blue Catfish 1140). `make_vulnerability_curves()` takes an optional
   `trophy_size` and returns `trophy_bins`; `run_population_simulation()` takes
@@ -307,7 +325,7 @@
 * Proportion memorable is now memorable-size fish divided by stock-size fish
   (an RSD-M-type index; Gabelhouse 1984), not divided by every fish in the
   population. Species presets gain `stock_size`, and stock and memorable sizes
-  now use the Gabelhouse (1984a) metric lengths: stock 130 (crappies), 250
+  now use the Gabelhouse (1984) metric lengths: stock 130 (crappies), 250
   (Walleye), 200 (Largemouth Bass), 180 (Smallmouth Bass), 280 (Channel
   Catfish), 300 mm (Blue Catfish); memorable 300, 630, 510, 430, 710 and
   890 mm (previously inch conversions: 305, 635, 508, 432, 711, 889 mm).

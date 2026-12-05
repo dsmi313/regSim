@@ -5,7 +5,10 @@
 #'
 #' Natural mortality defaults follow species-specific conventions:
 #' \itemize{
-#'   \item Crappie (white, black): \eqn{M = K} (Pauly 1980 approximation).
+#'   \item Crappie (white, black): \eqn{M = K}, as in Smith et al. (2025,
+#'     Fisheries 50:151-162): the mean of several M estimators (Pauly, Hoenig,
+#'     Jensen, Lorenzen) was roughly equal to K at each growth rate
+#'     (Supplement 1), so M was set equal to K (Table 1).
 #'   \item Largemouth and smallmouth bass: fixed literature instantaneous M
 #'     (0.46 and 0.43, respectively) from Beamesderfer and North (1995, N. Am.
 #'     J. Fish. Manage. 15:688-704, Table 2). These are the Table 2 means; the
@@ -13,9 +16,9 @@
 #'     southern Largemouth Bass. A growth-based default is
 #'     deliberately \emph{not} used for these two species (see the note at the
 #'     \code{lmb_north}/\code{lmb_south}/\code{smb} entries below).
-#'   \item All other species: \eqn{M = 1.5 K}, the median ratio reported for
-#'     North American freshwater fishes by Jensen (1996, Can. J. Fish. Aquat.
-#'     Sci. 53:820-822).
+#'   \item All other species: \eqn{M = 1.5 K}, the M/K ratio Jensen (1996,
+#'     Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the Beverton
+#'     and Holt life history invariants.
 #' }
 #'
 #' @param species Species key, one of \code{"white_crappie"},
@@ -38,7 +41,8 @@ get_growth_preset <- function(species, preset) {
   # and K are negatively correlated among populations, so large Linf goes with
   # low K.
   presets <- list(
-    # Crappie: M = K (Pauly 1980)
+    # Crappie: M = K, as in Smith et al. (2025): the mean of several M
+    # estimators was roughly K at each growth rate (Supplement 1)
     # White Crappie: slow and moderate are the Allen and Miranda (1995) curves
     # (mean minus 1 SD and mean of 65 lake-years); fast is the Texas curve from
     # Smith et al. (2025), because Texas crappie grow faster than 1 SD above
@@ -67,13 +71,14 @@ get_growth_preset <- function(species, preset) {
     ),
     # Black bass (lmb_north, lmb_south, smb): fixed M from Beamesderfer and North
     # (1995, NAJFM 15:688-704, Table 2 means), NOT the Jensen M = 1.5 K default used
-    # for the other non-crappie species. Jensen's 1.5 coefficient assumes a
-    # growth-mortality correlation that B&N found absent for both largemouth
-    # (N = 698) and smallmouth (N = 409) bass; they showed growth-based M
-    # regressions run 23-35% low for these species and are not appropriate for
-    # point estimates. Idaho catch-curve data (Frawley, IDFG) imply M/K ratios
-    # of 4.3-7.2 across three populations, far outside Jensen's applicable
-    # range. M is held constant across the slow/moderate/fast growth scenarios
+    # for the other non-crappie species. Jensen's 1.5 coefficient ties M to
+    # growth, but B&N could not find a significant relationship between natural
+    # mortality and growth rate (M estimates for 40 largemouth and 29
+    # smallmouth bass populations), and M from Pauly's (1980) regression ran
+    # 23-35% below their averages; they judged Pauly's regression not
+    # appropriate for point estimates of M for these species. Idaho
+    # catch-curve data (Frawley, IDFG) imply M/K ratios of 4.3-7.2 across three
+    # populations, far above Jensen's 1.5. M is held constant across the slow/moderate/fast growth scenarios
     # precisely because it does not scale with K for these species; K and M
     # remain fully independent, user-overridable inputs.
     # Largemouth Bass has separate northern and southern presets
@@ -82,8 +87,10 @@ get_growth_preset <- function(species, preset) {
     # elevation). Linf and K pools: Beamesderfer and North (1995, Table A.2)
     # state means (the same values FishBase lists), plus single-lake fits
     # (North: Lake Rebecca MN and a second Ontario FishBase record; South:
-    # Allen and Pine 2000, Pullen 2024, Lakes Rhodhiss and Glenville NC, and
-    # six Florida lakes refit from Porak et al. 1986). North n = 26, South n = 21.
+    # Pullen 2024, Lakes Rhodhiss and Glenville NC, and six Florida lakes refit
+    # from Porak et al. 1986) and, in the South pool, the Beamesderfer and North
+    # "high productivity" (75th percentile) curve used by Allen and Pine (2000,
+    # p. 673), which is not a single-lake fit. North n = 26, South n = 21.
     # Slow = 75th pct Linf with 25th pct K; moderate = medians; fast = 25th pct
     # Linf with 75th pct K (inverse pairing). t0 uses the same ordering (slow =
     # 25th pct, fast = 75th pct) from records with an estimated t0 only; state

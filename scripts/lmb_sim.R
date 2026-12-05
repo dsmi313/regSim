@@ -7,11 +7,6 @@
 # R/growth_presets.R and inst/extdata/lmb_growth_presets.xlsx. The manuscript
 # case study uses southern moderate growth; slow and fast are still run for the
 # sensitivity results in Supplementary Table S1. See also:
-#   Allen, M.S., Pine, W.E., Walters, C.J. 2008. Temporal trends in largemouth
-#   bass fisheries in Florida lakes: Estimates and simulations of contributed
-#   and harvested fish. Transactions of the American Fisheries Society
-#   137:1196-1207.
-#
 #   Allen, M.S., Walters, C.J., Myers, R. 2008. Temporal trends in largemouth
 #   bass mortality, with fishery implications. North American Journal of
 #   Fisheries Management 28:418-427.
@@ -57,7 +52,7 @@ source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 8.16e-6, wl_b = 3.10  (W in kg, L in mm)
-# mat_size = 230 mm (~9 in.; L50, SD 82 mm), memorable_size = 510 mm (Gabelhouse 1984a, 51 cm)
+# mat_size = 230 mm (~9 in.; L50, SD 82 mm), memorable_size = 510 mm (Gabelhouse 1984, 51 cm)
 # capsize = 200 mm (50% capture vulnerability; Allen et al. 2008)
 # rec_cv = 0.5, amax = 12, ymax = 132, fec_exp = 0.97 (eggs_per_kg 14,600)
 sp <- get_species_preset("lmb_south")

@@ -2,15 +2,12 @@
 #
 # Walleye regulation scenario simulations
 #
-# Growth parameters: FishBase median; see also:
+# Growth parameters: Walleye presets, quartiles of the FishBase records and the
+# populations in Quist et al. (2003, Table A.1; see R/growth_presets.R):
 #   Quist, M.C., Guy, C.S., Schultz, R.D., Stephen, J.L. 2003.
 #   Latitudinal comparisons of walleye growth in North America and factors
-#   influencing growth of walleye in Kansas reservoirs.
+#   influencing growth of walleyes in Kansas reservoirs.
 #   North American Journal of Fisheries Management 23:677-692.
-#
-#   Hansen, M.J., Bozek, M.A. 1994. Factors affecting the suitability of
-#   von Bertalanffy models for estimating walleye Stizostedion vitreum growth.
-#   North American Journal of Fisheries Management 14:561-572.
 #
 # Exploitation rates span documented walleye fisheries. Exploitation typically
 # averages 20-30% (Colby et al. 1979; 17.5-26.8% at Escanaba Lake, Wisconsin);
@@ -49,7 +46,7 @@ source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 6.63e-6, wl_b = 3.10  (W in kg, L in mm)
-# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984a, 63 cm)
+# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984, 63 cm)
 # capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
 # rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 0.95 (eggs_per_kg 57,600)
 sp <- get_species_preset("walleye")

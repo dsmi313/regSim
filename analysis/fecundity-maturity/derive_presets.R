@@ -127,7 +127,8 @@ mat_sum$note[mat_sum$species %in% c("Walleye", "Smallmouth Bass")] <-
 # ---------------------------------------------------------------------------
 basis <- list(
   white_crappie = c("Bunnell et al. 2005: 4.30 / 3.38", "Bunnell et al. 2005, mean F / W^1.27 over 180-350 mm",
-                    "Thomas and Kilambi 1981; Bunnell et al. 2007", "Smith et al. 2025"),
+                    "Bunnell et al. 2005 (all >= 18 cm mature); Meyer et al. 2021 (179 mm); Hammers and Miranda 1991 (175 mm)",
+                    "Smith et al. 2025"),
   black_crappie = c("Kept at the White Crappie value (Baker and Heidinger 1994 fit 1.46 from 11 fish)",
                     "Baker and Heidinger 1994 at 350 g under exponent 1.27", "As White Crappie", "As White Crappie"),
   walleye = c("Median of study exponents", "Median of study eggs/kg", "Bozek et al. 2011 mean",

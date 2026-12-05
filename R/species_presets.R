@@ -10,7 +10,7 @@
 #'
 #' Stock, quality, preferred, memorable and trophy lengths (\code{stock_size},
 #' \code{quality_size}, \code{preferred_size}, \code{memorable_size},
-#' \code{trophy_size}) are the Gabelhouse (1984a) metric lengths.
+#' \code{trophy_size}) are the Gabelhouse (1984) metric lengths.
 #'
 #' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 #' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
@@ -37,8 +37,11 @@ get_species_preset <- function(species) {
       # Fecundity = 0.048 L^4.30 (L in cm; Bunnell et al. 2005, TAFS
       # 134:607-619): 4.30 / 3.38 = 1.27, and 0.048 L^4.30 / W^1.27 is about
       # 220,000 at every length with this weight-length relationship.
-      # Maturity: L50 180 mm (Thomas and Kilambi 1981; Bunnell et al. 2007:
-      # about 185 mm); SD 20 mm as in Smith et al. (2025).
+      # Maturity: L50 180 mm. Bunnell et al. (2005) found every White Crappie
+      # of 18 cm TL or longer sampled in spring mature; Meyer et al. (2021,
+      # Northwest Science 95:210-224) used 179 mm as the crappie spawner cutoff;
+      # Hammers and Miranda (1991, NAJFM 11:492-498) used 175 mm. SD 20 mm as
+      # in Smith et al. (2025).
       fec_exp = 1.27, eggs_per_kg = 220000, female_frac = 0.5, mat_sd = 20,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
@@ -73,9 +76,10 @@ get_species_preset <- function(species) {
       linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.262 * 1.5,
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
-      # over 10 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985 thesis;
-      # Miller and Erb, Red Lakes; Wolfert 1969 via Colby et al. 1979).
-      # eggs_per_kg = median of 21 population values (57,560 eggs/kg).
+      # (0.947) over 9 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985
+      # thesis; Glade et al. 2023, Red Lakes). eggs_per_kg = median of 21
+      # population values (57,560 eggs/kg), including Wolfert 1969 and others
+      # via Colby et al. 1979 (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: female L50 451 mm, the mean of the compilation in Bozek et al.
       # (2011, Fig. 7.6). SD 81 mm = 0.18 x L50, the median SD/L50 of the
       # species with published ogives (no Walleye slope found).
@@ -91,11 +95,12 @@ get_species_preset <- function(species) {
       wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N found no
-      # significant growth-mortality correlation for largemouth bass (N = 698)
-      # and showed growth-based M regressions run 23-35% low for this species,
-      # so Jensen's coefficient does not apply. Idaho catch-curve data (Frawley,
-      # IDFG) imply M/K ratios of 4.3-7.2, far outside Jensen's range. M and K
+      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N could not
+      # find a significant relationship between natural mortality and growth
+      # rate (M estimates for 40 largemouth bass populations), and M from
+      # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
+      # coefficient does not apply. Idaho catch-curve data (Frawley, IDFG)
+      # imply M/K ratios of 4.3-7.2, far above Jensen's 1.5. M and K
       # remain independent, user-overridable inputs.
       # Growth = moderate preset in growth_presets.R (median of the northern pool)
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
@@ -104,7 +109,7 @@ get_species_preset <- function(species) {
       # Brown and Maceina (2002, JAPM 40:28-35; 0.97) and Laarman and
       # Schneider (1985, MDNR FRR 1931; 1.06). eggs_per_kg = median of the
       # northern studies (Kelley 29,232; Laarman and Schneider 66,139).
-      # Maturity: L50 230 mm (Feltz 2017 thesis, Alabama: 227 and 235 mm;
+      # Maturity: L50 230 mm (Feltz 2015 thesis, Alabama: 227 and 235 mm;
       # Laarman and Schneider 1985: about 219). SD 82 mm = mean of Feltz's
       # logistic slopes (h = 0.018 and 0.029; SD = 1.814 / h).
       fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_sd = 82,
@@ -119,11 +124,12 @@ get_species_preset <- function(species) {
       wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N found no
-      # significant growth-mortality correlation for largemouth bass (N = 698)
-      # and showed growth-based M regressions run 23-35% low for this species,
-      # so Jensen's coefficient does not apply. Idaho catch-curve data (Frawley,
-      # IDFG) imply M/K ratios of 4.3-7.2, far outside Jensen's range. M and K
+      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N could not
+      # find a significant relationship between natural mortality and growth
+      # rate (M estimates for 40 largemouth bass populations), and M from
+      # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
+      # coefficient does not apply. Idaho catch-curve data (Frawley, IDFG)
+      # imply M/K ratios of 4.3-7.2, far above Jensen's 1.5. M and K
       # remain independent, user-overridable inputs.
       # Growth = moderate preset in growth_presets.R (median of the southern pool)
       linf = 619, vbk = 0.254, t0 = -0.33, nat_mort = 0.46,
@@ -144,11 +150,12 @@ get_species_preset <- function(species) {
       wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294, memorable_size = 430, stock_size = 180, quality_size = 280, preferred_size = 350, trophy_size = 510,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.39), NOT the Jensen M = 1.5 K default. B&N found no
-      # significant growth-mortality correlation for smallmouth bass (N = 409)
-      # and showed growth-based M regressions run 23-35% low for this species,
-      # so Jensen's coefficient does not apply. Idaho catch-curve data (Frawley,
-      # IDFG) imply M/K ratios of 4.3-7.2, far outside Jensen's range. M and K
+      # mean; median 0.39), NOT the Jensen M = 1.5 K default. B&N could not
+      # find a significant relationship between natural mortality and growth
+      # rate (M estimates for 29 smallmouth bass populations), and M from
+      # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
+      # coefficient does not apply. Idaho catch-curve data (Frawley, IDFG)
+      # imply M/K ratios of 4.3-7.2, far above Jensen's 1.5. M and K
       # remain independent, user-overridable inputs.
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
       rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
