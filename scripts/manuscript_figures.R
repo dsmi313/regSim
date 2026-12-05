@@ -159,14 +159,25 @@ rm(risk_sims)
 
 
 # ── Sensitivity results ──────────────────────────────────────────────────────
+# The main results and deterministic grid are not used below. Drop them before
+# reading the sensitivity runs, which take several GB of memory.
+rm(main, crappie, walleye, lmb, grid, res)
+invisible(gc())
+
 nodome_summary <- bind_rows(
   summarise_results(read_results("scripts/crappie_sim_results.rds"), "No dome"),
   summarise_results(read_results("scripts/walleye_sim_results.rds"), "No dome")
 )
-sens_raw <- read_results("scripts/sensitivity_results.rds")
-sens_summary <- bind_rows(lapply(split(sens_raw, sens_raw$sensitivity), function(d)
-  summarise_results(d, unique(d$sensitivity))))
+sens_file <- "scripts/sensitivity_results.rds"
+sens_raw  <- read_results(sens_file)
+cat(sprintf("Read %d sensitivity runs from %s (saved %s)\n",
+            length(unique(sens_raw$sensitivity)), normalizePath(sens_file),
+            format(file.mtime(sens_file), "%Y-%m-%d %H:%M")))
+# One grouped pass, with each row labeled by its run. Splitting the runs first
+# makes a second full copy of them, which can run R out of memory.
+sens_summary <- summarise_results(sens_raw, sens_raw$sensitivity)
 rm(sens_raw)
+invisible(gc())
 
 # Growth CV 0.10 and 0.20 come from the main results files.
 all_summary <- bind_rows(main_summary, nodome_summary, sens_summary) |>
