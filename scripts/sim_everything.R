@@ -32,6 +32,7 @@ options(regsim.workers = 4, regsim.log = "worker.log", regsim.nsim = 10000L)
 
 sim_scripts <- c(
   "scripts/deterministic_grid.R", # line figures (U 0 to 100%, constant recruitment)
+  "scripts/deterministic_sensitivity.R", # sensitivity figures (constant recruitment)
   "scripts/crappie_sim_dome.R",   # main results
   "scripts/walleye_sim_dome.R",
   "scripts/lmb_sim.R",
@@ -40,7 +41,8 @@ sim_scripts <- c(
   "scripts/sensitivity_runs.R"    # fixed M, fecundity, domes, density dependence
 )
 figure_scripts <- c("scripts/manuscript_figures.R",
-                    "scripts/supplementary_figures.R")
+                    "scripts/supplementary_figures.R",
+                    "scripts/ms_figures.R")
 
 source("scripts/sim_setup.R")   # log_line()
 started <- Sys.time()
@@ -55,7 +57,8 @@ run_start <- if (length(previous)) as.POSIXct(substr(previous[1], 1, 19),
                                                format = "%Y-%m-%d %H:%M:%S") else as.POSIXct(NA)
 origin_line <- grep("Resume origin: ", previous, fixed = TRUE, value = TRUE)
 if (length(origin_line)) run_start <- as.POSIXct(sub(".*Resume origin: ", "", tail(origin_line, 1L)), format = "%Y-%m-%d %H:%M:%S")
-outputs <- c("scripts/deterministic_grid.rds", "scripts/crappie_sim_results_dome.rds",
+outputs <- c("scripts/deterministic_grid.rds", "scripts/deterministic_sensitivity.rds",
+             "scripts/crappie_sim_results_dome.rds",
              "scripts/walleye_sim_results_dome.rds", "scripts/lmb_sim_results.rds",
              "scripts/crappie_sim_results.rds", "scripts/walleye_sim_results.rds",
              "scripts/sensitivity_results.rds")

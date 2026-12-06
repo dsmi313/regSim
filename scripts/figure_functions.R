@@ -167,6 +167,14 @@ legend_of <- function(p) {
            logical(1))][[1]]
 }
 
+# Limits for a log axis with fixed ticks: from the tick at or below the
+# lowest value to the tick at or above the highest, so every value sits
+# between two labelled ticks
+bracket_ticks <- function(ticks) function(l)
+  c(max(ticks[ticks <= l[1] * (1 + 1e-9)]), min(ticks[ticks >= l[2] * (1 - 1e-9)]))
+m_ticks <- c(0.1, 0.25, 0.5, 1, 2, 4, 8, 16)                         # Figure 1 mortality
+e_ticks <- c(0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1)      # Figure 6
+
 growth_levels <- c("slow", "moderate", "fast")
 growth_labels <- c(slow = "Slow", moderate = "Moderate", fast = "Fast")
 growth_factor <- function(x)
@@ -257,7 +265,8 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       geom_vline(xintercept = ref, linetype = 3, colour = "grey45") +
       geom_hline(yintercept = g$nat_mort, linetype = 3, colour = "grey45") +
       geom_line(linewidth = 0.8, colour = "#d6604d") +
-      scale_y_log10(breaks = c(0.25, 0.5, 1, 2, 4), labels = as.character) + xlim +
+      scale_y_log10(breaks = m_ticks, labels = as.character, limits = bracket_ticks(m_ticks)) +
+      xlim +
       labs(x = NULL, y = "Natural mortality M (log scale)") + th
     ld <- bind_rows(lapply(growth_levels, function(gr)
       cbind(unfished_lengths(k, gr), growth = growth_labels[[gr]]))) |>
@@ -526,6 +535,36 @@ fig_walleye_eggs <- function(grid) {
 }
 
 
+# Ratio axes (log2) labelled as percent change. Each panel's axis runs from a
+# labelled tick at or below its lowest value to a labelled tick at or above
+# its highest, always including 0% (ratio 1), so every point sits between
+# two labelled ticks. Ticks in between are added in order of preference when
+# at least a third of the axis width from every tick already chosen, so
+# labels never collide.
+pct_lab <- function(b) ifelse(abs(b - 1) < 1e-9, "0%", sprintf("%+.0f%%", 100 * (b - 1)))
+nice_ratios <- c(0.05, 0.1, 0.125, 0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5,
+                 1.75, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 32)
+ratio_limits <- function(lims) {
+  lo <- min(lims, 1, na.rm = TRUE); hi <- max(lims, 1, na.rm = TRUE)
+  if (hi / lo < 1.1) { lo <- lo / 1.05; hi <- hi * 1.05 }   # all values near 0%
+  c(max(nice_ratios[nice_ratios <= lo * (1 + 1e-9)]),
+    min(nice_ratios[nice_ratios >= hi * (1 - 1e-9)]))
+}
+# `lims` here are the axis limits after ggplot's small padding, so the end
+# ticks are the nice ratios just inside them (the ratio_limits() values)
+ratio_breaks <- function(lims) {
+  ends <- c(min(nice_ratios[nice_ratios >= lims[1] * (1 - 1e-9)]),
+            max(nice_ratios[nice_ratios <= lims[2] * (1 + 1e-9)]))
+  r <- log2(ends); w <- diff(r); out <- ends
+  # 0% gets a label unless it sits right next to an end tick
+  if (all(abs(r) >= w / 8)) out <- c(out, 1)
+  for (b in c(2, 0.5, 4, 0.25, 1.5, 0.75, 3, 8, 1.25, 2.5, 6, 1.75, 0.6, 0.4, 0.8, 1.1, 0.9,
+              0.125, 10, 5, 16))
+    if (log2(b) > r[1] && log2(b) < r[2] && all(abs(log2(b) - log2(out)) >= w / 3))
+      out <- c(out, b)
+  sort(unique(out))
+}
+
 # ── Figure 4: change from each species' reference regulation ─────────────────
 # SPR, YPR, memorable fish (MPR) and trophy fish (TPR) per recruit under each
 # regulation relative to the species' reference regulation (species_figs), at
@@ -554,29 +593,19 @@ fig_change <- function(res) {
   ch$growth_f <- growth_factor(ch$growth_preset)
   ch$y <- as.numeric(ch$scen) + c(0.22, 0, -0.22)[as.integer(ch$growth_f)]
   regs <- levels(ch$scen)
-  pct_lab <- function(b) ifelse(abs(b - 1) < 1e-9, "0%", sprintf("%+.0f%%", 100 * (b - 1)))
-  # Breaks chosen per column: round changes in order of preference, kept only
-  # when at least a quarter of the column's width from every break already
-  # chosen, so labels never collide
-  ratio_breaks <- function(lims) {
-    r <- log2(range(lims)); out <- numeric()
-    for (b in c(1, 2, 0.5, 4, 0.25, 1.5, 0.75, 3, 8, 1.25, 2.5, 6, 1.75, 0.6, 0.4, 0.125,
-                10, 5, 16))
-      if (log2(b) >= r[1] && log2(b) <= r[2] && all(abs(log2(b) - log2(out)) >= diff(r) / 4))
-        out <- c(out, b)
-    sort(out)
-  }
   ggplot(ch, aes(ratio, y)) + geom_vline(xintercept = 1, colour = "grey50") +
     geom_segment(aes(x = 1, xend = ratio, yend = y), colour = "grey75", linewidth = 0.3) +
     geom_point(aes(shape = growth_f, fill = growth_f), size = 2.1) +
     scale_y_continuous(breaks = seq_along(regs), labels = regs, expand = expansion(add = 0.4)) +
-    scale_x_continuous(trans = "log2", breaks = ratio_breaks, labels = pct_lab) +
+    scale_x_continuous(trans = "log2", limits = ratio_limits, breaks = ratio_breaks,
+                       labels = pct_lab) +
     scale_shape_manual(values = c(21, 24, 22), name = NULL) +
     scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL) +
     facet_grid(species ~ metric, scales = "free", space = "free_y") +
     labs(x = if (same_ref) "Change from no regulation (log scale)"
              else "Change from the reference regulation (log scale)", y = NULL) +
-    theme_line() + theme(panel.grid.major.y = element_blank())
+    theme_line() + theme(panel.grid.major.y = element_blank(),
+                         panel.spacing.x = unit(1.8, "lines"))
 }
 
 
@@ -655,8 +684,8 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
     facet_grid(metric ~ Ulab, switch = "y") +
     scale_fill_manual(values = reg_colors[cfg$scen_levels], name = NULL) +
     scale_shape_manual(values = c(21, 24, 22), name = NULL) +
-    scale_y_log10(labels = scales::percent, breaks = c(0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1),
-                  limits = c(min(0.04, 0.9 * min(long$value)), 1), oob = scales::oob_keep) +
+    scale_y_log10(labels = scales::percent, breaks = e_ticks,
+                  limits = function(l) bracket_ticks(e_ticks)(c(min(l[1], 0.04), 1))) +
     scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0.02, 0.05))) +
     guides(fill = guide_legend(override.aes = list(shape = 21, size = 3), nrow = 2, byrow = TRUE,
                                order = 1),
@@ -725,24 +754,21 @@ fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
 
 
 # ── Violin figures (stochastic runs) ─────────────────────────────────────────
-# Log10 y-axis for QPR, MPR, TPR and YPR (species_figs), from the lowest to the highest value shown
-# (lo, hi). Each end of the axis is stretched to the next tick mark when that
-# tick is close (within 0.1 log units, about 26%), so panels get a labelled
-# tick at or near both ends without a band of empty space. Ticks are denser
-# when the panel spans less of a decade. A log axis cannot reach zero.
+# Log10 y-axis for QPR, MPR, TPR and YPR (species_figs), from the lowest to
+# the highest value shown (lo, hi), stretched to the labelled ticks on either
+# side. Ticks are denser when the panel spans less of a decade. A log axis
+# cannot reach zero.
 log_y_axis <- function(lo, hi) {
   span  <- log10(hi / lo)
   steps <- if (span < 0.8) c(1, 1.5, 2, 3, 4, 5, 7)
            else if (span < 1.3) c(1, 1.5, 2, 3, 5, 7)
            else c(1, 2, 3, 5)
   ticks <- sort(as.vector(outer(steps, 10^(-3:3))))
-  # 10% tolerance: values just past a tick do not add a whole extra tick
-  t_lo <- max(ticks[ticks <= lo * 1.1])
-  t_hi <- min(ticks[ticks >= hi / 1.1])
-  # A tick far past the data would leave empty space: stop at the data
-  if (log10(lo / t_lo) > 0.1) t_lo <- min(ticks[ticks >= lo])
-  if (log10(t_hi / hi) > 0.1) t_hi <- max(ticks[ticks <= hi])
-  scale_y_log10(limits = c(min(t_lo, lo), max(t_hi, hi)),
+  # The axis runs from the tick at or below the lowest value to the tick at
+  # or above the highest, so every value sits between two labelled ticks
+  t_lo <- max(ticks[ticks <= lo * (1 + 1e-9)])
+  t_hi <- min(ticks[ticks >= hi * (1 - 1e-9)])
+  scale_y_log10(limits = c(t_lo, t_hi),
                 breaks = ticks[ticks >= t_lo & ticks <= t_hi],
                 labels = scales::label_number(drop0trailing = TRUE))
 }
@@ -919,4 +945,159 @@ fig_spr_risk <- function(sims) {
   top <- ggdraw() + draw_label(u_axis_title, size = 10, x = 0.62)
   plot_grid(top, plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr"), key,
             ncol = 1, rel_heights = c(0.25, h - 0.6, 0.35))
+}
+
+
+# ── Sensitivity figures (supplement) ─────────────────────────────────────────
+# Both use scripts/deterministic_sensitivity.rds (deterministic runs under the
+# main settings and seven sensitivity settings). Labels for its `setting`
+# column, in figure order:
+sens_setting_labels <- c(
+  "Main"                    = "Main settings",
+  "M_multiplier 0.75"       = "M x 0.75",
+  "M_multiplier 1.25"       = "M x 1.25",
+  "capture_multiplier 0.75" = "Capture length x 0.75",
+  "capture_multiplier 1.25" = "Capture length x 1.25",
+  "No dome"                 = "No dome",
+  "DD recruitment"          = "DD recruitment (h = 0.7)",
+  "DD growth"               = "DD growth (tau = 1.11)")
+
+# SPR against yield per recruit at moderate growth, U 0 to 100%, one row per
+# species and one column per setting. Grey curves in every panel are the main
+# settings; points mark the middle exploitation rate (species_figs$target_U).
+# Largemouth Bass have no "No dome" panel curves of their own (sigmoid
+# capture is already their main setting), so that panel shows only the grey
+# main curves.
+fig_sensitivity_curves <- function(det, growth = "moderate") {
+  det <- dplyr::filter(det, growth_preset == growth)
+  det$setting <- factor(sens_setting_labels[det$setting], sens_setting_labels)
+  # Two-line strip titles and legend labels so eight columns fit on a page
+  strip_lab <- function(x) sub("^(Main|M|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
+  wrap_lab  <- function(x) sub("(mm), ", "\\1,\n", sub("^(Protected slot|Harvest slot) ", "\\1\n", x))
+  x_breaks  <- list(lmb_south = c(0, 0.08, 0.16), walleye = c(0, 0.1, 0.2),
+                    white_crappie = c(0, 0.03, 0.06))
+  rows <- lapply(fig_species, function(sk) {
+    lv   <- species_figs[[sk]]$scen_levels
+    d    <- dplyr::filter(det, species == sk) |> mutate(scenario = factor(scenario, lv))
+    main <- dplyr::filter(d, setting == sens_setting_labels[["Main"]]) |> dplyr::select(-setting)
+    pts  <- dplyr::filter(d, abs(U - species_figs[[sk]]$target_U[2]) < 1e-9)
+    ggplot(d, aes(YPR, SPR, group = scenario)) +
+      geom_hline(yintercept = 0.3, colour = "grey60", linetype = "dotted", linewidth = 0.3) +
+      geom_path(data = main, colour = "grey85", linewidth = 0.4) +
+      geom_path(aes(colour = scenario, linetype = scenario), linewidth = 0.45) +
+      geom_point(data = pts, aes(fill = scenario), shape = 21, size = 1.1, colour = "black",
+                 stroke = 0.2) +
+      scale_colour_manual(values = reg_colors[lv], labels = wrap_lab, name = species_name[[sk]],
+                          drop = FALSE) +
+      scale_fill_manual(values = reg_colors[lv], labels = wrap_lab, name = species_name[[sk]],
+                        drop = FALSE) +
+      scale_linetype_manual(values = reg_linetypes(lv), labels = wrap_lab,
+                            name = species_name[[sk]], drop = FALSE) +
+      scale_x_continuous(breaks = x_breaks[[sk]]) +
+      scale_y_continuous(labels = scales::percent, limits = c(0, 1.02), breaks = c(0, 0.3, 0.5, 1)) +
+      facet_wrap(~setting, nrow = 1, drop = FALSE, labeller = as_labeller(strip_lab)) +
+      labs(x = if (sk == tail(fig_species, 1)) "Yield per recruit (kg)" else NULL,
+           y = paste0(species_name[[sk]], "\nSPR")) +
+      theme_line() +
+      theme(text = element_text(size = 8), axis.text = element_text(size = 6.5),
+            strip.text = if (sk == fig_species[1]) element_text(size = 7.5) else element_blank(),
+            legend.title = element_text(size = 7.5, face = "bold"),
+            legend.text = element_text(size = 6.5), legend.key.width = unit(1.1, "lines"),
+            legend.key.height = unit(0.9, "lines"), legend.position = "right",
+            panel.spacing.x = unit(0.25, "lines"), plot.margin = margin(2, 2, 2, 2))
+  })
+  plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr", rel_heights = c(1.12, 1, 1.08))
+}
+
+# Figure 4 layout for one sensitivity setting: each regulation's SPR, YPR, MPR
+# and TPR relative to no regulation at the middle exploitation rate, under
+# the main settings (open symbols) and under `setting` (filled), each
+# compared with no regulation under the same settings. Only species run under
+# that setting are shown.
+fig_sensitivity_change <- function(det, setting) {
+  sp_in <- intersect(fig_species, unique(det$species[det$setting == setting]))
+  midU  <- vapply(fig_species, function(s) species_figs[[s]]$target_U[2], numeric(1))
+  ch <- det |>
+    dplyr::filter(.data$setting %in% c("Main", !!setting), species %in% sp_in,
+                  round(U, 2) == round(midU[species], 2)) |>
+    dplyr::select(setting, species, scenario, growth_preset, SPR, YPR, MPR, TPR) |>
+    tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
+    group_by(setting, species, growth_preset, metric) |>
+    mutate(ratio = value / value[scenario == "No regulation"]) |> ungroup() |>
+    dplyr::filter(scenario != "No regulation")
+  ch$ord  <- mapply(function(s, g) match(g, species_figs[[s]]$scen_levels), ch$species, ch$scenario)
+  ch$scen <- factor(ch$scenario,
+                    rev(unique(ch$scenario[order(match(ch$species, fig_species), ch$ord)])))
+  ch$species  <- factor(ch$species, sp_in, species_name[sp_in])
+  ch$metric   <- factor(ch$metric, c("SPR", "YPR", "MPR", "TPR"))
+  ch$growth_f <- growth_factor(ch$growth_preset)
+  ch$y <- as.numeric(ch$scen) + c(0.22, 0, -0.22)[as.integer(ch$growth_f)]
+  pairs <- tidyr::pivot_wider(ch, id_cols = c(species, scen, growth_f, metric, y),
+                              names_from = setting, values_from = ratio)
+  names(pairs)[names(pairs) == setting] <- "sens"
+  regs <- levels(ch$scen)
+  ggplot(ch, aes(ratio, y)) + geom_vline(xintercept = 1, colour = "grey50") +
+    geom_segment(data = pairs, aes(x = Main, xend = sens, y = y, yend = y),
+                 colour = "grey45", linewidth = 0.35) +
+    geom_point(data = dplyr::filter(ch, setting == "Main"), aes(shape = growth_f),
+               fill = "white", size = 2.1) +
+    geom_point(data = dplyr::filter(ch, setting != "Main"), aes(shape = growth_f, fill = growth_f),
+               size = 2.1) +
+    scale_y_continuous(breaks = seq_along(regs), labels = regs, expand = expansion(add = 0.4)) +
+    scale_x_continuous(trans = "log2", limits = ratio_limits, breaks = ratio_breaks,
+                       labels = pct_lab) +
+    scale_shape_manual(values = c(21, 24, 22), name = NULL) +
+    scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL) +
+    facet_grid(species ~ metric, scales = "free", space = "free_y") +
+    labs(x = "Change from no regulation (log scale)", y = NULL) +
+    theme_line() + theme(panel.grid.major.y = element_blank(),
+                         panel.spacing.x = unit(1.8, "lines"))
+}
+
+# Probability SPR < 30% under the main settings and each sensitivity setting,
+# from the stochastic runs, at one growth rate (moderate by default): one row
+# of panels per species, one column of panels per setting, exploitation rates
+# within each. `prob` is spr_risk_prob() output with a `setting` column
+# (labels as in sens_setting_labels). Largemouth Bass have no "No dome" run.
+fig_spr_risk_settings <- function(prob, growth = "moderate") {
+  fmt_p <- function(p) ifelse(p == 0, "0", ifelse(p == 1, "1", ifelse(p < 0.01, "<.01",
+                       ifelse(p > 0.99, ">.99", sub("^0", "", sprintf("%.2f", p))))))
+  ramp <- c("#FFFFFF", "#D9D9D9", "#969696", "#525252", "#000000")
+  prob <- dplyr::filter(prob, growth_preset == growth)
+  strip_lab <- function(x) sub("^(Main|M|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
+  rows <- lapply(fig_species, function(sp) {
+    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
+    d <- prob |> dplyr::filter(species == sp) |>
+      mutate(scen = factor(scenario, rev(lv)),
+             setting = factor(sens_setting_labels[setting], sens_setting_labels),
+             Uf = factor(scales::percent(U, 1), scales::percent(cfg$target_U, 1)),
+             spn = species_name[[sp]])
+    ggplot(d, aes(Uf, scen)) +
+      geom_tile(aes(fill = p), colour = "white", linewidth = 0.6) +
+      geom_text(aes(label = fmt_p(p), colour = p > 0.55), size = 2.1) +
+      facet_grid(spn ~ setting, drop = FALSE, labeller = labeller(setting = strip_lab)) +
+      scale_fill_gradientn(colours = ramp, limits = c(0, 1)) +
+      scale_colour_manual(values = c(`FALSE` = "black", `TRUE` = "white"), guide = "none") +
+      scale_x_discrete(position = "top", expand = expansion(add = 0.05)) +
+      scale_y_discrete(labels = italicize_DU) +
+      labs(x = NULL, y = NULL) +
+      theme_fig(base_size = 8) +
+      theme(panel.grid = element_blank(), panel.border = element_blank(),
+            axis.ticks = element_blank(), legend.position = "none",
+            axis.text.y = element_text(colour = "black", size = 7),
+            axis.text.x.top = element_text(colour = "black", size = 6),
+            strip.text.x = if (sp == fig_species[1]) element_text(size = 7) else element_blank(),
+            strip.placement = "outside", panel.spacing.x = unit(0.35, "lines"),
+            plot.margin = margin(2, 2, 4, 12))
+  })
+  key <- legend_of(ggplot(data.frame(x = 1, y = 1, p = c(0, 1)), aes(x, y, fill = p)) + geom_tile() +
+    scale_fill_gradientn(colours = ramp, limits = c(0, 1), name = "Probability SPR < 30%",
+                         breaks = seq(0, 1, 0.25)) +
+    theme_fig(base_size = 8) +
+    theme(legend.position = "bottom", legend.key.width = unit(3, "lines"),
+          legend.key.height = unit(0.6, "lines"), legend.title = element_text(vjust = 0.8)))
+  top <- ggdraw() + draw_label(u_axis_title, size = 8, x = 0.6)
+  plot_grid(top, plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr",
+                           rel_heights = c(1.25, 1, 1)), key,
+            ncol = 1, rel_heights = c(0.25, 6, 0.45))
 }
