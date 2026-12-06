@@ -42,7 +42,9 @@
 #   FigS13.png  change from no regulation, DD recruitment (h = 0.7)
 #   FigS14.png  change from no regulation, DD growth (tau = 1.11)
 #   FigS15.png  probability SPR < 30% under the main settings and each
-#               sensitivity setting, moderate growth (stochastic runs)
+#               sensitivity setting, slow growth (stochastic runs)
+#   FigS16.png  the same, moderate growth
+#   FigS17.png  the same, fast growth
 
 # Work from the regSim folder: stay there if R is already in it, otherwise go
 # to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
@@ -123,7 +125,7 @@ for (st in setdiff(names(sens_setting_labels), "Main")) {
            9, if (n_spp == 3) 6.6 else 4.6)
 }
 
-# ── Supplement, Figure S15 (probability SPR < 30% under each setting) ───────
+# ── Supplement, Figures S15 to S17 (probability SPR < 30% by setting) ───────
 # Stochastic runs: no dome from the no-dome results files, the other settings
 # from scripts/sensitivity_results.rds (several GB; only the SPR column of the
 # needed runs is kept)
@@ -139,7 +141,9 @@ risk_prob[["sens"]] <- sens |> group_by(setting = sensitivity) |>
 rm(sens)
 invisible(gc())
 risk_prob <- bind_rows(risk_prob) |> mutate(scenario = short_scenario(scenario))
-s_num <- s_num + 1
-save_fig(fig_spr_risk_settings(risk_prob), sprintf("FigS%d.png", s_num), 10, 6.5)
+for (g in growth_levels) {
+  s_num <- s_num + 1
+  save_fig(fig_spr_risk_settings(risk_prob, g), sprintf("FigS%d.png", s_num), 10, 6.5)
+}
 
 cat("\nSaved", length(saved), "figures to 'figures':", paste(saved, collapse = ", "), "\n")
