@@ -109,6 +109,8 @@ summarise_results <- function(df, analysis) {
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 saved <- character()
 save_fig <- function(p, file, width, height) {
+  collector <- getOption("regsim.figure_collector")
+  if (!is.null(collector)) collector[[paste(getOption("regsim.figure_release"), file)]] <- list(plot = p, width = width, height = height)
   ggsave(file.path(figure_dir, file), p, width = width, height = height, dpi = 300, bg = "white")
   saved <<- c(saved, file)
   cat("  saved", file, "\n")

@@ -67,7 +67,8 @@ to_per_R0 <- function(df, Ro) {
 # Every figure pass selects one bass release rate before aggregation or joins.
 figure_release <- getOption("regsim.figure_release", 0.55)
 stopifnot(figure_release %in% c(0.55, 0.90))
-figure_dir <- file.path("figures", sprintf("bass_release_%02d", round(100 * figure_release)))
+figure_dir <- getOption("regsim.figure_dir", file.path("figures", sprintf("bass_release_%02d", round(100 * figure_release))))
+u_percent <- function(x) paste0(formatC(100 * x + 1e-9, format = "f", digits = 1), "%")
 select_figure_release <- function(df) {
   if (!is.data.frame(df) || !"species" %in% names(df)) return(df)
   if (!"release_legal" %in% names(df)) {
@@ -229,7 +230,7 @@ growth_factor <- function(x)
 # purple ramp that no regulation uses (all pass 3:1 contrast on white)
 u_colors <- function(species_key)
   setNames(c("#8073AC", "#542788", "#2D004B"),
-           paste0("Ueff = ", 100 * species_figs[[species_key]]$target_U, "%"))
+           paste0("Ueff = ", u_percent(species_figs[[species_key]]$target_U)))
 
 # Regulation names without "mm", discard mortality or "Harvest"/"Protected",
 # for labels inside panels
@@ -377,13 +378,13 @@ fig_tradeoff <- function(res) {
       mutate(nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
              x = YPR - half * nx / W * xspan, xend = YPR + half * nx / W * xspan,
              y = SPR - half * ny / H * yspan, yend = SPR + half * ny / H * yspan,
-             lev = paste0("Ueff = ", round(100 * U, 4), "%"))
+             lev = paste0("Ueff = ", u_percent(U)))
     # One label per rate, started left of the innermost curve in the open
     # space under the curves; ggrepel moves it clear of the curves and the
     # 30% label
     lab <- tk |> group_by(growth_f, U) |> slice_min(YPR, n = 1, with_ties = FALSE) |> ungroup() |>
       transmute(growth_f, x = YPR - 0.03 * xspan, y = SPR,
-                text = paste0("Ueff = ", scales::percent(U, 0.01)))
+                text = paste0("Ueff = ", u_percent(U)))
     lab <- bind_rows(lab, transmute(d, growth_f, x = YPR, y = SPR, text = ""),
                      xspan |> group_by(growth_f) |>
                        reframe(x = xspan * c(0.01, 0.05, 0.09, 0.13), y = 0.33, text = ""))
@@ -575,7 +576,7 @@ fig_lmb_discard <- function(res) {
     facet_grid(metric ~ growth_f, scales = "free_y", switch = "y") +
     scale_colour_manual(values = reg_colors[lv], name = NULL) +
     scale_linetype_manual(values = reg_linetypes(lv), name = NULL) +
-    scale_x_continuous(breaks = c(0, cfg$target_U, 1), labels = scales::percent) +
+    scale_x_continuous(breaks = scales::breaks_pretty(n = 4), labels = u_percent) +
     guides(colour = guide_legend(nrow = 2, byrow = TRUE),
            linetype = guide_legend(nrow = 2, byrow = TRUE)) +
     labs(x = "Effective exploitation rate (Ueff)", y = NULL) +
@@ -596,7 +597,7 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
   cfg <- species_figs[[species_key]]; sp <- get_species_preset(species_key)
   lab_m <- sprintf("Memorable fish (%d mm)", sp$memorable_size)
   lab_t <- sprintf("Trophy fish (%d mm)", sp$trophy_size)
-  ulab  <- paste0("Ueff = ", 100 * cfg$target_U, "%")
+  ulab  <- paste0("Ueff = ", u_percent(cfg$target_U))
   d <- res |> dplyr::filter(species == species_key) |> group_by(scenario, growth_preset) |>
     mutate(MPR = MPR / MPR[U == 0], TPR = TPR / TPR[U == 0]) |> ungroup() |>
     dplyr::filter(round(U, 10) %in% round(cfg$target_U, 10)) |>
@@ -608,7 +609,7 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
     transmute(d, scenario, growth_preset, U, years = trophy_years, value = TPR, metric = lab_t)) |>
     mutate(metric = factor(metric, c(lab_m, lab_t)), reg = factor(scenario, cfg$scen_levels),
            growth_f = growth_factor(growth_preset),
-           Ulab = factor(paste0("Ueff = ", round(100 * U, 4), "%"), ulab))
+           Ulab = factor(paste0("Ueff = ", u_percent(U)), ulab))
   fits <- long |> group_by(metric, Ulab) |>
     group_modify(~ {
       m  <- lm(log(value) ~ years, data = .x)
@@ -669,7 +670,7 @@ fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
                        round(U, 10) %in% round(cfg$target_U, 10)) |>
       transmute(scenario, growth_preset, U, value = .data[[metric]]) |>
       left_join(e, by = c("scenario", "growth_preset")) |>
-      mutate(lev = factor(paste0("Ueff = ", round(100 * U, 4), "%"), names(u_colors(sp))),
+      mutate(lev = factor(paste0("Ueff = ", u_percent(U)), names(u_colors(sp))),
              growth_f = growth_factor(growth_preset), spn = species_name[[sp]])
     lab <- bind_rows(d |> group_by(growth_preset, scenario) |>
                        slice_max(value, n = 1, with_ties = FALSE) |> ungroup() |>
@@ -752,8 +753,8 @@ make_violin_figure <- function(df, species_key, metrics,
     dplyr::filter(U %in% cfg$target_U) |>
     mutate(scenario = factor(scenario, levels = cfg$scen_levels),
            # U as evenly spaced groups, regulations side by side
-           U_label  = factor(scales::percent(U, accuracy = 0.01),
-                             levels = scales::percent(sort(cfg$target_U), accuracy = 0.01)))
+           U_label  = factor(u_percent(U),
+                             levels = u_percent(sort(cfg$target_U))))
   if (anyNA(d$scenario))
     stop("Regulations not in species_figs$", species_key, "$scen_levels: ",
          paste(unique(df$scenario[!df$scenario %in% cfg$scen_levels]), collapse = ", "))
@@ -852,7 +853,7 @@ fig_spr_risk <- function(sims) {
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
     d <- prob |> dplyr::filter(species == sp) |>
       mutate(scen = factor(scenario, rev(lv)), growth_f = growth_factor(growth_preset),
-             Uf = factor(scales::percent(U, 0.01), scales::percent(cfg$target_U, 0.01)),
+             Uf = factor(u_percent(U), u_percent(cfg$target_U)),
              spn = species_name[[sp]])
     first_g <- levels(droplevels(d$growth_f))[1]
     key <- data.frame(scen = factor(lv, rev(lv)), col = unname(reg_colors[lv]),
@@ -1025,7 +1026,7 @@ fig_spr_risk_settings <- function(prob, growth = "moderate") {
     d <- prob |> dplyr::filter(species == sp) |>
       mutate(scen = factor(scenario, rev(lv)),
              setting = factor(sens_setting_labels[setting], sens_setting_labels),
-             Uf = factor(scales::percent(U, 0.01), scales::percent(cfg$target_U, 0.01)),
+             Uf = factor(u_percent(U), u_percent(cfg$target_U)),
              spn = species_name[[sp]])
     ggplot(d, aes(Uf, scen)) +
       geom_tile(aes(fill = p), colour = "white", linewidth = 0.6) +
