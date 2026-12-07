@@ -47,7 +47,7 @@ source("scripts/sim_setup.R")
 # ── Settings (same as the main scripts) ──────────────────────────────────────
 growth_cv  <- 0.15
 cap_spread <- 0.10                    # capture logistic spread, fraction of capsize
-U_grid     <- seq(0, 1, by = 0.01)
+U_grid     <- sort(unique(c(seq(0, 1, by = 0.01), c(0.15, 0.30, 0.50, 0.70) / 0.9)))
 Ro         <- 1000                    # outputs are per recruit, so Ro only scales
 growths    <- c("slow", "moderate", "fast")
 
@@ -145,6 +145,7 @@ run_one <- function(species_key, growth, i, release_legal) {
   em <- exposure_to(sp$memorable_size, vc$Vulharv_bins, vc$S_bins, gm, b$bin_midpoints)
   et <- exposure_to(sp$trophy_size,    vc$Vulharv_bins, vc$S_bins, gm, b$bin_midpoints)
   exposure <- data.frame(species = species_key, scenario = r$scenario, growth_preset = growth,
+                         release_legal = release_legal,
                          memorable_size = sp$memorable_size, memorable_years = em[["years"]],
                          memorable_reach = em[["reach"]], trophy_size = sp$trophy_size,
                          trophy_years = et[["years"]], trophy_reach = et[["reach"]])
@@ -191,12 +192,12 @@ run_one <- function(species_key, growth, i, release_legal) {
       eggs <- N * vc$Fec_bins
       Lopt <- vc$length_ref$Lopt
       mega <- at_least(1.1 * Lopt)
-      walleye[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U,
+      walleye[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U, Ueff = o$sim_df$Ueff,
                                  Lopt = Lopt, eggs = sum(eggs), mega_eggs = sum(eggs * mega),
                                  pop_mega = sum(N * mega) / sum(N * at_least(sp$stock_size)),
                                  mature_mega = sum(N * mega) / sum(N * vc$maturity_ogive_bins))
-      if (round(U, 2) %in% c(0, 0.30))
-        profile[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U,
+      if (any(abs(U - c(0, 0.30 / 0.9)) < 1e-9))
+        profile[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U, Ueff = o$sim_df$Ueff,
                                    L = L, eggs = eggs, Lopt = Lopt)
     }
   }

@@ -34,10 +34,10 @@ local({
   }
 })
 
-source("scripts/figure_functions.R")
+source("scripts/figure_functions.R", local = TRUE)
 
-supp_dir <- "supp figures"
-dir.create(supp_dir, showWarnings = FALSE)
+supp_dir <- file.path(figure_dir, "supplementary")
+dir.create(supp_dir, recursive = TRUE, showWarnings = FALSE)
 
 # File-name slug for each sensitivity run.
 slug <- function(x) gsub("[^a-z0-9]+", "_", tolower(x))
@@ -65,7 +65,7 @@ save_supp <- function(df, species_key, sensitivity) {
 }
 
 # Probability SPR < 30% grid for one sensitivity run, every species in it
-risk_cols <- c("species", "scenario", "growth_preset", "U", "SPR")
+risk_cols <- c("species", "scenario", "growth_preset", "U", "Ueff", "release_legal", "SPR")
 save_risk <- function(df, sensitivity) {
   df <- mutate(df, scenario = short_scenario(scenario))
   f  <- sprintf("%s_spr_risk.png", slug(sensitivity))

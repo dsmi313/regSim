@@ -67,14 +67,14 @@ local({
   }
 })
 
-source("scripts/figure_functions.R")
+source("scripts/figure_functions.R", local = TRUE)
 
 # Growth CV (length at age) shown in the figures and used as the main case.
 main_cv <- 0.15
 
-dir.create("figures", showWarnings = FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 save_fig <- function(p, file, width, height)
-  ggsave(file.path("figures", file), p, width = width, height = height, dpi = 300, bg = "white")
+  ggsave(file.path(figure_dir, file), p, width = width, height = height, dpi = 300, bg = "white")
 
 # ── Line figures (deterministic runs) ────────────────────────────────────────
 grid <- readRDS("scripts/deterministic_grid.rds")
@@ -82,7 +82,7 @@ grid$results <- drop_retired_walleye(grid$results)
 grid$exposure <- drop_retired_walleye(grid$exposure)
 grid$walleye <- drop_retired_walleye(grid$walleye, "walleye")
 grid$profile <- drop_retired_walleye(grid$profile, "walleye")
-res  <- grid$results
+res  <- to_per_R0(grid$results, Ro = 1000)
 save_fig(fig_inputs(),                                   "fig1_inputs.png",                11, 8)
 save_fig(fig_tradeoff(res),                              "fig2_spr_ypr_tradeoff.png",      9, 12)
 save_fig(fig_walleye_eggs(grid),                         "fig3_walleye_eggs.png",          9, 9)
@@ -97,10 +97,10 @@ res |>
   select(species, scenario, growth_preset, DisMort, U, SPR, YPR, MPR, TPR, QPR, PSD, PSDM,
          HPR, DPR, Pmat, Popt, Pmega) |>
   mutate(across(where(is.numeric), \(x) round(x, 5))) |>
-  write.csv("deterministic_results.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "deterministic_results.csv"), row.names = FALSE)
 grid$exposure |>
   mutate(species = species_name[species], across(where(is.numeric), \(x) round(x, 4))) |>
-  write.csv("exposure_years.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "exposure_years.csv"), row.names = FALSE)
 
 # Mean, 2.5% and 97.5% quantiles, and SD across replicates for each
 # combination, for every output regSim reports (regSim::metric_info()).
@@ -190,7 +190,7 @@ all_summary <- bind_rows(main_summary, nodome_summary, sens_summary) |>
 
 all_summary |>
   mutate(across(where(is.numeric), \(x) round(x, 4))) |>
-  write.csv("all_results_summary.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "all_results_summary.csv"), row.names = FALSE)
 
 # ── Supplementary table: each sensitivity run vs the main result ─────────────
 # SPR, PSD and PSD-M in percent, differences in percentage points; YPR in kg,
@@ -250,7 +250,7 @@ all_summary |>
                                 NA_real_)
   ) |>
   arrange(Species, Sensitivity, Scenario, Growth, U) |>
-  write.csv("supplementary_table_sensitivity.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "supplementary_table_sensitivity.csv"), row.names = FALSE)
 
 # ── Supplementary table: sensitivity run design ──────────────────────────────
 # One row per sensitivity run: what changed from the main settings and why.
@@ -314,7 +314,7 @@ extra_design <- tibble::tribble(
   mutate(Species = "White Crappie, Walleye, Largemouth Bass",
          `Growth scenarios` = "Slow, moderate, fast")
 bind_rows(design, extra_design) |>
-  write.csv("supplementary_table_sensitivity_runs.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "supplementary_table_sensitivity_runs.csv"), row.names = FALSE)
 
 cat("Saved figures/*.png, deterministic_results.csv, exposure_years.csv,",
     "all_results_summary.csv, supplementary_table_sensitivity.csv,",

@@ -271,7 +271,7 @@ run_sensitivity <- function(...) {
   args <- list(...)
   seed_before <- .Random.seed
   key_file <- tempfile()
-  saveRDS(list(args = args, seed = seed_before, signature = checkpoint_signature,
+  saveRDS(list(args = args, nsim = default_nsim, seed = seed_before, signature = checkpoint_signature,
                package = as.character(utils::packageVersion("regSim"))), key_file)
   key <- unname(tools::md5sum(key_file))
   unlink(key_file)

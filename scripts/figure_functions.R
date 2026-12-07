@@ -64,8 +64,37 @@ to_per_R0 <- function(df, Ro) {
   df
 }
 
+# Every figure pass selects one bass release rate before aggregation or joins.
+figure_release <- getOption("regsim.figure_release", 0.55)
+stopifnot(figure_release %in% c(0.55, 0.90))
+figure_dir <- file.path("figures", sprintf("bass_release_%02d", round(100 * figure_release)))
+select_figure_release <- function(df) {
+  if (!is.data.frame(df) || !"species" %in% names(df)) return(df)
+  if (!"release_legal" %in% names(df)) {
+    if ("U" %in% names(df)) stop("Old results lack release_legal; rerun simulations.")
+    return(df)
+  }
+  df[df$species != "lmb_south" | abs(df$release_legal - figure_release) < 1e-9, , drop = FALSE]
+}
+# Plotting copies only: U remains the catch-rate input in result tables.
+plot_effective_U <- function(x) {
+  if (is.data.frame(x)) {
+    axis_values <- x
+    x <- select_figure_release(x)
+    attr(x, "axis_values") <- axis_values
+    if ("U" %in% names(x)) {
+      if (!"Ueff" %in% names(x)) stop("Old plotting results lack Ueff; rerun simulations.")
+      x$U <- round(x$Ueff, 10)
+    }
+    return(x)
+  }
+  if (is.list(x)) return(lapply(x, plot_effective_U))
+  x
+}
+
 read_results <- function(path, Ro = 10000) {
   df <- to_per_R0(drop_retired_walleye(readRDS(path)), Ro)
+  if (!"Ueff" %in% names(df)) stop(path, " lacks Ueff; rerun simulations.")
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
   need <- c("MPR", "TPR", "QPR", "PSD")
   missing <- need[!need %in% names(df) | vapply(need, \(m) all(is.na(df[[m]])), logical(1))]
@@ -174,7 +203,7 @@ italicize_DU <- function(x) {
   }, character(1), USE.NAMES = FALSE)
   parse(text = txt)
 }
-u_axis_title <- expression(paste("Exploitation rate (", italic(U), ")"))
+u_axis_title <- expression(paste("Effective exploitation rate (", U[eff], ")"))
 
 # Legend of a plot as a grob (works with ggplot2 before and after 3.5.0).
 legend_of <- function(p) {
@@ -200,7 +229,7 @@ growth_factor <- function(x)
 # purple ramp that no regulation uses (all pass 3:1 contrast on white)
 u_colors <- function(species_key)
   setNames(c("#8073AC", "#542788", "#2D004B"),
-           paste0("U = ", round(100 * species_figs[[species_key]]$target_U), "%"))
+           paste0("Ueff = ", 100 * species_figs[[species_key]]$target_U, "%"))
 
 # Regulation names without "mm", discard mortality or "Harvest"/"Protected",
 # for labels inside panels
@@ -318,123 +347,16 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
 # Curves running side by side on the page are nudged apart (used by Figure 2
 # and the sensitivity curve figures). `d` has columns panel, scen, U, YPR and
 # SPR; W and H are the panel width and height in inches and yspan the SPR
-# axis span. Returns `d` with YPR and SPR moved and the move in `shift`.
-# Where curves run on top of each other, nudge them apart on the page, like
-# parallel lines on a transit map. Along the line at right angles to a curve
-# through each of its points, curves closer than `gap` inches are spread to
-# that gap by the smallest moves that do it (least squares, so a bundle stays
-# centered on its true position), and curves already `gap` or more apart are
-# not moved. Only curves running side by side are spread: a curve that meets
-# another at more than 30 degrees (one hooking back across the others) is
-# left out, and between 10 and 30 degrees it counts in part, so it crosses
-# cleanly instead of shoving the others aside. Curves keep their order at
-# 50% SPR, so a curve that hooks back ends up on the inside and does not
-# have to cross the others, and curves that run together do not braid. A
-# curve that truly crosses its neighbor by more than a gap swaps order, and
-# the two orders are blended near the swap so the curves cross smoothly. The
-# gap opens over the first `fan` inches of each curve, so every curve still
-# starts at SPR 100% and the bundle fans out from there. The nudge is full
-# where SPR is 50% or more and fades to nothing at 30% SPR, so curves sit at
-# their true values where they cross 30% SPR and below.
-nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, spr_zero = 0.3,
-                         side_by_side = 10, crossing = 30) {
-  # Signed distance from each point (X, Y) along its normal (nx, ny) to the
-  # nearest crossing of curve (bx, by) (row 1), and the cosine of the angle
-  # between the two curves there (row 2); NA where the line misses that curve
-  offsets <- function(X, Y, nx, ny, bx, by) {
-    x1 <- head(bx, -1); y1 <- head(by, -1); dx <- diff(bx); dy <- diff(by)
-    vapply(seq_along(X), function(p) {
-      det <- ny[p] * dx - nx[p] * dy
-      rx <- x1 - X[p]; ry <- y1 - Y[p]
-      lam <- (ry * dx - rx * dy) / det
-      mu  <- (nx[p] * ry - ny[p] * rx) / det
-      j <- which(is.finite(lam) & mu >= 0 & mu <= 1 & abs(lam) < 1)
-      if (!length(j)) return(c(NA_real_, NA_real_))
-      j <- j[which.min(abs(lam[j]))]
-      c(lam[j], abs(det[j]) / sqrt(dx[j]^2 + dy[j]^2))
-    }, numeric(2))
-  }
-  c_in <- cos(side_by_side * pi / 180); c_out <- cos(crossing * pi / 180)
-  # Running mean over 9 points; the window narrows near the ends so the first
-  # point (U = 0) keeps no shift
-  smooth9 <- function(x) {
-    n <- length(x)
-    vapply(seq_len(n), function(i) { h <- min(4, i - 1, n - i); mean(x[(i - h):(i + h)]) }, 0)
-  }
-  # Positions moved to at least `gp` apart with the least total squared move,
-  # keeping the curves in order `o`
-  spread_in <- function(pos, o, gp) {
-    s <- gp * (seq_along(o) - 1)
-    q <- numeric(length(o)); q[o] <- (if (length(o) > 1) isoreg(pos[o] - s)$yf else pos[o]) + s
-    q
-  }
-  # Shift of the first curve among curves at offsets `pos` with ranks `k`.
-  # Curves keep their rank order until one has crossed a gap past its
-  # neighbor; near that point the two orders are blended, so the curves
-  # cross smoothly instead of jumping
-  shift1 <- function(pos, k, gp) {
-    key <- pos + gap * k; o <- order(key); q0 <- spread_in(pos, o, gp)[1]; q <- q0
-    dk  <- diff(key[o])
-    for (m in which(dk < 0.5 * gap)) {
-      om <- o; om[m:(m + 1)] <- o[(m + 1):m]
-      w  <- 1 - dk[m] / (0.5 * gap); w <- 0.5 * w^2 * (3 - 2 * w)
-      q  <- q + w * (spread_in(pos, om, gp)[1] - q0)
-    }
-    q
-  }
-  d <- d |> group_by(panel) |> mutate(xspan = 1.06 * max(YPR)) |> ungroup() |>
-    mutate(X = YPR / xspan * W, Y = SPR / yspan * H)
-  sc <- d |> group_by(panel, scen) |>
-    summarise(score = approx(SPR, YPR, xout = spr_full, rule = 2, ties = mean)$y,
-              .groups = "drop") |>
-    group_by(panel) |> mutate(k = rank(score, ties.method = "first") - (n() + 1) / 2) |>
-    ungroup()
-  d <- left_join(d, select(sc, panel, scen, k), by = c("panel", "scen")) |>
-    group_by(panel, scen) |> arrange(U, .by_group = TRUE) |>
-    mutate(tx = lead(X, default = last(X)) - lag(X, default = first(X)),
-           ty = lead(Y, default = last(Y)) - lag(Y, default = first(Y)),
-           nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
-           r = pmin(1, c(0, cumsum(sqrt(diff(X)^2 + diff(Y)^2))) / fan), r = r * (2 - r)) |>
-    ungroup()
-  d$q <- 0
-  for (gr in unique(d$panel)) {
-    i  <- which(d$panel == gr)
-    cv <- split(i, droplevels(d$scen[i]))
-    kk <- vapply(cv, function(j) d$k[j[1]], 0)
-    for (a in seq_along(cv)) {
-      ia  <- cv[[a]]
-      o   <- lapply(cv[-a], function(ib) offsets(d$X[ia], d$Y[ia], d$nx[ia], d$ny[ia],
-                                                 d$X[ib], d$Y[ib]))
-      lam <- vapply(o, function(m) m[1, ], numeric(length(ia)))
-      wt  <- pmin(pmax((vapply(o, function(m) m[2, ], numeric(length(ia))) - c_out) /
-                         (c_in - c_out), 0), 1)   # matrix first, so it keeps its dims
-      wt  <- wt^2 * (3 - 2 * wt)
-      ko  <- kk[-a]
-      d$q[ia] <- vapply(seq_along(ia), function(p) {
-        gp   <- gap * d$r[ia[p]]
-        ok   <- !is.na(lam[p, ]) & wt[p, ] > 0
-        full <- ok & wt[p, ] >= 1
-        q0   <- shift1(c(0, lam[p, full]), c(kk[a], ko[full]), gp)
-        q    <- q0
-        for (j in which(ok & !full)) {   # curves partly side by side count in part
-          inc <- full | seq_along(ko) == j
-          q <- q + wt[p, j] * (shift1(c(0, lam[p, inc]), c(kk[a], ko[inc]), gp) - q0)
-        }
-        q
-      }, 0)
-    }
-  }
-  d |> group_by(panel, scen) |>
-    mutate(q = smooth9(q),
-           g = pmin(1, pmax(0, (SPR - spr_zero) / (spr_full - spr_zero))),
-           shift = q * g^2 * (3 - 2 * g),
-           YPR = (X + shift * nx) * xspan / W, SPR = (Y + shift * ny) * yspan / H) |>
-    ungroup() |> select(-X, -Y, -tx, -ty, -nx, -ny, -r, -q, -g)
+# axis span. Coordinates are preserved; xspan is used to draw tick marks.
+nudge_curves <- function(d, W, H, yspan, gap = 0) {
+  # Never move model coordinates to separate overlapping curves.
+  d |> group_by(panel) |>
+    mutate(xspan = 1.06 * max(YPR), shift = 0) |> ungroup()
 }
 
 # ── Figure 2: SPR against yield per recruit ──────────────────────────────────
 # One row per species and one column per growth rate; each curve runs from
-# U = 0 (SPR 100%, no yield) to U = 100%. Tick marks cross every curve at the
+# Ueff = 0 (SPR 100%, no yield) to Ueff = 100%. Tick marks cross every curve at the
 # exploitation rates used in the stochastic runs. `res` is the results table
 # from scripts/deterministic_grid.rds. Made for a 9 x 12 in. page.
 fig_tradeoff <- function(res) {
@@ -446,24 +368,22 @@ fig_tradeoff <- function(res) {
       transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U, YPR, SPR,
                 panel = growth_f) |>
       nudge_curves(W, H, yspan) |> mutate(spn = species_name[[sp]])
-    message(sprintf("Figure 2, %s: curves nudged by at most %.2f SPR percentage points",
-                    species_name[[sp]], 100 * max(abs(d$shift)) / H * yspan))
     # Tick marks perpendicular to each curve on the page
     half  <- 0.045
     xspan <- distinct(d, growth_f, xspan)
     tk <- d |> group_by(growth_f, scen) |>
       mutate(tx = (lead(YPR) - lag(YPR)) / xspan * W, ty = (lead(SPR) - lag(SPR)) / yspan * H) |>
-      ungroup() |> dplyr::filter(round(U, 2) %in% round(cfg$target_U, 2)) |>
+      ungroup() |> dplyr::filter(round(U, 10) %in% round(cfg$target_U, 10)) |>
       mutate(nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
              x = YPR - half * nx / W * xspan, xend = YPR + half * nx / W * xspan,
              y = SPR - half * ny / H * yspan, yend = SPR + half * ny / H * yspan,
-             lev = paste0("U = ", round(100 * U), "%"))
+             lev = paste0("Ueff = ", round(100 * U, 4), "%"))
     # One label per rate, started left of the innermost curve in the open
     # space under the curves; ggrepel moves it clear of the curves and the
     # 30% label
     lab <- tk |> group_by(growth_f, U) |> slice_min(YPR, n = 1, with_ties = FALSE) |> ungroup() |>
       transmute(growth_f, x = YPR - 0.03 * xspan, y = SPR,
-                text = paste0("U = ", scales::percent(U, 1)))
+                text = paste0("Ueff = ", scales::percent(U, 0.01)))
     lab <- bind_rows(lab, transmute(d, growth_f, x = YPR, y = SPR, text = ""),
                      xspan |> group_by(growth_f) |>
                        reframe(x = xspan * c(0.01, 0.05, 0.09, 0.13), y = 0.33, text = ""))
@@ -500,7 +420,7 @@ fig_tradeoff <- function(res) {
 
 
 # ── Figure 3: Walleye eggs and mega-spawners ─────────────────────────────────
-# (A) Eggs per recruit by 10-mm length class unfished (gray) and at U = 30%
+# (A) Eggs per recruit by 10-mm length class unfished (gray) and at Ueff = 30%
 # for each regulation, with L50 and the mega-spawner lengths (at least 1.1
 # times Lopt, Froese 2004) marked. (B) Mega-spawner eggs as a share of
 # unfished, and (C) mega-spawners as a share of stock-length fish, against U.
@@ -513,7 +433,7 @@ fig_walleye_eggs <- function(grid) {
     mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset)) |>
     group_by(growth_f, reg) |> mutate(mega_kept = mega_eggs / mega_eggs[U == 0]) |> ungroup()
   pr  <- grid$profile |> mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset))
-  unf <- dplyr::filter(pr, U == 0, reg == wl[1]); fis <- dplyr::filter(pr, round(U, 2) == 0.3)
+  unf <- dplyr::filter(pr, U == 0, reg == wl[1]); fis <- dplyr::filter(pr, abs(U - 0.3) < 1e-8)
   band <- distinct(unf, growth_f, Lopt)
   pa <- ggplot() +
     geom_rect(data = band, aes(xmin = 1.1 * Lopt, xmax = Inf, ymin = -Inf, ymax = Inf), fill = "#f1eaf4") +
@@ -548,7 +468,7 @@ fig_walleye_eggs <- function(grid) {
                           vjust = 1.5, size = 2.3, colour = "grey35"))
   pb <- uline("mega_kept", "Mega-spawner eggs\n(% of unfished)")
   pc <- uline("pop_mega", "Mega-spawners in the\npopulation (% of stock-\nlength fish)",
-              xlab = "Exploitation rate (U)", extra = froese,
+              xlab = "Effective exploitation rate (Ueff)", extra = froese,
               ylim = c(0, max(0.45, max(ws$pop_mega))))
   leg <- legend_of(pa + theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2)))
   plot_grid(plot_grid(pa, pb, pc, ncol = 1, align = "v", axis = "lr", rel_heights = c(1.15, 1, 1),
@@ -595,7 +515,7 @@ ratio_breaks <- function(lims) {
 fig_change <- function(res) {
   ref  <- vapply(fig_species, function(s) species_figs[[s]]$reference, character(1))
   midU <- vapply(fig_species, function(s) species_figs[[s]]$target_U[2], numeric(1))
-  ch <- res |> dplyr::filter(species %in% fig_species, round(U, 2) == round(midU[species], 2)) |>
+  ch <- res |> dplyr::filter(species %in% fig_species, abs(U - midU[species]) < 1e-8) |>
     select(species, scenario, growth_preset, SPR, YPR, MPR, TPR) |>
     tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
     group_by(species, growth_preset, metric) |>
@@ -658,7 +578,7 @@ fig_lmb_discard <- function(res) {
     scale_x_continuous(breaks = c(0, cfg$target_U, 1), labels = scales::percent) +
     guides(colour = guide_legend(nrow = 2, byrow = TRUE),
            linetype = guide_legend(nrow = 2, byrow = TRUE)) +
-    labs(x = "Exploitation rate (U)", y = NULL) +
+    labs(x = "Effective exploitation rate (Ueff)", y = NULL) +
     theme_line() +
     theme(strip.placement = "outside", strip.background.y = element_blank(),
           legend.key.width = unit(2.2, "lines"), legend.text = element_text(margin = margin(r = 10)),
@@ -676,10 +596,10 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
   cfg <- species_figs[[species_key]]; sp <- get_species_preset(species_key)
   lab_m <- sprintf("Memorable fish (%d mm)", sp$memorable_size)
   lab_t <- sprintf("Trophy fish (%d mm)", sp$trophy_size)
-  ulab  <- paste0("U = ", round(100 * cfg$target_U), "%")
+  ulab  <- paste0("Ueff = ", 100 * cfg$target_U, "%")
   d <- res |> dplyr::filter(species == species_key) |> group_by(scenario, growth_preset) |>
     mutate(MPR = MPR / MPR[U == 0], TPR = TPR / TPR[U == 0]) |> ungroup() |>
-    dplyr::filter(round(100 * U) %in% round(100 * cfg$target_U)) |>
+    dplyr::filter(round(U, 10) %in% round(cfg$target_U, 10)) |>
     left_join(dplyr::filter(exposure, species == species_key) |>
                 select(scenario, growth_preset, memorable_years, trophy_years),
               by = c("scenario", "growth_preset"))
@@ -688,7 +608,7 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
     transmute(d, scenario, growth_preset, U, years = trophy_years, value = TPR, metric = lab_t)) |>
     mutate(metric = factor(metric, c(lab_m, lab_t)), reg = factor(scenario, cfg$scen_levels),
            growth_f = growth_factor(growth_preset),
-           Ulab = factor(paste0("U = ", round(100 * U), "%"), ulab))
+           Ulab = factor(paste0("Ueff = ", round(100 * U, 4), "%"), ulab))
   fits <- long |> group_by(metric, Ulab) |>
     group_modify(~ {
       m  <- lm(log(value) ~ years, data = .x)
@@ -746,10 +666,10 @@ fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
       mutate(years = mean(years) + (rank(years, ties.method = "first") - (n() + 1) / 2) * 4 / 3 * tol) |>
       ungroup() |> select(scenario, growth_preset, years)
     d <- res |> dplyr::filter(species == sp, !grepl("D = 0.30", scenario),
-                       round(U, 2) %in% round(cfg$target_U, 2)) |>
+                       round(U, 10) %in% round(cfg$target_U, 10)) |>
       transmute(scenario, growth_preset, U, value = .data[[metric]]) |>
       left_join(e, by = c("scenario", "growth_preset")) |>
-      mutate(lev = factor(paste0("U = ", round(100 * U), "%"), names(u_colors(sp))),
+      mutate(lev = factor(paste0("Ueff = ", round(100 * U, 4), "%"), names(u_colors(sp))),
              growth_f = growth_factor(growth_preset), spn = species_name[[sp]])
     lab <- bind_rows(d |> group_by(growth_preset, scenario) |>
                        slice_max(value, n = 1, with_ties = FALSE) |> ungroup() |>
@@ -832,14 +752,15 @@ make_violin_figure <- function(df, species_key, metrics,
     dplyr::filter(U %in% cfg$target_U) |>
     mutate(scenario = factor(scenario, levels = cfg$scen_levels),
            # U as evenly spaced groups, regulations side by side
-           U_label  = factor(scales::percent(U, accuracy = 1),
-                             levels = scales::percent(sort(cfg$target_U), accuracy = 1)))
+           U_label  = factor(scales::percent(U, accuracy = 0.01),
+                             levels = scales::percent(sort(cfg$target_U), accuracy = 0.01)))
   if (anyNA(d$scenario))
     stop("Regulations not in species_figs$", species_key, "$scen_levels: ",
          paste(unique(df$scenario[!df$scenario %in% cfg$scen_levels]), collapse = ", "))
   growths <- intersect(growths, unique(d$growth_preset))
   axes    <- lapply(setNames(metrics, metrics), function(m)
-    metric_y_axis(m, d[[m]], ypr_log = cfg$ypr_log))
+    metric_y_axis(m, if (is.null(attr(df, "axis_values"))) d[[m]] else attr(df, "axis_values")[[m]],
+                  ypr_log = cfg$ypr_log))
   dodge   <- position_dodge(width = 0.85)
 
   panels <- list()
@@ -916,8 +837,8 @@ figure_sets <- list(c("SPR", "YPR"), c("PSD", "MPR", "TPR"))
 # (sensitivity runs). Each regulation's line color and type from Figure 2 sit
 # left of the first column.
 spr_risk_prob <- function(sims)
-  sims |> group_by(species, scenario, growth_preset, U) |>
-    summarise(p = mean(SPR < 0.30), .groups = "drop")
+  sims |> group_by(species, scenario, growth_preset, U, release_legal) |>
+    summarise(Ueff = mean(Ueff), p = mean(SPR < 0.30), .groups = "drop")
 
 spr_risk_height <- function(sims) 0.9 + 2.15 * length(intersect(fig_species, unique(sims$species)))
 
@@ -931,7 +852,7 @@ fig_spr_risk <- function(sims) {
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
     d <- prob |> dplyr::filter(species == sp) |>
       mutate(scen = factor(scenario, rev(lv)), growth_f = growth_factor(growth_preset),
-             Uf = factor(scales::percent(U, 1), scales::percent(cfg$target_U, 1)),
+             Uf = factor(scales::percent(U, 0.01), scales::percent(cfg$target_U, 0.01)),
              spn = species_name[[sp]])
     first_g <- levels(droplevels(d$growth_f))[1]
     key <- data.frame(scen = factor(lv, rev(lv)), col = unname(reg_colors[lv]),
@@ -989,13 +910,13 @@ sens_setting_labels <- c(
 # SPR against yield per recruit at moderate growth, U 0 to 100%, one row per
 # species and one column per setting in `settings` (main settings first). Grey curves in every panel are the main
 # settings; points mark the middle exploitation rate (species_figs$target_U).
-# Curves running side by side are nudged apart as in Figure 2 (gap in
-# inches; 0 turns the nudge off).
+# Curves retain their exact model coordinates.
 # Largemouth Bass have no "No dome" panel curves of their own (sigmoid
 # capture is already their main setting), so that panel shows only the grey
 # main curves.
 fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
-                                   growth = "moderate", nudge_gap = 0.03) {
+                                   growth = "moderate", nudge_gap = 0.03, species = fig_species) {
+  fig_species <- species
   settings <- union("Main", settings)
   det <- dplyr::filter(det, growth_preset == growth, setting %in% settings)
   lv  <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
@@ -1007,9 +928,7 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
                     white_crappie = c(0, 0.03, 0.06))
   rows <- lapply(fig_species, function(sk) {
     lv   <- species_figs[[sk]]$scen_levels
-    # Curves nudged apart as in Figure 2 (panels about 1.1 x 1.45 in. on the page)
-    # Curves running side by side are nudged apart as in Figure 2, with a
-    # smaller gap for these small panels.
+    # Keep model coordinates unchanged, including overlapping curves.
     d    <- dplyr::filter(det, species == sk) |> arrange(U) |>
       transmute(scenario = factor(scenario, lv), setting, U, YPR, SPR,
                 panel = setting, scen = scenario) |>
@@ -1030,7 +949,7 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
                             name = species_name[[sk]], drop = FALSE) +
       scale_x_continuous(breaks = x_breaks[[sk]]) +
       scale_y_continuous(labels = scales::percent, limits = c(0, 1.02), breaks = c(0, 0.3, 0.5, 1)) +
-      facet_wrap(~setting, nrow = 1, drop = FALSE, labeller = as_labeller(strip_lab)) +
+      facet_wrap(~setting, ncol = 4, drop = FALSE, labeller = as_labeller(strip_lab)) +
       labs(x = if (sk == tail(fig_species, 1)) "Yield per recruit (kg)" else NULL,
            y = paste0(species_name[[sk]], "\nSPR")) +
       theme_line() +
@@ -1041,7 +960,7 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
             legend.key.height = unit(0.9, "lines"), legend.position = "right",
             panel.spacing.x = unit(0.25, "lines"), plot.margin = margin(2, 2, 2, 2))
   })
-  plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr", rel_heights = c(1.12, 1, 1.08))
+  plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr", rel_heights = rep(1, length(rows)))
 }
 
 # Figure 4 layout for one sensitivity setting: each regulation's SPR, YPR, MPR
@@ -1054,7 +973,7 @@ fig_sensitivity_change <- function(det, setting) {
   midU  <- vapply(fig_species, function(s) species_figs[[s]]$target_U[2], numeric(1))
   ch <- det |>
     dplyr::filter(.data$setting %in% c("Main", !!setting), species %in% sp_in,
-                  round(U, 2) == round(midU[species], 2)) |>
+                  abs(U - midU[species]) < 1e-8) |>
     dplyr::select(setting, species, scenario, growth_preset, SPR, YPR, MPR, TPR) |>
     tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
     group_by(setting, species, growth_preset, metric) |>
@@ -1084,7 +1003,8 @@ fig_sensitivity_change <- function(det, setting) {
     scale_shape_manual(values = c(21, 24, 22), name = NULL) +
     scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL) +
     facet_grid(species ~ metric, scales = "free", space = "free_y") +
-    labs(x = "Change from no regulation (log scale)", y = NULL) +
+    labs(x = "Change from no regulation (log scale)", y = NULL,
+         subtitle = "Open: main settings; filled: altered assumption") +
     theme_line() + theme(panel.grid.major.y = element_blank(),
                          panel.spacing.x = unit(1.8, "lines"))
 }
@@ -1105,7 +1025,7 @@ fig_spr_risk_settings <- function(prob, growth = "moderate") {
     d <- prob |> dplyr::filter(species == sp) |>
       mutate(scen = factor(scenario, rev(lv)),
              setting = factor(sens_setting_labels[setting], sens_setting_labels),
-             Uf = factor(scales::percent(U, 1), scales::percent(cfg$target_U, 1)),
+             Uf = factor(scales::percent(U, 0.01), scales::percent(cfg$target_U, 0.01)),
              spn = species_name[[sp]])
     ggplot(d, aes(Uf, scen)) +
       geom_tile(aes(fill = p), colour = "white", linewidth = 0.6) +
@@ -1135,4 +1055,48 @@ fig_spr_risk_settings <- function(prob, growth = "moderate") {
   plot_grid(top, plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr",
                            rel_heights = c(1.25, 1, 1)), key,
             ncol = 1, rel_heights = c(0.25, 6, 0.45))
+}
+
+# Plot entry points receive isolated copies; summaries retain catch U and Ueff.
+species_figs$lmb_south$target_U <- round(c(0.10, 0.25, 0.50) * (1 - figure_release), 10)
+species_name["lmb_south"] <- paste0("Largemouth Bass (", round(100 * figure_release), "% release)")
+for (.figure_name in c("fig_tradeoff", "fig_walleye_eggs", "fig_change",
+                       "fig_lmb_discard", "fig_exposure", "fig_exposure_supp",
+                       "make_violin_figure", "fig_spr_risk", "fig_sensitivity_curves",
+                       "fig_sensitivity_change", "fig_spr_risk_settings")) {
+  local({
+    original <- get(.figure_name)
+    assign(.figure_name, function(...) {
+      args <- lapply(list(...), plot_effective_U)
+      do.call(original, args)
+    }, envir = parent.env(environment()))
+  })
+}
+rm(.figure_name)
+
+# Change in regulation benefit, comparing each assumption with its own
+# no-regulation reference. Values are percentage-point changes in that benefit.
+fig_sensitivity_overview <- function(det) {
+  d <- plot_effective_U(det)
+  mid <- vapply(species_figs, function(x) x$target_U[2], numeric(1))
+  d <- d |> filter(abs(U - mid[species]) < 1e-8) |>
+    select(setting, species, release_legal, growth_preset, scenario, SPR, YPR, MPR, TPR) |>
+    tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
+    group_by(setting, species, release_legal, growth_preset, metric) |>
+    mutate(benefit = 100 * (value / value[scenario == "No regulation"] - 1)) |>
+    ungroup() |> filter(scenario != "No regulation")
+  base <- d |> filter(setting == "Main") |>
+    select(-setting, -value) |> rename(main_benefit = benefit)
+  d <- d |> filter(setting != "Main") |>
+    left_join(base, by = c("species", "release_legal", "growth_preset", "metric", "scenario")) |>
+    mutate(change = benefit - main_benefit,
+           species = factor(species, fig_species, species_name[fig_species]),
+           metric = factor(metric, c("SPR", "YPR", "MPR", "TPR")))
+  ggplot(d, aes(change, setting, colour = scenario, shape = growth_preset)) +
+    geom_vline(xintercept = 0, colour = "grey60") +
+    geom_point(position = position_dodge(width = 0.65), size = 1.7) +
+    facet_grid(species ~ metric, scales = "free_x") +
+    scale_colour_manual(values = reg_colors) +
+    labs(x = "Change in regulation benefit from main settings (percentage points)",
+         y = NULL, colour = "Regulation", shape = "Growth") + theme_line()
 }

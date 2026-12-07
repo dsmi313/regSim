@@ -47,7 +47,7 @@ source("scripts/sim_setup.R")
 # ── Settings (same as the main scripts) ──────────────────────────────────────
 growth_cv  <- 0.15
 cap_spread <- 0.10                    # capture logistic spread, fraction of capsize
-U_grid     <- seq(0, 1, by = 0.01)
+U_grid     <- sort(unique(c(seq(0, 1, by = 0.01), c(0.15, 0.30, 0.50, 0.70) / 0.9)))
 Ro         <- 1000                    # outputs are per recruit, so Ro only scales
 growths    <- c("slow", "moderate", "fast")
 
