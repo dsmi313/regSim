@@ -38,6 +38,7 @@ run_population_simulation(
   rsd_bins = NULL,
   length_ref = NULL,
   release_legal = 0,
+  release_length = NULL,
   sr_model = c("bevholt", "ricker"),
   rec_rho = 0,
   rec_pattern = NULL,
@@ -141,6 +142,12 @@ kept) to 1. Released legal fish die at \code{DisMort}, like fish released
 because of a length limit, so catch is unchanged, harvest falls by this
 share and dead discards rise.}
 
+\item{release_length}{Optional length (mm): voluntary release applies only
+to legal fish at or above it, for anglers who release big fish (for
+example memorable length). A length bin that straddles it counts for the
+share of the bin at or above it. \code{NULL} (default) applies
+\code{release_legal} to every legal fish.}
+
 \item{sr_model}{Stock-recruitment curve used when \code{enable_ddr = TRUE}:
 \code{"bevholt"} (Beverton-Holt, default) or \code{"ricker"}. Both are
 written with steepness \eqn{h}, recruitment at 20\% of unfished spawning
@@ -167,7 +174,8 @@ recruitment at \code{Ro}. \code{NULL} (default) is no pattern.}
 \item{change_year, regulation2}{Optional change of regulation part way
 through the run. \code{regulation2} is a list of the settings that
 change (any of \code{U}, \code{DisMort}, \code{Vulcap_bins},
-\code{Vulharv_bins}, \code{release_legal}; the others stay as they
+\code{Vulharv_bins}, \code{release_legal}, \code{release_length}; the
+others stay as they
 were), and \code{change_year} is the fished year, counted from the end
 of the burn-in (1 = first fished year), in which it takes effect. Runs
 with a change use the year-by-year loop with full output, so the time

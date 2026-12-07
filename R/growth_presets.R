@@ -5,10 +5,12 @@
 #'
 #' Natural mortality defaults follow species-specific conventions:
 #' \itemize{
-#'   \item Crappie (white, black): \eqn{M = K}, as in Smith et al. (2025,
-#'     Fisheries 50:151-162): the mean of several M estimators (Pauly, Hoenig,
-#'     Jensen, Lorenzen) was roughly equal to K at each growth rate
-#'     (Supplement 1), so M was set equal to K (Table 1).
+#'   \item Crappie (white, black) and Walleye: Then et al.'s (2015, ICES J.
+#'     Mar. Sci. 72:82-92) modified Pauly length equation without temperature,
+#'     \eqn{M = 4.118 K^{0.73} L_\infty^{-0.33}} with \eqn{L_\infty} in cm
+#'     (method \code{"PaulyLNoT"} in \code{FSA::metaM()}), rounded to 0.001,
+#'     so M changes with growth. FSA's documentation gives it as Then et al.'s
+#'     preferred method when maximum age is not known.
 #'   \item Largemouth and smallmouth bass: fixed literature instantaneous M
 #'     (0.46 and 0.43, respectively) from Beamesderfer and North (1995, N. Am.
 #'     J. Fish. Manage. 15:688-704, Table 2). These are the Table 2 means; the
@@ -16,9 +18,9 @@
 #'     southern Largemouth Bass. A growth-based default is
 #'     deliberately \emph{not} used for these two species (see the note at the
 #'     \code{lmb_north}/\code{lmb_south}/\code{smb} entries below).
-#'   \item All other species: \eqn{M = 1.5 K}, the M/K ratio Jensen (1996,
-#'     Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the Beverton
-#'     and Holt life history invariants.
+#'   \item Channel and Blue Catfish: \eqn{M = 1.5 K}, the M/K ratio Jensen
+#'     (1996, Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the
+#'     Beverton and Holt life history invariants.
 #' }
 #'
 #' @param species Species key, one of \code{"white_crappie"},
@@ -41,37 +43,39 @@ get_growth_preset <- function(species, preset) {
   # and K are negatively correlated among populations, so large Linf goes with
   # low K.
   presets <- list(
-    # Crappie: M = K, as in Smith et al. (2025): the mean of several M
-    # estimators was roughly K at each growth rate (Supplement 1)
+    # Crappie and Walleye: M from growth with Then et al.'s (2015) modified
+    # Pauly length equation, FSA::metaM(method = "PaulyLNoT"):
+    # M = 4.118 K^0.73 Linf^-0.33 with Linf in cm, rounded to 0.001
+    # (inst/extdata/growth_defaults.R computes these with FSA).
     # White Crappie: slow and moderate are the Allen and Miranda (1995) curves
     # (mean minus 1 SD and mean of 65 lake-years); fast is the Texas curve from
     # Smith et al. (2025), because Texas crappie grow faster than 1 SD above
     # the mean.
     white_crappie = list(
-      slow     = list(linf = 333, vbk = 0.325, t0 =  0.174, nat_mort = 0.325),
-      moderate = list(linf = 353, vbk = 0.374, t0 =  0.197, nat_mort = 0.374),
-      fast     = list(linf = 356, vbk = 0.691, t0 = -0.056, nat_mort = 0.691)
+      slow     = list(linf = 333, vbk = 0.325, t0 =  0.174, nat_mort = 0.570),
+      moderate = list(linf = 353, vbk = 0.374, t0 =  0.197, nat_mort = 0.620),
+      fast     = list(linf = 356, vbk = 0.691, t0 = -0.056, nat_mort = 0.967)
     ),
     # Black Crappie: quartiles of 9 FishBase records (t0 from the 1 record with t0)
     black_crappie = list(
-      slow     = list(linf = 403, vbk = 0.184, t0 = 0.34, nat_mort = 0.184),
-      moderate = list(linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.243),
-      fast     = list(linf = 356, vbk = 0.447, t0 = 0.34, nat_mort = 0.447)
+      slow     = list(linf = 403, vbk = 0.184, t0 = 0.34, nat_mort = 0.353),
+      moderate = list(linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.441),
+      fast     = list(linf = 356, vbk = 0.447, t0 = 0.34, nat_mort = 0.704)
     ),
-    # Non-crappie species: M = 1.5 * K (Jensen 1996, CJFAS 53:820-822)
     walleye = list(
       # Quartiles of 118 records: 44 FishBase records plus the 74 populations
       # in Quist et al. (2003, NAJFM 23:677-692) Table A.1 (sexes combined).
       # Two FishBase records duplicate Quist populations (Glen Elder
       # Reservoir, Deep Creek Lake) and are left out. t0 from the 108 records
       # with t0. Spearman correlation of Linf and K = -0.58.
-      slow     = list(linf = 779, vbk = 0.216, t0 = -0.62, nat_mort = 0.216 * 1.5),
-      moderate = list(linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.262 * 1.5),
-      fast     = list(linf = 603, vbk = 0.342, t0 =  0.00, nat_mort = 0.342 * 1.5)
+      slow     = list(linf = 779, vbk = 0.216, t0 = -0.62, nat_mort = 0.320),
+      moderate = list(linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.382),
+      fast     = list(linf = 603, vbk = 0.342, t0 =  0.00, nat_mort = 0.486)
     ),
     # Black bass (lmb_north, lmb_south, smb): fixed M from Beamesderfer and North
-    # (1995, NAJFM 15:688-704, Table 2 means), NOT the Jensen M = 1.5 K default used
-    # for the other non-crappie species. Jensen's 1.5 coefficient ties M to
+    # (1995, NAJFM 15:688-704, Table 2 means), NOT a growth-based M like the
+    # Pauly equation used for crappie and Walleye or the Jensen M = 1.5 K used
+    # for the catfishes. Jensen's 1.5 coefficient ties M to
     # growth, but B&N could not find a significant relationship between natural
     # mortality and growth rate (M estimates for 40 largemouth and 29
     # smallmouth bass populations), and M from Pauly's (1980) regression ran
@@ -112,6 +116,7 @@ get_growth_preset <- function(species, preset) {
       moderate = list(linf = 525, vbk = 0.170, t0 = -0.33, nat_mort = 0.43),
       fast     = list(linf = 507, vbk = 0.210, t0 =  0.03, nat_mort = 0.43)
     ),
+    # Catfishes: M = 1.5 * K (Jensen 1996, CJFAS 53:820-822)
     # Channel Catfish: quartiles of 16 FishBase records (t0 from the 13 with t0)
     channel_catfish = list(
       slow     = list(linf = 888, vbk = 0.118, t0 = -0.89, nat_mort = 0.118 * 1.5),

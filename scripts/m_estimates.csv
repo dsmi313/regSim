@@ -1,0 +1,433 @@
+"species","growth","method","group","M","preset_M","tmax","Linf","K","t0","t50"
+"white_crappie","slow","HoenigNLS","Maximum age",0.729250963129872,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HoenigO","Maximum age",0.547708759580117,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HoenigOF","Maximum age",0.527168020331141,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HoenigO2","Maximum age",0.584254265530144,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HoenigO2F","Maximum age",0.552977411990766,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HoenigLM","Maximum age",0.681652039672557,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HewittHoenig","Maximum age",0.5275,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","tmax1","Maximum age",0.638625,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","HamelCope","Maximum age",0.675,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","PaulyLNoT","Growth",0.570104670271737,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","K1","Growth",0.5499,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","K2","Growth",0.60175,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","JensenK1","Growth",0.4875,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","JensenK2","Growth",0.68775,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","RikhterEfanov1","Age at maturity",0.616525432242994,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","RikhterEfanov2","Age at maturity",0.933725,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","AlversonCarney","Maximum age and growth",0.578340736437231,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","slow","ChenWatanabe","Maximum age and growth",0.194922759647328,0.57,8,333,0.325,0.174,2.56693713411695
+"white_crappie","moderate","HoenigNLS","Maximum age",0.729250963129872,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HoenigO","Maximum age",0.547708759580117,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HoenigOF","Maximum age",0.527168020331141,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HoenigO2","Maximum age",0.584254265530144,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HoenigO2F","Maximum age",0.552977411990766,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HoenigLM","Maximum age",0.681652039672557,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HewittHoenig","Maximum age",0.5275,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","tmax1","Maximum age",0.638625,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","HamelCope","Maximum age",0.675,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","PaulyLNoT","Growth",0.619607918167279,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","K1","Growth",0.632808,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","K2","Growth",0.6777,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","JensenK1","Growth",0.561,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","JensenK2","Growth",0.75978,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","RikhterEfanov1","Age at maturity",0.735333656401826,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","RikhterEfanov2","Age at maturity",1.21495977777778,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","AlversonCarney","Maximum age and growth",0.529925832045434,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","moderate","ChenWatanabe","Maximum age and growth",0.184823921933173,0.62,8,353,0.374,0.197,2.10388893699336
+"white_crappie","fast","HoenigNLS","Maximum age",0.729250963129872,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HoenigO","Maximum age",0.547708759580117,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HoenigOF","Maximum age",0.527168020331141,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HoenigO2","Maximum age",0.584254265530144,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HoenigO2F","Maximum age",0.552977411990766,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HoenigLM","Maximum age",0.681652039672557,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HewittHoenig","Maximum age",0.5275,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","tmax1","Maximum age",0.638625,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","HamelCope","Maximum age",0.675,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","PaulyLNoT","Growth",0.967223450519751,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","K1","Growth",1.169172,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","K2","Growth",1.16905,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","JensenK1","Growth",1.0365,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","JensenK2","Growth",1.22577,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","RikhterEfanov1","Age at maturity",1.40731648922881,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","RikhterEfanov2","Age at maturity",2.28367822222222,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","AlversonCarney","Maximum age and growth",0.289064979945241,0.967,8,356,0.691,-0.056,0.963459820280577
+"white_crappie","fast","ChenWatanabe","Maximum age and growth",0.0934366845791111,0.967,8,356,0.691,-0.056,0.963459820280577
+"black_crappie","slow","HoenigNLS","Maximum age",0.729250963129872,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HoenigO","Maximum age",0.547708759580117,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HoenigOF","Maximum age",0.527168020331141,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HoenigO2","Maximum age",0.584254265530144,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HoenigO2F","Maximum age",0.552977411990766,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HoenigLM","Maximum age",0.681652039672557,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HewittHoenig","Maximum age",0.5275,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","tmax1","Maximum age",0.638625,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","HamelCope","Maximum age",0.675,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","PaulyLNoT","Growth",0.353388724014749,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","K1","Growth",0.311328,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","K2","Growth",0.3832,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","JensenK1","Growth",0.276,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","JensenK2","Growth",0.48048,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","RikhterEfanov1","Age at maturity",0.455136233561158,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","RikhterEfanov2","Age at maturity",0.699823555555556,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","AlversonCarney","Maximum age and growth",0.736439479236762,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","slow","ChenWatanabe","Maximum age and growth",0.269765165357864,0.353,8,403,0.184,0.34,3.55611299177481
+"black_crappie","moderate","HoenigNLS","Maximum age",0.729250963129872,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HoenigO","Maximum age",0.547708759580117,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HoenigOF","Maximum age",0.527168020331141,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HoenigO2","Maximum age",0.584254265530144,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HoenigO2F","Maximum age",0.552977411990766,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HoenigLM","Maximum age",0.681652039672557,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HewittHoenig","Maximum age",0.5275,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","tmax1","Maximum age",0.638625,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","HamelCope","Maximum age",0.675,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","PaulyLNoT","Growth",0.441035633806839,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","K1","Growth",0.411156,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","K2","Growth",0.47465,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","JensenK1","Growth",0.3645,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","JensenK2","Growth",0.56721,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","RikhterEfanov1","Age at maturity",0.539335512107719,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","RikhterEfanov2","Age at maturity",0.8330445,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","AlversonCarney","Maximum age and growth",0.666816413269522,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","moderate","ChenWatanabe","Maximum age and growth",0.248623859761508,0.441,8,381,0.243,0.34,2.97166447352932
+"black_crappie","fast","HoenigNLS","Maximum age",0.729250963129872,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HoenigO","Maximum age",0.547708759580117,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HoenigOF","Maximum age",0.527168020331141,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HoenigO2","Maximum age",0.584254265530144,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HoenigO2F","Maximum age",0.552977411990766,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HoenigLM","Maximum age",0.681652039672557,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HewittHoenig","Maximum age",0.5275,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","tmax1","Maximum age",0.638625,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","HamelCope","Maximum age",0.675,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","PaulyLNoT","Growth",0.703772568253203,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","K1","Growth",0.756324,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","K2","Growth",0.79085,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","JensenK1","Growth",0.6705,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","JensenK2","Growth",0.86709,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","RikhterEfanov1","Age at maturity",0.797387473850726,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","RikhterEfanov2","Age at maturity",1.34179466666667,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","AlversonCarney","Maximum age and growth",0.463719882847365,0.704,8,356,0.447,0.34,1.91594348056796
+"black_crappie","fast","ChenWatanabe","Maximum age and growth",0.190210634529073,0.704,8,356,0.447,0.34,1.91594348056796
+"walleye","slow","HoenigNLS","Maximum age",0.410022648095054,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HoenigO","Maximum age",0.295435335321506,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HoenigOF","Maximum age",0.279394448110625,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HoenigO2","Maximum age",0.296319694975146,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HoenigO2F","Maximum age",0.256830051997975,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HoenigLM","Maximum age",0.361269629573063,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HewittHoenig","Maximum age",0.281333333333333,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","tmax1","Maximum age",0.3406,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","HamelCope","Maximum age",0.36,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","PaulyLNoT","Growth",0.319617256692199,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","K1","Growth",0.365472,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","K2","Growth",0.4328,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","JensenK1","Growth",0.324,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","JensenK2","Growth",0.52752,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","RikhterEfanov1","Age at maturity",0.477240453757745,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","RikhterEfanov2","Age at maturity",0.486981818181818,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","AlversonCarney","Maximum age and growth",0.267179312739447,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","slow","ChenWatanabe","Maximum age and growth",0.0846470380111933,0.32,15,779,0.216,-0.62,3.38461776614169
+"walleye","moderate","HoenigNLS","Maximum age",0.410022648095054,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HoenigO","Maximum age",0.295435335321506,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HoenigOF","Maximum age",0.279394448110625,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HoenigO2","Maximum age",0.296319694975146,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HoenigO2F","Maximum age",0.256830051997975,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HoenigLM","Maximum age",0.361269629573063,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HewittHoenig","Maximum age",0.281333333333333,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","tmax1","Maximum age",0.3406,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","HamelCope","Maximum age",0.36,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","PaulyLNoT","Growth",0.382294156472481,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","K1","Growth",0.443304,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","K2","Growth",0.5041,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","JensenK1","Growth",0.393,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","JensenK2","Growth",0.59514,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","RikhterEfanov1","Age at maturity",0.440814797267122,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","RikhterEfanov2","Age at maturity",0.437615521064302,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","AlversonCarney","Maximum age and growth",0.227680416414264,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","moderate","ChenWatanabe","Maximum age and growth",0.0860876205037807,0.382,15,694,0.262,-0.33,3.67538365330632
+"walleye","fast","HoenigNLS","Maximum age",0.410022648095054,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HoenigO","Maximum age",0.295435335321506,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HoenigOF","Maximum age",0.279394448110625,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HoenigO2","Maximum age",0.296319694975146,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HoenigO2F","Maximum age",0.256830051997975,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HoenigLM","Maximum age",0.361269629573063,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HewittHoenig","Maximum age",0.281333333333333,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","tmax1","Maximum age",0.3406,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","HamelCope","Maximum age",0.36,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","PaulyLNoT","Growth",0.486430375219109,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","K1","Growth",0.578664,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","K2","Growth",0.6281,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","JensenK1","Growth",0.513,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","JensenK2","Growth",0.71274,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","RikhterEfanov1","Age at maturity",0.402648131658782,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","RikhterEfanov2","Age at maturity",0.357317960088692,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","AlversonCarney","Maximum age and growth",0.17030539149494,0.486,15,603,0.342,0,4.02934700549973
+"walleye","fast","ChenWatanabe","Maximum age and growth",0.0880815464755019,0.486,15,603,0.342,0,4.02934700549973
+"lmb_north","slow","HoenigNLS","Maximum age",0.503010925446164,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HoenigO","Maximum age",0.367813843046154,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HoenigOF","Maximum age",0.350023243646255,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HoenigO2","Maximum age",0.377071173027094,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HoenigO2F","Maximum age",0.337191063090617,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HoenigLM","Maximum age",0.452595849449292,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HewittHoenig","Maximum age",0.351666666666667,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","tmax1","Maximum age",0.42575,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","HamelCope","Maximum age",0.45,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","PaulyLNoT","Growth",0.246539168212866,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","K1","Growth",0.241956,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","K2","Growth",0.31965,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","JensenK1","Growth",0.2145,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","JensenK2","Growth",0.42021,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","RikhterEfanov1","Age at maturity",0.588816138997427,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","RikhterEfanov2","Age at maturity",0.880817826086957,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","AlversonCarney","Maximum age and growth",0.466543045188197,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","slow","ChenWatanabe","Maximum age and growth",0.15388186856641,0.46,12,687,0.143,-0.15,2.70070560369332
+"lmb_north","moderate","HoenigNLS","Maximum age",0.503010925446164,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HoenigO","Maximum age",0.367813843046154,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HoenigOF","Maximum age",0.350023243646255,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HoenigO2","Maximum age",0.377071173027094,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HoenigO2F","Maximum age",0.337191063090617,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HoenigLM","Maximum age",0.452595849449292,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HewittHoenig","Maximum age",0.351666666666667,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","tmax1","Maximum age",0.42575,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","HamelCope","Maximum age",0.45,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","PaulyLNoT","Growth",0.312678367136099,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","K1","Growth",0.31302,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","K2","Growth",0.38475,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","JensenK1","Growth",0.2775,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","JensenK2","Growth",0.48195,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","RikhterEfanov1","Age at maturity",0.586086775580746,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","RikhterEfanov2","Age at maturity",0.900145652173913,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","AlversonCarney","Maximum age and growth",0.418956165871562,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","moderate","ChenWatanabe","Maximum age and growth",0.155379629849474,0.46,12,591,0.185,0.05,2.71453004904442
+"lmb_north","fast","HoenigNLS","Maximum age",0.503010925446164,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HoenigO","Maximum age",0.367813843046154,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HoenigOF","Maximum age",0.350023243646255,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HoenigO2","Maximum age",0.377071173027094,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HoenigO2F","Maximum age",0.337191063090617,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HoenigLM","Maximum age",0.452595849449292,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HewittHoenig","Maximum age",0.351666666666667,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","tmax1","Maximum age",0.42575,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","HamelCope","Maximum age",0.45,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","PaulyLNoT","Growth",0.362059725705455,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","K1","Growth",0.37224,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","K2","Growth",0.439,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","JensenK1","Growth",0.33,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","JensenK2","Growth",0.5334,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","RikhterEfanov1","Age at maturity",0.608036547305191,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","RikhterEfanov2","Age at maturity",0.966660869565218,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","AlversonCarney","Maximum age and growth",0.382166874683905,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_north","fast","ChenWatanabe","Maximum age and growth",0.15675259905388,0.46,12,556,0.22,0.18,2.60668596765398
+"lmb_south","slow","HoenigNLS","Maximum age",0.503010925446164,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HoenigO","Maximum age",0.367813843046154,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HoenigOF","Maximum age",0.350023243646255,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HoenigO2","Maximum age",0.377071173027094,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HoenigO2F","Maximum age",0.337191063090617,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HoenigLM","Maximum age",0.452595849449292,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HewittHoenig","Maximum age",0.351666666666667,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","tmax1","Maximum age",0.42575,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","HamelCope","Maximum age",0.45,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","PaulyLNoT","Growth",0.270363110301249,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","K1","Growth",0.27072,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","K2","Growth",0.346,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","JensenK1","Growth",0.24,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","JensenK2","Growth",0.4452,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","RikhterEfanov1","Age at maturity",0.803935696219613,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","RikhterEfanov2","Age at maturity",0.94024347826087,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","AlversonCarney","Maximum age and growth",0.446823056754497,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","slow","ChenWatanabe","Maximum age and growth",0.115491461075335,0.46,12,666,0.16,-0.75,1.89779641994597
+"lmb_south","moderate","HoenigNLS","Maximum age",0.503010925446164,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HoenigO","Maximum age",0.367813843046154,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HoenigOF","Maximum age",0.350023243646255,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HoenigO2","Maximum age",0.377071173027094,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HoenigO2F","Maximum age",0.337191063090617,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HoenigLM","Maximum age",0.452595849449292,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HewittHoenig","Maximum age",0.351666666666667,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","tmax1","Maximum age",0.42575,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","HamelCope","Maximum age",0.45,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","PaulyLNoT","Growth",0.388111973528263,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","K1","Growth",0.429768,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","K2","Growth",0.4917,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","JensenK1","Growth",0.381,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","JensenK2","Growth",0.58338,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","RikhterEfanov1","Age at maturity",0.981540585484922,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","RikhterEfanov2","Age at maturity",1.33173304347826,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","AlversonCarney","Maximum age and growth",0.348849357509816,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","moderate","ChenWatanabe","Maximum age and growth",0.109525672014034,0.46,12,619,0.254,-0.33,1.49884224041791
+"lmb_south","fast","HoenigNLS","Maximum age",0.503010925446164,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HoenigO","Maximum age",0.367813843046154,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HoenigOF","Maximum age",0.350023243646255,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HoenigO2","Maximum age",0.377071173027094,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HoenigO2F","Maximum age",0.337191063090617,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HoenigLM","Maximum age",0.452595849449292,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HewittHoenig","Maximum age",0.351666666666667,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","tmax1","Maximum age",0.42575,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","HamelCope","Maximum age",0.45,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","PaulyLNoT","Growth",0.429975722437597,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","K1","Growth",0.47376,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","K2","Growth",0.532,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","JensenK1","Growth",0.42,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","JensenK2","Growth",0.6216,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","RikhterEfanov1","Age at maturity",0.83898719443477,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","RikhterEfanov2","Age at maturity",1.25671304347826,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","AlversonCarney","Maximum age and growth",0.324932930777409,0.46,12,563,0.28,-0.07,1.80548977914017
+"lmb_south","fast","ChenWatanabe","Maximum age and growth",0.119701376484158,0.46,12,563,0.28,-0.07,1.80548977914017
+"smb","slow","HoenigNLS","Maximum age",0.503010925446164,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HoenigO","Maximum age",0.367813843046154,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HoenigOF","Maximum age",0.350023243646255,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HoenigO2","Maximum age",0.377071173027094,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HoenigO2F","Maximum age",0.337191063090617,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HoenigLM","Maximum age",0.452595849449292,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HewittHoenig","Maximum age",0.351666666666667,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","tmax1","Maximum age",0.42575,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","HamelCope","Maximum age",0.45,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","PaulyLNoT","Growth",0.266082918504264,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","K1","Growth",0.2538,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","K2","Growth",0.3305,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","JensenK1","Growth",0.225,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","JensenK2","Growth",0.4305,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","RikhterEfanov1","Age at maturity",0.412155095070777,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","RikhterEfanov2","Age at maturity",0.490285714285714,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","AlversonCarney","Maximum age and growth",0.45834693062677,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","slow","ChenWatanabe","Maximum age and growth",0.131024335261259,0.43,12,606,0.15,-0.49,3.93584532173221
+"smb","moderate","HoenigNLS","Maximum age",0.503010925446164,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HoenigO","Maximum age",0.367813843046154,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HoenigOF","Maximum age",0.350023243646255,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HoenigO2","Maximum age",0.377071173027094,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HoenigO2F","Maximum age",0.337191063090617,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HoenigLM","Maximum age",0.452595849449292,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HewittHoenig","Maximum age",0.351666666666667,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","tmax1","Maximum age",0.42575,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","HamelCope","Maximum age",0.45,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","PaulyLNoT","Growth",0.305676100731547,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","K1","Growth",0.28764,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","K2","Growth",0.3615,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","JensenK1","Growth",0.255,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","JensenK2","Growth",0.4599,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","RikhterEfanov1","Age at maturity",0.360068549143704,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","RikhterEfanov2","Age at maturity",0.4114,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","AlversonCarney","Maximum age and growth",0.435515414795026,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","moderate","ChenWatanabe","Maximum age and growth",0.133320422763406,0.43,12,525,0.17,-0.33,4.49929736511665
+"smb","fast","HoenigNLS","Maximum age",0.503010925446164,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HoenigO","Maximum age",0.367813843046154,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HoenigOF","Maximum age",0.350023243646255,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HoenigO2","Maximum age",0.377071173027094,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HoenigO2F","Maximum age",0.337191063090617,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HoenigLM","Maximum age",0.452595849449292,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HewittHoenig","Maximum age",0.351666666666667,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","tmax1","Maximum age",0.42575,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","HamelCope","Maximum age",0.45,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","PaulyLNoT","Growth",0.360789426069924,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","K1","Growth",0.35532,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","K2","Growth",0.4235,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","JensenK1","Growth",0.315,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","JensenK2","Growth",0.5187,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","RikhterEfanov1","Age at maturity",0.390018279106524,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","RikhterEfanov2","Age at maturity",0.4686,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","AlversonCarney","Maximum age and growth",0.392416784195215,0.43,12,507,0.21,0.03,4.15961351372266
+"smb","fast","ChenWatanabe","Maximum age and growth",0.146072200116661,0.43,12,507,0.21,0.03,4.15961351372266
+"channel_catfish","slow","HoenigNLS","Maximum age",0.266583915252952,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HoenigO","Maximum age",0.186215837493222,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HoenigOF","Maximum age",0.173802728246812,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HoenigO2","Maximum age",0.178365533301036,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HoenigO2F","Maximum age",0.144750296122653,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HoenigLM","Maximum age",0.224734770777021,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HewittHoenig","Maximum age",0.175833333333333,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","tmax1","Maximum age",0.212875,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","HamelCope","Maximum age",0.225,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","PaulyLNoT","Growth",0.196871988959964,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","K1","Growth",0.199656,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","K2","Growth",0.2809,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","JensenK1","Growth",0.177,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","JensenK2","Growth",0.38346,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","RikhterEfanov1","Age at maturity",0.468360885271026,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","RikhterEfanov2","Age at maturity",0.581912359550562,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","AlversonCarney","Maximum age and growth",0.183097734582255,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","slow","ChenWatanabe","Maximum age and growth",0.0676283158829944,0.177,24,888,0.118,-0.89,3.45176486144513
+"channel_catfish","moderate","HoenigNLS","Maximum age",0.266583915252952,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HoenigO","Maximum age",0.186215837493222,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HoenigOF","Maximum age",0.173802728246812,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HoenigO2","Maximum age",0.178365533301036,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HoenigO2F","Maximum age",0.144750296122653,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HoenigLM","Maximum age",0.224734770777021,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HewittHoenig","Maximum age",0.175833333333333,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","tmax1","Maximum age",0.212875,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","HamelCope","Maximum age",0.225,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","PaulyLNoT","Growth",0.288404826506771,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","K1","Growth",0.282564,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","K2","Growth",0.35685,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","JensenK1","Growth",0.2505,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","JensenK2","Growth",0.45549,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","RikhterEfanov1","Age at maturity",0.341187121087852,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","RikhterEfanov2","Age at maturity",0.380816292134831,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","AlversonCarney","Maximum age and growth",0.139704298927902,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","moderate","ChenWatanabe","Maximum age and growth",0.061871274332821,0.2505,24,602,0.167,-0.62,4.73883778069735
+"channel_catfish","fast","HoenigNLS","Maximum age",0.266583915252952,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HoenigO","Maximum age",0.186215837493222,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HoenigOF","Maximum age",0.173802728246812,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HoenigO2","Maximum age",0.178365533301036,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HoenigO2F","Maximum age",0.144750296122653,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HoenigLM","Maximum age",0.224734770777021,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HewittHoenig","Maximum age",0.175833333333333,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","tmax1","Maximum age",0.212875,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","HamelCope","Maximum age",0.225,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","PaulyLNoT","Growth",0.38487409363259,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","K1","Growth",0.385776,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","K2","Growth",0.4514,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","JensenK1","Growth",0.342,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","JensenK2","Growth",0.54516,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","RikhterEfanov1","Age at maturity",0.325182099631048,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","RikhterEfanov2","Age at maturity",0.304341573033708,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","AlversonCarney","Maximum age and growth",0.0977233922339282,0.342,24,500,0.228,-0.5,4.95962631072891
+"channel_catfish","fast","ChenWatanabe","Maximum age and growth",0.0537095102849629,0.342,24,500,0.228,-0.5,4.95962631072891
+"blue_catfish","slow","HoenigNLS","Maximum age",0.217302323552138,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HoenigO","Maximum age",0.149572234520498,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HoenigOF","Maximum age",0.138732264842717,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HoenigO2","Maximum age",0.140167756653317,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HoenigO2F","Maximum age",0.110252702841986,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HoenigLM","Maximum age",0.179387078979163,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HewittHoenig","Maximum age",0.140666666666667,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","tmax1","Maximum age",0.1703,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","HamelCope","Maximum age",0.18,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","PaulyLNoT","Growth",0.091917961188358,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","K1","Growth",0.086292,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","K2","Growth",0.17705,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","JensenK1","Growth",0.0765,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","JensenK2","Growth",0.28497,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","RikhterEfanov1","Age at maturity",0.233900719197904,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","RikhterEfanov2","Age at maturity",0.321556040816326,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","AlversonCarney","Maximum age and growth",0.19402931577081,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","slow","ChenWatanabe","Maximum age and growth",0.0616292980908144,0.0765,30,1396,0.051,-1.83,6.64699955449684
+"blue_catfish","moderate","HoenigNLS","Maximum age",0.217302323552138,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HoenigO","Maximum age",0.149572234520498,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HoenigOF","Maximum age",0.138732264842717,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HoenigO2","Maximum age",0.140167756653317,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HoenigO2F","Maximum age",0.110252702841986,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HoenigLM","Maximum age",0.179387078979163,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HewittHoenig","Maximum age",0.140666666666667,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","tmax1","Maximum age",0.1703,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","HamelCope","Maximum age",0.18,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","PaulyLNoT","Growth",0.129524764896861,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","K1","Growth",0.133668,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","K2","Growth",0.22045,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","JensenK1","Growth",0.1185,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","JensenK2","Growth",0.32613,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","RikhterEfanov1","Age at maturity",0.346564479922317,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","RikhterEfanov2","Age at maturity",0.445318163265306,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","AlversonCarney","Maximum age and growth",0.16220885302426,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","moderate","ChenWatanabe","Maximum age and growth",0.0585861353433336,0.1185,30,1300,0.079,-1.32,4.66842146560941
+"blue_catfish","fast","HoenigNLS","Maximum age",0.217302323552138,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HoenigO","Maximum age",0.149572234520498,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HoenigOF","Maximum age",0.138732264842717,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HoenigO2","Maximum age",0.140167756653317,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HoenigO2F","Maximum age",0.110252702841986,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HoenigLM","Maximum age",0.179387078979163,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HewittHoenig","Maximum age",0.140666666666667,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","tmax1","Maximum age",0.1703,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","HamelCope","Maximum age",0.18,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","PaulyLNoT","Growth",0.150761542224602,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","K1","Growth",0.16074,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","K2","Growth",0.24525,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","JensenK1","Growth",0.1425,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","JensenK2","Growth",0.34965,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","RikhterEfanov1","Age at maturity",0.351444999739105,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","RikhterEfanov2","Age at maturity",0.491875102040816,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","AlversonCarney","Maximum age and growth",0.145889983242841,0.1425,30,1234,0.095,-0.72,4.60605441718149
+"blue_catfish","fast","ChenWatanabe","Maximum age and growth",0.0633313088745604,0.1425,30,1234,0.095,-0.72,4.60605441718149

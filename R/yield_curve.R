@@ -35,7 +35,7 @@
 #'   the outputs that need them.
 #' @param progress_fn Optional \code{function(u_idx, n_points)} called once per
 #'   exploitation rate (e.g. to drive a Shiny progress bar).
-#' @param release_legal,sr_model,rec_rho,rec_pattern Voluntary release,
+#' @param release_legal,release_length,sr_model,rec_rho,rec_pattern Voluntary release,
 #'   stock-recruitment curve, recruitment autocorrelation and recruitment
 #'   pattern, passed to \code{\link{run_population_simulation}}.
 #'
@@ -69,6 +69,7 @@ run_yield_curve <- function(bin_midpoints, length_bins,
                             rsd_bins           = NULL,
                             length_ref         = NULL,
                             release_legal      = 0,
+                            release_length     = NULL,
                             sr_model           = "bevholt",
                             rec_rho            = 0,
                             rec_pattern        = NULL) {
@@ -101,6 +102,7 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       vbk                = vbk,
       collect_full_output = FALSE,
       release_legal      = release_legal,
+      release_length     = release_length,
       sr_model           = sr_model,
       rec_rho            = rec_rho,
       rec_pattern        = rec_pattern

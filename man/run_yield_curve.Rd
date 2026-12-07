@@ -37,6 +37,7 @@ run_yield_curve(
   rsd_bins = NULL,
   length_ref = NULL,
   release_legal = 0,
+  release_length = NULL,
   sr_model = "bevholt",
   rec_rho = 0,
   rec_pattern = NULL
@@ -89,7 +90,7 @@ and QPR.}
 \code{\link{run_population_simulation}}; \code{NULL} gives \code{NA} for
 the outputs that need them.}
 
-\item{release_legal, sr_model, rec_rho, rec_pattern}{Voluntary release,
+\item{release_legal, release_length, sr_model, rec_rho, rec_pattern}{Voluntary release,
 stock-recruitment curve, recruitment autocorrelation and recruitment
 pattern, passed to \code{\link{run_population_simulation}}.}
 }

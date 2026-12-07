@@ -14,7 +14,9 @@ get_species_preset(species)
 
 Stock, quality, preferred, memorable and trophy lengths (\code{stock_size},
 \code{quality_size}, \code{preferred_size}, \code{memorable_size},
-\code{trophy_size}) are the Gabelhouse (1984) metric lengths.
+\code{trophy_size}) come from FSA's PSDlit table through
+\code{\link{psd_lengths}} (\code{FSA::psdVal()}); for every preset species
+PSDlit gives the Gabelhouse (1984) metric lengths.
 
 Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye

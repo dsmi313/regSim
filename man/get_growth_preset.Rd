@@ -27,10 +27,12 @@ default for a given species under a slow, moderate, or fast growth scenario.
 \details{
 Natural mortality defaults follow species-specific conventions:
 \itemize{
-  \item Crappie (white, black): \eqn{M = K}, as in Smith et al. (2025,
-    Fisheries 50:151-162): the mean of several M estimators (Pauly, Hoenig,
-    Jensen, Lorenzen) was roughly equal to K at each growth rate
-    (Supplement 1), so M was set equal to K (Table 1).
+  \item Crappie (white, black) and Walleye: Then et al.'s (2015, ICES J.
+    Mar. Sci. 72:82-92) modified Pauly length equation without temperature,
+    \eqn{M = 4.118 K^{0.73} L_\infty^{-0.33}} with \eqn{L_\infty} in cm
+    (method \code{"PaulyLNoT"} in \code{FSA::metaM()}), rounded to 0.001,
+    so M changes with growth. FSA's documentation gives it as Then et al.'s
+    preferred method when maximum age is not known.
   \item Largemouth and smallmouth bass: fixed literature instantaneous M
     (0.46 and 0.43, respectively) from Beamesderfer and North (1995, N. Am.
     J. Fish. Manage. 15:688-704, Table 2). These are the Table 2 means; the
@@ -38,8 +40,8 @@ Natural mortality defaults follow species-specific conventions:
     southern Largemouth Bass. A growth-based default is
     deliberately \emph{not} used for these two species (see the note at the
     \code{lmb_north}/\code{lmb_south}/\code{smb} entries below).
-  \item All other species: \eqn{M = 1.5 K}, the M/K ratio Jensen (1996,
-    Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the Beverton
-    and Holt life history invariants.
+  \item Channel and Blue Catfish: \eqn{M = 1.5 K}, the M/K ratio Jensen
+    (1996, Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the
+    Beverton and Holt life history invariants.
 }
 }

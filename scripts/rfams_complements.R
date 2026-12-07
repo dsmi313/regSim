@@ -24,6 +24,9 @@
 #   C12_regulation_change.png   added: regulation change part way through
 #   C13_stock_recruitment.png   added: Ricker beside Beverton-Holt
 #   C14_release.png             added: voluntary release of legal fish
+#   C15_release_big_fish.png    added: release of memorable-size fish only
+#   C16_m_estimates.png         rFAMS est_natmort: every FSA::metaM() method for
+#                               each growth rate (scripts/m_estimates.R)
 #
 # Needs regSim 0.4.0 or later, rFAMS, FSA (0.10.0 or later) and FSAdata.
 # Takes several minutes (the isopleth grids and the 500-replicate runs).
@@ -82,3 +85,5 @@ save_fig(fig_c_catch(), "C11_catch", 12, 8)
 save_fig(fig_c_regulation_change(regulation_change_runs()), "C12_regulation_change", 11, 7.5)
 save_fig(fig_c_sr(), "C13_stock_recruitment", 12, 4.2)
 save_fig(fig_c_release(), "C14_release", 12, 5.5)
+save_fig(fig_c_release_big(), "C15_release_big_fish", 12, 5.5)
+source("scripts/m_estimates.R", local = new.env())  # C16 and scripts/m_estimates.csv

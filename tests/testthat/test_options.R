@@ -160,3 +160,27 @@ test_that("after a change the final years match a run under the new regulation",
   expect_error(run_opt(inp, change_year = 3, regulation2 = list(bag = 2)), "regulation2")
   expect_error(run_opt(inp, change_year = 0, regulation2 = new), "change_year")
 })
+
+test_that("release_length limits voluntary release to fish at or above it", {
+  inp <- opt_inputs(nsim = 1, rec_cv = 0)
+  all_rel <- run_opt(inp, collect_full_output = FALSE, release_legal = 0.6)$sim_df
+  # A length below every fish is the same as releasing all legal fish
+  expect_equal(run_opt(inp, collect_full_output = FALSE, release_legal = 0.6,
+                       release_length = 0)$sim_df, all_rel, tolerance = 1e-12)
+  # A length no fish reach is the same as no voluntary release
+  none <- run_opt(inp, collect_full_output = FALSE)$sim_df
+  expect_equal(run_opt(inp, collect_full_output = FALSE, release_legal = 0.6,
+                       release_length = 5000)$sim_df, none, tolerance = 1e-12)
+  # Releasing only memorable-size fish (305 mm) keeps more yield than releasing
+  # every legal fish, and still adds memorable fish
+  big <- run_opt(inp, collect_full_output = FALSE, release_legal = 0.6, release_length = 305)$sim_df
+  expect_gt(big$YPR, all_rel$YPR)
+  expect_lt(big$YPR, none$YPR)
+  expect_gt(big$MPR, none$MPR)
+  # The same on the full path, and through a regulation change
+  expect_equal(run_opt(inp, collect_full_output = TRUE, release_legal = 0.6,
+                       release_length = 305)$sim_df, big, tolerance = 1e-10)
+  ch <- run_opt(inp, change_year = 1, regulation2 = list(release_legal = 0.6, release_length = 305))
+  expect_equal(ch$sim_df$YPR, big$YPR, tolerance = 1e-10)
+  expect_error(run_opt(inp, release_legal = 0.5, release_length = -1), "release_length")
+})

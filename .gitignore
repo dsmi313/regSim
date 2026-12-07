@@ -1,3 +1,7 @@
 
 # Sim run log written by the scripts
 worker.log
+
+# Example data built by scripts/erie_walleye_example.R from FSAdata (ODNR data,
+# educational use only without permission): not stored in the repository
+walleye_lake_erie_2010.csv

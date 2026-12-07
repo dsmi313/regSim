@@ -54,11 +54,11 @@ ui <- fluidPage(
       numericInput("quality_size", "Quality Size (mm):", value = 200, min = 50, max = 1000, step = 5),
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 1500, step = 5),
       numericInput("trophy_size", "Trophy Size (mm):", value = 380, min = 100, max = 1500, step = 5),
-      helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Gabelhouse 1984 length categories; Guy et al. 2007; Neumann et al. 2012)."))),
+      helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Neumann et al. 2012). Each species preset takes these lengths from FSA's PSDlit table, which gives the Gabelhouse (1984) lengths for every preset species."))),
       helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 unfished recruits (final 50 years)."))),
-      selectizeInput("psd_species", "Fill length categories from FSA:", choices = NULL,
+      selectizeInput("psd_species", "Length categories from FSA for another species:", choices = NULL,
                      options = list(placeholder = "Choose a species")),
-      helpText(tags$small(tags$em("Gabelhouse length categories for any species in FSA's PSDlit table, from FSA::psdVal() (Ogle et al.). Fills stock, quality, memorable and trophy sizes; useful for a Custom species."))),
+      helpText(tags$small(tags$em("Fills stock, quality, memorable and trophy sizes from FSA::psdVal() (Ogle et al.) for any species in PSDlit, for example for a Custom species."))),
       
       numericInput("nat_mort", "Natural Mortality (M):", value = 0.35, min = 0.05, max = 1.0, step = 0.01),
       helpText(tags$small(tags$em("Length-dependent natural mortality follows Lorenzen (2022), with M inversely proportional to fish length: smaller fish have higher M. The entered value is the annual instantaneous M calibrated to the abundance-weighted mean for stock-size and larger fish in the unfished population. Annual survival at each length is exp(-M)."))),
@@ -147,6 +147,7 @@ ui <- fluidPage(
       helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
       fileInput("growth_file", "Fit growth from your fish (CSV):", accept = c(".csv", "text/csv")),
       helpText(tags$small(tags$em("Columns age and length (mm), plus weight (g) for the weight-length fit. Growth is fitted with FSA::findGrowthStarts() and FSA::makeGrowthFun(), as in the rFAMS growth article; the growth CV is the spread of lengths around the fitted curve."))),
+      uiOutput("erie_example_ui"),
       uiOutput("growth_fit_ui"),
       
       # Exploitation Parameters
@@ -154,10 +155,15 @@ ui <- fluidPage(
       helpText(tags$small(tags$em("U = proportion of harvestable fish removed annually"))),
       sliderInput("exploitation", "Exploitation Rate (U):",
                   min = 0.0, max = 1.0, value = 0.34, step = 0.01),
-      helpText(tags$small(tags$em("U is conditional fishing mortality (cf in FAMS and rFAMS) in a type-1 fishery: each year U of the vulnerable fish are harvested, then natural mortality acts, so annual survival is exp(-M)(1 - U). rFAMS yield per recruit uses a type-2 fishery, in which fishing and natural deaths overlap through the year and the share harvested, u = A F / Z, is below U at the same F. The Per Recruit tab converts between them with rFAMS::seeMorts()."))),
+      helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares U with the exploitation rate in rFAMS and FAMS."))),
       sliderInput("release_legal", "Legal fish released voluntarily (%):",
                   min = 0, max = 100, value = 0, step = 5),
-      helpText(tags$small(tags$em("Share of legal-size fish that anglers catch and choose to release. Released fish die at the discard mortality rate, like fish released because of a length limit, so catch stays the same, harvest falls and dead discards rise."))),
+      selectInput("release_who", "Released fish:",
+                  choices = c("Any legal size" = "all",
+                              "Memorable size and larger" = "memorable",
+                              "Trophy size and larger" = "trophy"),
+                  selected = "all"),
+      helpText(tags$small(tags$em("Share of legal fish that anglers catch and choose to release, either at any legal size or only big fish (memorable or trophy size and larger, using the lengths above). Released fish die at the discard mortality rate, like fish released because of a length limit, so catch stays the same, harvest falls and dead discards rise."))),
       
       # Vulnerability Parameters
       h4("Vulnerability & Selectivity"),
@@ -388,7 +394,7 @@ ui <- fluidPage(
                  h4("Fish reaching lengths of interest (per 100 recruits)"),
                  tableOutput("reach_table"),
                  h4("Mortality rates in FAMS terms"),
-                 helpText("From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M entered in the sidebar. regSim's U is cf in a type-1 fishery; the type-2 row is what rFAMS yield per recruit assumes. F, M and Z are instantaneous rates, A total annual mortality, u the share of fish harvested each year and v the share dying naturally."),
+                 helpText("regSim takes U of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery. rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same U harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
                  tableOutput("fams_table")
         ),
 
@@ -458,7 +464,7 @@ ui <- fluidPage(
                     tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
                    tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
-                   tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K, as in Smith et al. (2025), where the mean of several M estimators (Pauly, Hoenig, Jensen, Lorenzen) was roughly equal to K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
+                   tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie and Walleye use Then et al.'s (2015) modified Pauly length equation (PaulyLNoT in FSA::metaM(): M = 4.118 K^0.73 Linf^-0.33, Linf in cm), so M changes with growth; catfish use M = 1.5K (Jensen 1996). M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
                    tags$li(strong("Natural mortality:"), "Length-inverse (Lorenzen 2022): M falls in proportion to 1/length, ",
                            "scaled so unfished stock-size and larger fish average the adult M entered"),
@@ -477,8 +483,8 @@ ui <- fluidPage(
                    tags$li(strong("B/B0:"), "Biomass of all fish relative to the unfished equilibrium, the mean of the yearly ratios over the final 50 years"),
                    tags$li(strong("Equilibrium Recruitment:"), "Recruits at equilibrium under DDR"),
                    tags$li(strong("Population Structure:"), "Age and length distributions with 95% prediction intervals"),
-                   tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Gabelhouse 1984 quality length by default; Guy et al. 2007; Neumann et al. 2012)"),
-                   tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984; Guy et al. 2007; Neumann et al. 2012)"),
+                   tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Neumann et al. 2012), with length categories from FSA's PSDlit table (Gabelhouse 1984 for every preset species)"),
+                   tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984 lengths from FSA's PSDlit; Neumann et al. 2012)"),
                    tags$li(strong("QPR:"), "Quality fish per 100 recruits: quality-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years (Gabelhouse 1984 quality length by default)."),
                    tags$li(strong("MPR:"), "Memorable fish per 100 recruits: memorable-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years. It is a per-recruit count like YPR, so it does not depend on how many smaller fish are present."),
                    tags$li(strong("TPR:"), "Trophy fish per 100 recruits: the same count for trophy-size fish (Gabelhouse 1984 trophy length by default).")
@@ -502,10 +508,9 @@ ui <- fluidPage(
                  shiny::tags$p("Froese, R. and D. Pauly. Editors. 2024. FishBase. World Wide Web electronic publication. ",
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
                  shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285."),
-                 shiny::tags$p("Guy, C.S., R.M. Neumann, D.W. Willis, and R.O. Anderson. 2007. Proportional size distribution (PSD): a further refinement of population size structure index terminology. Fisheries 32:348."),
                  shiny::tags$p("Harford, W.J., S.R. Sagarese, and M. Karnauskas. 2019. Coping with information gaps in stock productivity for rebuilding and achieving maximum sustainable yield for grouper-snapper fisheries. Fish and Fisheries 20:303-321. (40% SPR target.)"),
                  shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416."),
-                 shiny::tags$p("Jensen, A.L. 1996. Beverton and Holt life history invariants result from optimal trade-off of reproduction and survival. Canadian Journal of Fisheries and Aquatic Sciences 53:820-822. (M = 1.5K.)"),
+                 shiny::tags$p("Jensen, A.L. 1996. Beverton and Holt life history invariants result from optimal trade-off of reproduction and survival. Canadian Journal of Fisheries and Aquatic Sciences 53:820-822. (M = 1.5K for the catfishes.)"),
                  shiny::tags$p("Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E. Hightower. 2015. Estimating regional fishing mortality for freshwater systems: a Florida Largemouth Bass example. North American Journal of Fisheries Management 35:681-689. (Source for sigmoid Largemouth Bass capture: rates did not differ between 350 to 500 mm and longer fish.)"),
                  shiny::tags$p("Lorenzen, K. 2022. Size- and age-dependent natural mortality in fish populations: biology, models, implications, and a generalized length-inverse mortality paradigm. Fisheries Research 255:106454. (Length-inverse natural mortality.)"),
                  shiny::tags$p("Lorenzen, K. and K. Enberg. 2002. Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons. Proceedings of the Royal Society of London B 269:49-54."),
@@ -513,13 +518,14 @@ ui <- fluidPage(
                  shiny::tags$p("Neumann, R.M., C.S. Guy, and D.W. Willis. 2012. Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L. Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition. American Fisheries Society, Bethesda, Maryland. (PSD terminology.)"),
                  shiny::tags$p("Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno. 2026. FSA: Simple Fisheries Stock Assessment Methods. R package version 0.10.2. ",
                    a(href = "https://CRAN.R-project.org/package=FSA", "https://CRAN.R-project.org/package=FSA"),
-                   " (Growth fits, natural mortality methods and Gabelhouse length categories.)"),
+                   " (Growth fits, natural mortality methods including the crappie and Walleye default M, and the PSDlit length categories used for every species.)"),
                  shiny::tags$p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
                  shiny::tags$p("Prince, J. and A. Hordyk. 2019. What to do when you have almost nothing: a simple quantitative prescription for managing extremely data-poor fisheries. Fish and Fisheries 20:224-238. (40% SPR target.)"),
                  shiny::tags$p("Quist, M.C., C.S. Guy, R.D. Schultz, and J.L. Stephen. 2003. Latitudinal comparisons of walleye growth in North America and factors influencing growth of walleyes in Kansas reservoirs. North American Journal of Fisheries Management 23:677-692. (Walleye growth records.)"),
                  shiny::tags$p("Ricker, W.E. 1975. Computation and interpretation of biological statistics of fish populations. Bulletin of the Fisheries Research Board of Canada 191. (Type-1 and type-2 fisheries, as defined in rFAMS::seeMorts().)"),
                  shiny::tags$p("Rochet, M.-J. 2000. Does the concept of spawning per recruit make sense? ICES Journal of Marine Science 57:1160-1174."),
                  shiny::tags$p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
+                 shiny::tags$p("Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt. 2015. Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species. ICES Journal of Marine Science 72:82-92. (Modified Pauly length equation for the crappie and Walleye default M.)"),
                  shiny::tags$p("Walters, C.J. and J.R. Post. 1993. Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments. Transactions of the American Fisheries Society 122:34-45."),
         )
       )
@@ -589,9 +595,14 @@ server <- function(input, output, session) {
          enable_depensation = isTRUE(input$enable_depensation),
          enable_ddg = isTRUE(input$enable_ddg), ddg_tau = input$ddg_tau,
          mean_length_at_age = gm$mean_length_at_age, vbk = input$vbk,
-         release_legal = input$release_legal / 100, sr_model = input$sr_model,
-         collect_full_output = FALSE)
+         release_legal = input$release_legal / 100, release_length = release_len(),
+         sr_model = input$sr_model, collect_full_output = FALSE)
   }
+
+  # Voluntary release applies to fish at or above this length (NULL: every legal fish)
+  release_len <- function() switch(if (is.null(input$release_who)) "all" else input$release_who,
+                                   memorable = input$memorable_size,
+                                   trophy    = input$trophy_size, NULL)
 
   # Recruitment pattern from the sidebar, for n_fished fished years
   uploaded_pattern <- reactive({
@@ -694,6 +705,22 @@ server <- function(input, output, session) {
     list(g = tryCatch(fit_growth(age, len), error = function(e) e),
          w = if (!is.null(wt)) tryCatch(fit_weight_length(len, wt), error = function(e) e))
   })
+  # Example growth file: Lake Erie Walleye from FSAdata (location 3, 2010, as in
+  # the rFAMS growth article), built when FSAdata is installed; the data are
+  # not stored in regSim
+  output$erie_example_ui <- renderUI({
+    if (!requireNamespace("FSAdata", quietly = TRUE)) return(NULL)
+    tags$small(downloadLink("erie_example", "Example file: Lake Erie Walleye (FSAdata, educational use only)"))
+  })
+  output$erie_example <- downloadHandler(
+    filename = "walleye_lake_erie_2010.csv",
+    content = function(file) {
+      e <- new.env()
+      utils::data("WalleyeErie2", package = "FSAdata", envir = e)
+      d <- e$WalleyeErie2[e$WalleyeErie2$loc == 3 & e$WalleyeErie2$year == 2010, ]
+      utils::write.csv(data.frame(age = d$age, length = d$tl, weight = d$w), file, row.names = FALSE)
+    })
+
   output$growth_fit_ui <- renderUI({
     req(input$growth_file)
     r <- growth_fit()
@@ -846,7 +873,8 @@ server <- function(input, output, session) {
       )
       # Voluntary release, stock-recruitment curve, recruitment pattern and
       # regulation change
-      sim_opts <- c(list(release_legal = input$release_legal / 100, sr_model = input$sr_model),
+      sim_opts <- c(list(release_legal = input$release_legal / 100, release_length = release_len(),
+                         sr_model = input$sr_model),
                     rec_options(Ymax - min(Ymax, Amax + 20)), change_options())
       sim_out <- do.call(run_population_simulation, c(main_args, list(
         nsim = input$nsim, collect_full_output = TRUE,
@@ -859,7 +887,7 @@ server <- function(input, output, session) {
       if (!is.null(sim_opts$change_year)) {
         det <- do.call(run_population_simulation, c(
           modifyList(main_args, list(rec_cv = 0)), list(nsim = 1, collect_full_output = TRUE),
-          sim_opts[c("release_legal", "sr_model", "change_year", "regulation2")]))
+          sim_opts[c("release_legal", "release_length", "sr_model", "change_year", "regulation2")]))
         from <- sim_out$burnin_years + sim_opts$change_year
         info$change_year <- sim_opts$change_year
         info$change_at   <- from
@@ -952,6 +980,7 @@ server <- function(input, output, session) {
             mean_length_at_age = gm_k$mean_length_at_age,
             vbk                = if (growth_cv_unc > 0) growth_samps$vbk[k] else input$vbk,
             release_legal      = input$release_legal / 100,
+            release_length     = sim_opts$release_length,
             sr_model           = input$sr_model,
             rec_rho            = if (is.null(sim_opts$rec_rho)) 0 else sim_opts$rec_rho,
             rec_pattern        = sim_opts$rec_pattern,
@@ -1015,7 +1044,10 @@ server <- function(input, output, session) {
     cat("Model Parameters:\n")
     cat(sprintf("  Exploitation Rate (U): %.2f%%\n", input$exploitation * 100))
     if (isTRUE(input$release_legal > 0))
-      cat(sprintf("  Legal fish released voluntarily: %.0f%%\n", input$release_legal))
+      cat(sprintf("  Legal fish released voluntarily: %.0f%%%s\n", input$release_legal,
+                  switch(if (is.null(input$release_who)) "all" else input$release_who,
+                         memorable = sprintf(" of memorable size and larger (%.0f mm)", input$memorable_size),
+                         trophy    = sprintf(" of trophy size and larger (%.0f mm)", input$trophy_size), "")))
     if (isTRUE(input$enable_ddr))
       cat(sprintf("  Stock-recruitment: %s, steepness %.2f\n",
                   if (identical(input$sr_model, "ricker")) "Ricker" else "Beverton-Holt", input$steepness))
@@ -1982,6 +2014,7 @@ server <- function(input, output, session) {
         mean_length_at_age = gm$mean_length_at_age,
         vbk                = input$vbk,
         release_legal      = input$release_legal / 100,
+        release_length     = release_len(),
         sr_model           = input$sr_model,
         rec_rho            = if (identical(input$rec_pattern_type, "ar1")) input$rec_rho else 0,
         rec_pattern        = rec_options(Ymax_yield - min(Ymax_yield, Amax + 20))$rec_pattern,

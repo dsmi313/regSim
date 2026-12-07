@@ -104,7 +104,8 @@ cohort_matrix <- function(Growth_matrix, recruit_dist, survival, Amax) {
 #'
 #' @param args A list of \code{\link{run_population_simulation}} arguments
 #'   (for example from \code{\link{preset_inputs}}); \code{U},
-#'   \code{DisMort} and \code{release_legal} are taken from it.
+#'   \code{DisMort}, \code{release_legal} and \code{release_length} are
+#'   taken from it.
 #' @return A list of two data.frames, \code{by_age} (\code{age}) and
 #'   \code{by_length} (\code{length}, the bin midpoint), each with
 #'   \code{N} (fish at the start of the year), \code{biomass} (kg),
@@ -113,7 +114,7 @@ cohort_matrix <- function(Growth_matrix, recruit_dist, survival, Amax) {
 #' @export
 per_recruit_profile <- function(args) {
   rel  <- if (is.null(args$release_legal)) 0 else args$release_legal
-  vh   <- args$Vulharv_bins * (1 - rel)
+  vh   <- args$Vulharv_bins * (1 - release_share(args$bin_midpoints, rel, args$release_length))
   vcap <- args$Vulcap_bins
   U <- args$U; D <- args$DisMort
   surv <- args$S_bins * (1 - vh * U) * (1 - (vcap - vh) * U * D)
@@ -143,7 +144,7 @@ per_recruit_profile <- function(args) {
 #' @export
 length_reach <- function(args, lengths) {
   rel  <- if (is.null(args$release_legal)) 0 else args$release_legal
-  vh   <- args$Vulharv_bins * (1 - rel)
+  vh   <- args$Vulharv_bins * (1 - release_share(args$bin_midpoints, rel, args$release_length))
   vcap <- args$Vulcap_bins
   U <- args$U; D <- args$DisMort
   surv <- args$S_bins * (1 - vh * U) * (1 - (vcap - vh) * U * D)

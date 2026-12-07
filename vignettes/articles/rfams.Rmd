@@ -41,6 +41,16 @@ fams_mortality(U = c(0.2, 0.4), M = 0.39, type = 2)[c("cf", "cm", "F", "Z", "A",
 natural_mortality_estimates(species = "walleye", growth = "moderate")
 ```
 
+The crappie and Walleye presets take their M from one of these methods, Then
+et al.'s (2015) modified Pauly length equation (`PaulyLNoT`), rounded to
+0.001, so M changes with growth:
+
+```{r}
+g <- get_growth_preset("walleye", "moderate")
+FSA::metaM("PaulyLNoT", K = g$vbk, Linf = g$linf / 10)   # Linf in cm
+g$nat_mort
+```
+
 ## Growth and weight-length from data
 
 `fit_growth()` fits the von Bertalanffy curve as the rFAMS growth article

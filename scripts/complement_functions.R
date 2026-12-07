@@ -735,15 +735,16 @@ fig_c_sr <- function(k = "walleye") {
 }
 
 
-# Added option: voluntary release of legal fish. Largemouth Bass at the 305 mm
-# minimum length, discard mortality 0.05 and 0.30: released legal fish die at
-# the discard rate.
-fig_c_release <- function(k = "lmb_south", shares = c(0, 0.25, 0.5, 0.75, 0.9)) {
-  d <- do.call(rbind, lapply(c(0.05, 0.30), function(D) do.call(rbind, lapply(shares, function(r) {
-    s <- sweep_U(cmp_inputs(k, Harvlim = cmp_limit[[k]], DisMort = D, release_legal = r))
-    data.frame(D = sprintf("Discard mortality %.2f", D), share = r, U = s$U, YPR = s$YPR, SPR = s$SPR,
+# Voluntary release runs across U at the species' minimum length: one row of
+# panels per case (a named list of extra arguments), one line per share
+# released. Released fish die at the discard mortality rate.
+release_figure <- function(k, shares, cases, legend_title, caption) {
+  d <- do.call(rbind, lapply(names(cases), function(nm) do.call(rbind, lapply(shares, function(r) {
+    s <- sweep_U(do.call(cmp_inputs, c(list(k, Harvlim = cmp_limit[[k]], release_legal = r), cases[[nm]])))
+    data.frame(D = nm, share = r, U = s$U, YPR = s$YPR, SPR = s$SPR,
                MPR = s$MPR, DPR = s$DPR, HPR = s$HPR)
   }))))
+  d$D <- factor(d$D, names(cases))
   out <- c(YPR = "YPR (kg)", HPR = "Harvested per 100 recruits", DPR = "Dead discards per 100 recruits",
            SPR = "SPR", MPR = "Memorable fish per 100 recruits")
   long <- do.call(rbind, lapply(names(out), function(m)
@@ -752,10 +753,31 @@ fig_c_release <- function(k = "lmb_south", shares = c(0, 0.25, 0.5, 0.75, 0.9)) 
   build <- function(x)
     ggplot(x, aes(U, value, colour = share)) + geom_line(linewidth = 0.6) +
     scale_colour_manual(values = colorRampPalette(c("#fdd0a2", "#7f2704"))(length(shares)),
-                        name = "Legal fish released:", drop = FALSE) +
+                        name = legend_title, drop = FALSE) +
     pct_U + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
     th_cmp()
-  column_panels(long, "D", build, "Exploitation rate, U (%)",
-                sprintf("%s, %d mm minimum length, moderate growth, deterministic. Released legal fish die at the discard mortality rate.",
-                        species_name[[k]], cmp_limit[[k]]))
+  column_panels(long, "D", build, "Exploitation rate, U (%)", caption)
+}
+
+# Added option: voluntary release of legal fish. Largemouth Bass at the 305 mm
+# minimum length, discard mortality 0.05 and 0.30.
+fig_c_release <- function(k = "lmb_south", shares = c(0, 0.25, 0.5, 0.75, 0.9)) {
+  cases <- lapply(c(0.05, 0.30), function(D) list(DisMort = D))
+  names(cases) <- sprintf("Discard mortality %.2f", c(0.05, 0.30))
+  release_figure(k, shares, cases, "Legal fish released:",
+                 sprintf("%s, %d mm minimum length, moderate growth, deterministic. Released legal fish die at the discard mortality rate.",
+                         species_name[[k]], cmp_limit[[k]]))
+}
+
+# Added option: release of big fish only. Many anglers keep legal fish but
+# release the big ones. Rows: release of any legal fish against release of
+# memorable-size fish and larger only (release_length), at the species'
+# discard mortality.
+fig_c_release_big <- function(k = "lmb_south", shares = c(0, 0.25, 0.5, 0.75, 0.9)) {
+  mem <- get_species_preset(k)$memorable_size
+  cases <- list(list(), list(release_length = mem))
+  names(cases) <- c("Any legal fish", sprintf("Memorable size\n(%g mm) and larger", mem))
+  release_figure(k, shares, cases, "Share released:",
+                 sprintf("%s, %d mm minimum length, moderate growth, discard mortality %.2f, deterministic. Released fish die at the discard mortality rate.",
+                         species_name[[k]], cmp_limit[[k]], cmp_D[[k]]))
 }

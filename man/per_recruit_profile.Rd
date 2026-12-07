@@ -9,7 +9,8 @@ per_recruit_profile(args)
 \arguments{
 \item{args}{A list of \code{\link{run_population_simulation}} arguments
 (for example from \code{\link{preset_inputs}}); \code{U},
-\code{DisMort} and \code{release_legal} are taken from it.}
+\code{DisMort}, \code{release_legal} and \code{release_length} are
+taken from it.}
 }
 \value{
 A list of two data.frames, \code{by_age} (\code{age}) and

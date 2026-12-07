@@ -286,7 +286,7 @@ design <- data.frame(
     "Coefficient of variation of length at age 0.20 instead of 0.15"),
   Purpose = c(
     "Effect of the dome-shaped capture vulnerability from Miranda and Dorr (2000) and Serns and Kempinger (1981)",
-    "Separates growth from natural mortality, which is tied to growth (White Crappie M = K; Walleye M = 1.5K); moderate growth is unchanged so is not rerun",
+    "Separates growth from natural mortality, which is tied to growth (White Crappie and Walleye M come from growth with the PaulyLNoT equation); moderate growth is unchanged so is not rerun",
     "Whether results depend on how egg production scales with female weight",
     "Dome lengths from Newby et al. (2000) catchability at ages 3-5 versus 6-8, converted to lengths with moderate growth",
     "What a dome would do for Largemouth Bass; placeholder lengths with no supporting data",

@@ -448,6 +448,11 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   kept) to 1. Released legal fish die at \code{DisMort}, like fish released
 #'   because of a length limit, so catch is unchanged, harvest falls by this
 #'   share and dead discards rise.
+#' @param release_length Optional length (mm): voluntary release applies only
+#'   to legal fish at or above it, for anglers who release big fish (for
+#'   example memorable length). A length bin that straddles it counts for the
+#'   share of the bin at or above it. \code{NULL} (default) applies
+#'   \code{release_legal} to every legal fish.
 #' @param sr_model Stock-recruitment curve used when \code{enable_ddr = TRUE}:
 #'   \code{"bevholt"} (Beverton-Holt, default) or \code{"ricker"}. Both are
 #'   written with steepness \eqn{h}, recruitment at 20\% of unfished spawning
@@ -471,7 +476,8 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #' @param change_year,regulation2 Optional change of regulation part way
 #'   through the run. \code{regulation2} is a list of the settings that
 #'   change (any of \code{U}, \code{DisMort}, \code{Vulcap_bins},
-#'   \code{Vulharv_bins}, \code{release_legal}; the others stay as they
+#'   \code{Vulharv_bins}, \code{release_legal}, \code{release_length}; the
+#'   others stay as they
 #'   were), and \code{change_year} is the fished year, counted from the end
 #'   of the burn-in (1 = first fished year), in which it takes effect. Runs
 #'   with a change use the year-by-year loop with full output, so the time
@@ -545,6 +551,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                       rsd_bins          = NULL,
                                       length_ref        = NULL,
                                       release_legal     = 0,
+                                      release_length    = NULL,
                                       sr_model          = c("bevholt", "ricker"),
                                       rec_rho           = 0,
                                       rec_pattern       = NULL,
@@ -563,10 +570,11 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                       any(!is.finite(rec_pattern)) || any(rec_pattern < 0)))
     stop("rec_pattern must be a vector of non-negative recruitment multipliers.")
   # Voluntary release: anglers keep only (1 - release_legal) of the legal fish
-  # they catch. The rest are released and die at DisMort, as the discard
-  # terms below already do for every caught fish that is not harvested.
+  # they catch (of those at or above release_length, when given). The rest
+  # are released and die at DisMort, as the discard terms below already do
+  # for every caught fish that is not harvested.
   Vulharv_in   <- Vulharv_bins
-  Vulharv_bins <- Vulharv_bins * (1 - release_legal)
+  Vulharv_bins <- Vulharv_bins * (1 - release_share(bin_midpoints, release_legal, release_length))
   # Regulation change part way through: the second regulation's settings,
   # with anything not given carried over from the first.
   has_change <- !is.null(change_year)
@@ -574,9 +582,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     if (!is.list(regulation2) || !length(regulation2))
       stop("change_year needs regulation2, a list of the settings that change.")
     bad <- setdiff(names(regulation2),
-                   c("U", "DisMort", "Vulcap_bins", "Vulharv_bins", "release_legal"))
+                   c("U", "DisMort", "Vulcap_bins", "Vulharv_bins", "release_legal", "release_length"))
     if (length(bad) || is.null(names(regulation2)) || any(names(regulation2) == ""))
-      stop("regulation2 can change U, DisMort, Vulcap_bins, Vulharv_bins and release_legal",
+      stop("regulation2 can change U, DisMort, Vulcap_bins, Vulharv_bins, release_legal and release_length",
            if (length(bad)) paste0(", not ", paste(bad, collapse = ", ")), ".")
     if (!is.numeric(change_year) || length(change_year) != 1 || is.na(change_year) ||
         change_year < 1 || change_year != round(change_year))
@@ -585,11 +593,12 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     U2       <- pick("U", U)
     DisMort2 <- pick("DisMort", DisMort)
     rel2     <- pick("release_legal", release_legal)
+    rlen2    <- pick("release_length", release_length)
     check_share(U2, "regulation2$U")
     check_share(DisMort2, "regulation2$DisMort")
     check_share(rel2, "regulation2$release_legal")
     Vulcap2  <- pick("Vulcap_bins", Vulcap_bins)
-    Vulharv2 <- pick("Vulharv_bins", Vulharv_in) * (1 - rel2)
+    Vulharv2 <- pick("Vulharv_bins", Vulharv_in) * (1 - release_share(bin_midpoints, rel2, rlen2))
     if (length(Vulcap2) != L_bins || length(Vulharv2) != L_bins)
       stop("regulation2 vulnerability curves must have one value per length bin.")
     # The change needs the year-by-year loop
@@ -1379,4 +1388,16 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     out$all_AgeAbundance <- all_AgeAbundance
   }
   out
+}
+
+# Share of each length bin's legal catch released voluntarily: release_legal
+# for every bin, or only for the share of each bin at or above release_length
+# (bins are equal width, as make_length_bins() makes them).
+release_share <- function(bin_midpoints, release_legal, release_length = NULL) {
+  if (is.null(release_length)) return(release_legal)
+  if (!is.numeric(release_length) || length(release_length) != 1 || is.na(release_length) ||
+      release_length < 0)
+    stop("release_length must be NULL or a single length (mm).")
+  w <- if (length(bin_midpoints) > 1) bin_midpoints[2] - bin_midpoints[1] else 1
+  release_legal * pmin(1, pmax(0, (bin_midpoints + w / 2 - release_length) / w))
 }

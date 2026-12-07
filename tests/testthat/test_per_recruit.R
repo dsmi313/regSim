@@ -24,6 +24,10 @@ test_that("per-recruit profile sums to the deterministic simulation", {
   o2 <- do.call(run_population_simulation, a)$sim_df
   expect_equal(sum(p2$by_age$yield), o2$YPR, tolerance = 1e-10)
   expect_gt(sum(p2$by_age$dead_discards), sum(p$by_age$dead_discards))
+  # Releasing only fish at or above memorable length, the same way
+  a$release_length <- 300
+  o3 <- do.call(run_population_simulation, a)$sim_df
+  expect_equal(sum(per_recruit_profile(a)$by_age$yield), o3$YPR, tolerance = 1e-10)
 })
 
 test_that("length_reach() counts each fish once and falls with fishing", {

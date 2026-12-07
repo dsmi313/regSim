@@ -60,8 +60,8 @@ interface for exploring those tradeoffs without writing code.
   strong recruitment.
 - **PSD and PSD-M:** proportional size distribution: the proportion of
   stock-size fish that are quality size (PSD) or memorable size (PSD-M),
-  averaged over the final 50 years (Gabelhouse 1984 length categories; Guy et
-  al. 2007)
+  averaged over the final 50 years (Gabelhouse 1984 length categories, from
+  FSA's PSDlit table; terminology from Neumann et al. 2012)
 - **MPR (memorable fish per 100 recruits):** memorable-size fish in the
   population summed over the final 50 years, divided by unfished recruitment
   (Ro) over the same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
@@ -185,14 +185,27 @@ again:
 | `fit_weight_length()` | `FSA::logbtcf()` | Weight-length fit in regSim and rFAMS units |
 | `psd_lengths()`, `psd_species()` | `FSA::psdVal()`, `FSA::PSDlit` | Gabelhouse length categories for any listed species |
 
+The species presets also come from FSA: their length categories from
+`FSA::PSDlit`, and the crappie and Walleye natural mortality from
+`FSA::metaM()` (Then et al.'s 2015 modified Pauly length equation,
+`PaulyLNoT`), so M changes with growth. Black bass keep the Beamesderfer and
+North (1995) M and the catfishes M = 1.5K (Jensen 1996).
+
 `scripts/rfams_complements.R` draws a regSim figure for each figure in the
 rFAMS articles, plus figures for the options below (`figures/rfams/`), and
 `scripts/benchmark_rfams.R` compares regSim yield per recruit with
 `rFAMS::yprBH_MinLL()`. They need the `FSAdata` package for the Lake Erie
-Walleye data the rFAMS articles use.
+Walleye data the rFAMS articles use. `scripts/m_estimates.R` compares every
+`FSA::metaM()` natural mortality method with the preset M for each species
+and growth rate. `scripts/erie_walleye_example.R` writes the Lake Erie
+Walleye file for the app's growth upload; it is built from FSAdata when the
+script runs and not stored here, because FSAdata gives the data's source as
+unpublished Ohio Department of Natural Resources data for educational use
+only without permission.
 
 `run_population_simulation()` also takes voluntary release of legal fish
-(`release_legal`), a Ricker stock-recruitment curve (`sr_model = "ricker"`),
+(`release_legal`), optionally of only fish at or above a length such as
+memorable size (`release_length`), a Ricker stock-recruitment curve (`sr_model = "ricker"`),
 autocorrelated recruitment (`rec_rho`), recruitment patterns
 (`rec_pattern`), and a regulation change part way through a run
 (`change_year`, `regulation2`), and reports biomass relative to unfished
