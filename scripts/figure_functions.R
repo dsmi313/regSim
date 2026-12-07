@@ -43,13 +43,29 @@ drop_retired_walleye <- function(df, species = df$species) {
   df
 }
 
-# Results saved before the PSD-M rename have a "Prop" column; read either.
+# Stochastic results (Ro = 10000 in every simulation script), per unfished
+# recruit. Results saved before the PSD-M rename have a "Prop" column; read either.
 # Results saved before regSim reported MPR, TPR, QPR and PSD (memorable,
 # trophy and quality fish per 100 recruits, and quality-size fish as a
 # proportion of stock-size fish) cannot make the figures and tables, so stop
 # with a message. [[ ]] matches names exactly ($ would match PSD to PSDM).
-read_results <- function(path) {
-  df <- drop_retired_walleye(readRDS(path))
+# Per-recruit outputs per unfished recruit. regSim 0.3.0 divides yield and the
+# per-recruit counts by unfished recruitment (Ro); results saved by earlier
+# versions divided by the recruits each replicate produced and have no Ro
+# column. Those are converted exactly: multiply by mean recruits (Recruit,
+# over the same years) over Ro. Without density-dependent recruitment and
+# with constant recruitment the factor is 1.
+per_R0_cols <- c("YPR", "QPR", "MPR", "TPR", "PPR", "HPR", "CPR", "MCPR", "TCPR", "DPR")
+to_per_R0 <- function(df, Ro) {
+  if ("Ro" %in% names(df)) return(df)
+  f <- df$Recruit / Ro
+  for (m in intersect(per_R0_cols, names(df))) df[[m]] <- df[[m]] * f
+  df$Ro <- Ro
+  df
+}
+
+read_results <- function(path, Ro = 10000) {
+  df <- to_per_R0(drop_retired_walleye(readRDS(path)), Ro)
   if ("Prop" %in% names(df) && !"PSDM" %in% names(df)) df <- dplyr::rename(df, PSDM = Prop)
   need <- c("MPR", "TPR", "QPR", "PSD")
   missing <- need[!need %in% names(df) | vapply(need, \(m) all(is.na(df[[m]])), logical(1))]
@@ -974,7 +990,7 @@ sens_setting_labels <- c(
 # species and one column per setting in `settings` (main settings first). Grey curves in every panel are the main
 # settings; points mark the middle exploitation rate (species_figs$target_U).
 # Curves running side by side are nudged apart as in Figure 2 (gap in
-# inches; 0 turns the nudge off), and stop where the stock collapses.
+# inches; 0 turns the nudge off).
 # Largemouth Bass have no "No dome" panel curves of their own (sigmoid
 # capture is already their main setting), so that panel shows only the grey
 # main curves.
@@ -992,13 +1008,9 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
   rows <- lapply(fig_species, function(sk) {
     lv   <- species_figs[[sk]]$scen_levels
     # Curves nudged apart as in Figure 2 (panels about 1.1 x 1.45 in. on the page)
-    # Curves stop where the stock has collapsed (recruitment below 10% of
-    # unfished, possible only with DD recruitment): yield per recruit means
-    # nothing once there are almost no recruits. Curves running side by side
-    # are nudged apart as in Figure 2, with a smaller gap for these small panels.
+    # Curves running side by side are nudged apart as in Figure 2, with a
+    # smaller gap for these small panels.
     d    <- dplyr::filter(det, species == sk) |> arrange(U) |>
-      group_by(setting, scenario, growth_preset) |>
-      dplyr::filter(Recruit >= 0.1 * first(Recruit)) |> ungroup() |>
       transmute(scenario = factor(scenario, lv), setting, U, YPR, SPR,
                 panel = setting, scen = scenario) |>
       nudge_curves(W = 1.1, H = 1.45, yspan = 1.02 * 1.1, gap = nudge_gap)
