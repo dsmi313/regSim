@@ -318,7 +318,8 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       cbind(unfished_lengths(k, gr), growth = growth_labels[[gr]]))) |>
       group_by(growth) |> mutate(N = 100 * N / sum(N)) |> ungroup() |>   # percent of fish
       dplyr::filter(L <= xmax[[k]] + 20) |>
-      mutate(growth = factor(growth, names(growth_colors)), spn = species_name[[k]])
+      mutate(growth = factor(growth, names(growth_colors)),
+             spn = sub(" \\([0-9]+% release\\)$", "", species_name[[k]]))
     marks <- data.frame(x = c(p$mat_size, p$memorable_size, p$trophy_size),
                         label = c("L50", "Memorable", "Trophy"))
     dd <- ggplot(ld, aes(L, N, colour = growth)) +
@@ -331,7 +332,28 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) + xlim +
       labs(x = NULL, y = "Percent of fish\nper 10-mm class") + th +
       theme(legend.position = "none")
-    plot_grid(a, bb, cc, dd, nrow = 1, align = "h", axis = "tb", rel_widths = c(1, 1, 1, 1.12))
+    # Colored segments mark legal harvest ranges, not the distribution of catch.
+    ranges <- switch(k,
+      lmb_south = data.frame(reg = c("Min. 305", "Protected slot"),
+        lo = c(305, 50), hi = c(xmax[[k]], 305), col = c("#009e73", "#0072b2")),
+      walleye = data.frame(reg = c("Min. 457", "Min. 508", "Slot 406–559", "Slot 356–457"),
+        lo = c(457, 508, 406, 356), hi = c(xmax[[k]], xmax[[k]], 559, 457),
+        col = c("#009e73", "#cc79a7", "#e69f00", "#d55e00")),
+      white_crappie = data.frame(reg = c("Max. 305", "Min. 254", "Slot 254–356", "Min. 279"),
+        lo = c(50, 254, 254, 279), hi = c(305, xmax[[k]], 356, xmax[[k]]),
+        col = c("#d55e00", "#0072b2", "#e69f00", "#009e73")))
+    if (k == "lmb_south") ranges <- rbind(ranges,
+      data.frame(reg = "Protected slot", lo = 508, hi = xmax[[k]], col = "#0072b2"))
+    ranges$y <- match(ranges$reg, rev(unique(ranges$reg)))
+    strip <- ggplot(ranges) +
+      geom_segment(aes(x = lo, xend = hi, y = y, yend = y, colour = col), linewidth = 1.5) +
+      scale_colour_identity() + scale_x_continuous(limits = c(50, xmax[[k]]), expand = c(0, 0)) +
+      scale_y_continuous(breaks = seq_along(unique(ranges$y)), labels = rev(unique(ranges$reg))) +
+      labs(x = NULL, y = NULL, subtitle = "Legal harvest (mm)") +
+      theme_void(base_size = 8) + theme(plot.background = element_rect(fill = "white", colour = NA), axis.text.y = element_text(size = 7, hjust = 1),
+        plot.subtitle = element_text(size = 7, face = "bold"), plot.margin = margin(0, 20, 0, 5))
+    distribution <- plot_grid(dd, strip, ncol = 1, align = "v", axis = "lr", rel_heights = c(1, 0.40))
+    plot_grid(a, bb, cc, distribution, nrow = 1, rel_widths = c(1, 1, 1, 1.25))
   }
   key <- legend_of(
     ggplot(data.frame(g = factor(rep(names(growth_colors), each = 2), names(growth_colors)),
