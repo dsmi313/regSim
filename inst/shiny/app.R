@@ -55,7 +55,7 @@ ui <- fluidPage(
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 1500, step = 5),
       numericInput("trophy_size", "Trophy Size (mm):", value = 380, min = 100, max = 1500, step = 5),
       helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Gabelhouse 1984 length categories; Guy et al. 2007; Neumann et al. 2012)."))),
-      helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 recruits (final 50 years)."))),
+      helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 unfished recruits (final 50 years)."))),
       
       numericInput("nat_mort", "Natural Mortality (M):", value = 0.35, min = 0.05, max = 1.0, step = 0.01),
       helpText(tags$small(tags$em("Length-dependent natural mortality follows Lorenzen (2022), with M inversely proportional to fish length: smaller fish have higher M. The entered value is the annual instantaneous M calibrated to the abundance-weighted mean for stock-size and larger fish in the unfished population. Annual survival at each length is exp(-M)."))),
@@ -378,7 +378,7 @@ ui <- fluidPage(
                  br(),
                  h4("Key Outputs"),
                  tags$ul(
-                   tags$li(strong("YPR:"), "Yield Per Recruit (kg) - harvest per individual recruit"),
+                   tags$li(strong("YPR:"), "Yield Per Recruit (kg): harvest over the final 50 years divided by unfished recruitment (Ro) over the same years, so lost recruitment and recruitment variation show up in it"),
                    tags$li(strong("Total Yield:"), "Population-level harvest (YPR × Recruitment)"),
                    tags$li(strong("MSY:"), "Maximum Sustainable Yield and optimal exploitation rate (U_MSY)"),
                    tags$li(strong("SPR:"), "Spawning Potential Ratio - stock egg production relative to the unfished equilibrium; values > 1 occur in favourable recruitment years"),
@@ -386,8 +386,8 @@ ui <- fluidPage(
                    tags$li(strong("Population Structure:"), "Age and length distributions with 95% prediction intervals"),
                    tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Gabelhouse 1984 quality length by default; Guy et al. 2007; Neumann et al. 2012)"),
                    tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984; Guy et al. 2007; Neumann et al. 2012)"),
-                   tags$li(strong("QPR:"), "Quality fish per 100 recruits: quality-size fish in the population, summed over the final 50 years and divided by recruits over the same years (Gabelhouse 1984 quality length by default)."),
-                   tags$li(strong("MPR:"), "Memorable fish per 100 recruits: memorable-size fish in the population, summed over the final 50 years and divided by recruits over the same years. It is a per-recruit count like YPR, so it does not depend on how many smaller fish are present."),
+                   tags$li(strong("QPR:"), "Quality fish per 100 recruits: quality-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years (Gabelhouse 1984 quality length by default)."),
+                   tags$li(strong("MPR:"), "Memorable fish per 100 recruits: memorable-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years. It is a per-recruit count like YPR, so it does not depend on how many smaller fish are present."),
                    tags$li(strong("TPR:"), "Trophy fish per 100 recruits: the same count for trophy-size fish (Gabelhouse 1984 trophy length by default).")
                  ),
                  br(),

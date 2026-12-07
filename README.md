@@ -48,8 +48,11 @@ interface for exploring those tradeoffs without writing code.
 
 **Outputs and metrics**
 
-- **YPR (yield per recruit):** total harvest weight (kg) divided by total
-  recruitment over the final 50 years of each replicate
+- **YPR (yield per recruit):** total harvest weight (kg) over the final 50
+  years of each replicate divided by unfished recruitment (Ro) over those
+  years. Dividing by Ro rather than the recruits actually produced means lost
+  recruitment (density-dependent recruitment) and recruitment variation show
+  up in YPR; without them the two are the same
 - **SPR (spawning potential ratio):** egg production under fishing as a
   fraction of unfished equilibrium egg production. Values below 0.30 are often
   used as a warning threshold, though appropriate reference points are
@@ -60,8 +63,8 @@ interface for exploring those tradeoffs without writing code.
   averaged over the final 50 years (Gabelhouse 1984 length categories; Guy et
   al. 2007)
 - **MPR (memorable fish per 100 recruits):** memorable-size fish in the
-  population summed over the final 50 years, divided by recruitment over the
-  same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
+  population summed over the final 50 years, divided by unfished recruitment
+  (Ro) over the same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
   not change with the number of smaller fish. **QPR (quality fish per 100
   recruits)** and **TPR (trophy fish per 100 recruits)** are the same count
   for quality-size and trophy-size fish (Gabelhouse 1984 lengths in the
