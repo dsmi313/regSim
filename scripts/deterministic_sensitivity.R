@@ -3,7 +3,7 @@
 # Deterministic runs for the sensitivity figures in the supplement: every
 # regulation in the main simulation scripts, at every growth rate, across
 # exploitation rates from 0 to 100% in steps of 1%, under the main settings
-# and under seven sensitivity settings. Recruitment is constant (rec_cv = 0,
+# and under nine sensitivity settings. Recruitment is constant (rec_cv = 0,
 # one replicate), so outputs are the per-recruit values the stochastic runs
 # average to. Settings match scripts/deterministic_grid.R and
 # scripts/sensitivity_runs.R: growth CV 0.15, capture spread 10% of capsize,
@@ -14,6 +14,8 @@
 #   "Main"                      main settings
 #   "M_multiplier 0.75", "M_multiplier 1.25"
 #                               natural mortality input times 0.75 or 1.25
+#   "Growth CV 0.10", "Growth CV 0.20"
+#                               CV of length at age 0.10 or 0.20 instead of 0.15
 #   "capture_multiplier 0.75", "capture_multiplier 1.25"
 #                               capture length (Capsize) times 0.75 or 1.25
 #   "No dome"                   sigmoid capture for White Crappie and Walleye
@@ -80,6 +82,8 @@ settings <- list(
   "Main"                    = list(),
   "M_multiplier 0.75"       = list(M_multiplier = 0.75),
   "M_multiplier 1.25"       = list(M_multiplier = 1.25),
+  "Growth CV 0.10"          = list(growth_cv = 0.10),
+  "Growth CV 0.20"          = list(growth_cv = 0.20),
   "capture_multiplier 0.75" = list(capture_multiplier = 0.75),
   "capture_multiplier 1.25" = list(capture_multiplier = 1.25),
   "No dome"                 = list(no_dome = TRUE, species = c("white_crappie", "walleye")),
@@ -100,7 +104,7 @@ run_one <- function(setting, species_key, growth, i) {
   b    <- make_length_bins(Linf = g$linf)
   gm   <- make_growth_matrix(Linf = g$linf, vbk = g$vbk, t0 = g$t0,
                              bin_midpoints = b$bin_midpoints, length_bins = b$length_bins,
-                             growth_cv = growth_cv, Amax = sp$amax)
+                             growth_cv = s[["growth_cv"]] %||% growth_cv, Amax = sp$amax)
   vc <- make_vulnerability_curves(
     bin_midpoints    = b$bin_midpoints,
     Capsize          = sp$capsize * (s[["capture_multiplier"]] %||% 1),
