@@ -4,4 +4,4 @@
 # "argument 1 (type 'list') cannot be handled by 'cat'".
 install.packages(c("pillar", "tibble", "cli", "vctrs", "dplyr", "tidyr"))
 install.packages("remotes")
-remotes::install_github("dsmi313/regSim@maturity-mortality", upgrade = "never")
+remotes::install_github("dsmi313/regSim", upgrade = "never")
