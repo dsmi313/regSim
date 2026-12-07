@@ -1009,6 +1009,7 @@ server <- function(input, output, session) {
             YPR                 = mean(df_k$YPR,                 na.rm = TRUE),
             SPR                 = mean(df_k$SPR,                 na.rm = TRUE),
             BB0                 = mean(df_k$BB0,                 na.rm = TRUE),
+            Ueff                = mean(df_k$Ueff,                na.rm = TRUE),
             PSD                 = if (all(is.na(df_k$PSD))) NA_real_ else
                                     mean(df_k$PSD, na.rm = TRUE),
             PSDM                = mean(df_k$PSDM,                na.rm = TRUE),
@@ -1151,6 +1152,10 @@ server <- function(input, output, session) {
       if (nrow(bb0_row) == 1)
         cat(sprintf("  B/B0:             %.4f [%.4f, %.4f]\n",
                     bb0_row$median, bb0_row$lower95, bb0_row$upper95))
+      ueff_row <- unc_summary[unc_summary$metric == "Ueff", ]
+      if (nrow(ueff_row) == 1)
+        cat(sprintf("  Effective exploitation (Ueff): %.4f [%.4f, %.4f]\n",
+                    ueff_row$median, ueff_row$lower95, ueff_row$upper95))
       mln_vals   <- c(mln_row$median, mln_row$lower95, mln_row$upper95)
       mln_inches <- mln_vals / 25.4
       cat(sprintf("  Mean Length Harvested: %.1f\" [%.1f\", %.1f\"] (%.0f [%.0f, %.0f] mm)\n",

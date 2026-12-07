@@ -99,7 +99,7 @@ exposure_to <- function(target, Vulharv, S, gm, mids) {
 }
 
 # ── One species, growth rate and regulation across the U grid ───────────────
-run_one <- function(species_key, growth, i) {
+run_one <- function(species_key, growth, i, release_legal) {
   t0   <- Sys.time()
   sp   <- get_species_preset(species_key)
   runs <- species_runs[[species_key]]
@@ -178,12 +178,13 @@ run_one <- function(species_key, growth, i) {
       Ro             = Ro,
       rec_cv         = 0,
       U              = U,
+      release_legal  = release_legal,
       DisMort        = r$DisMort,
       nsim           = 1,
       collect_full_output = full
     )
     results[[j]] <- cbind(data.frame(species = species_key, scenario = r$scenario,
-                                     growth_preset = growth, DisMort = r$DisMort, U = U),
+                                     growth_preset = growth, DisMort = r$DisMort, U = U, release_legal = release_legal),
                           o$sim_df)
     if (full) {
       N    <- o$all_Abundance[, 1] / Ro       # fish per recruit in each length class
@@ -207,7 +208,7 @@ run_one <- function(species_key, growth, i) {
 
 tasks <- do.call(rbind, lapply(names(species_runs), function(k)
   expand.grid(species = k, growth = growths, i = seq_len(nrow(species_runs[[k]]$regs)),
-              stringsAsFactors = FALSE)))
+              release_legal = if (k == "lmb_south") c(0.55, 0.90) else 0.10, stringsAsFactors = FALSE)))
 
 cat("Deterministic grid:", nrow(tasks), "species x growth x regulation runs,",
     length(U_grid), "exploitation rates each\n")
@@ -217,7 +218,7 @@ log_line("Started deterministic_grid.R: ", nrow(tasks), " runs x ", length(U_gri
 out <- with_progress({
   prog <- progressr::progressor(steps = nrow(tasks))
   future_lapply(seq_len(nrow(tasks)), function(k) {
-    res <- run_one(tasks$species[k], tasks$growth[k], tasks$i[k])
+    res <- run_one(tasks$species[k], tasks$growth[k], tasks$i[k], tasks$release_legal[k])
     prog()
     res
   }, future.seed = TRUE)

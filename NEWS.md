@@ -1,5 +1,10 @@
 # regSim 0.4.0
 
+* The app initializes voluntary release from each species preset and reports
+  effective exploitation (`Ueff`). `U` is the annual catch probability for
+  fully vulnerable fish; `Ueff` is harvest relative to legal fish available
+  to catch. A fish can be caught at most once per model year.
+
 * Builds on rFAMS and FSA, now imported (FSAdata suggested):
   `natural_mortality_estimates()` (`rFAMS::est_natmort()`, `FSA::metaM()`),
   `fams_mortality()` (`rFAMS::seeMorts()`), `make_rec_pattern()`
