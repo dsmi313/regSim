@@ -294,6 +294,7 @@ results_list <- with_progress({
       Ro                  = Ro,
       rec_cv              = sp$rec_cv,
       U                   = combo$U,
+      release_legal       = 0.55,   # Myers et al. 2008; 0.90 high-release scenario still to add
       DisMort             = combo$DisMort,
       nsim                = nsim,
       collect_full_output = FALSE

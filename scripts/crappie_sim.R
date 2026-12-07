@@ -72,7 +72,7 @@ growth_fast     <- get_growth_preset("white_crappie", "fast")
 # Three representative exploitation levels for scenario comparison.
 U_df <- data.frame(
   U_label    = c("Low", "Moderate", "High"),
-  U          = c(0.30,  0.50,       0.70),
+  U          = c(0.30,  0.50,       0.70) / 0.9,   # Ueff 0.30/0.50/0.70 at 10% release
   U_category = c("Low", "Moderate", "High"),
   stringsAsFactors = FALSE
 )
@@ -309,6 +309,7 @@ results_list <- with_progress({
       Ro                  = Ro,
       rec_cv              = sp$rec_cv,
       U                   = combo$U,
+      release_legal       = 0.10,
       DisMort             = combo$DisMort,
       nsim                = nsim,
       collect_full_output = FALSE
