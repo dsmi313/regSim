@@ -47,7 +47,7 @@ source("scripts/sim_setup.R")
 # ── Settings (same as the main scripts) ──────────────────────────────────────
 growth_cv  <- 0.15
 cap_spread <- 0.10                    # capture logistic spread, fraction of capsize
-U_grid     <- seq(0, 1, by = 0.01)
+U_grid     <- sort(unique(c(seq(0, 1, by = 0.01), c(0.15, 0.30, 0.50, 0.70) / 0.9)))
 Ro         <- 1000                    # outputs are per recruit, so Ro only scales
 growths    <- c("slow", "moderate", "fast")
 
@@ -93,7 +93,7 @@ settings <- list(
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 # ── One setting, species, growth rate and regulation across the U grid ──────
-run_one <- function(setting, species_key, growth, i) {
+run_one <- function(setting, species_key, growth, i, release_legal) {
   t0   <- Sys.time()
   s    <- settings[[setting]]
   sp   <- get_species_preset(species_key)
@@ -161,6 +161,7 @@ run_one <- function(setting, species_key, growth, i) {
       Ro             = Ro,
       rec_cv         = 0,
       U              = U_grid[j],
+      release_legal  = release_legal,
       DisMort        = r$DisMort,
       nsim           = 1,
       enable_ddr     = isTRUE(s[["enable_ddr"]]),
@@ -172,7 +173,7 @@ run_one <- function(setting, species_key, growth, i) {
       collect_full_output = FALSE
     )
     out[[j]] <- cbind(data.frame(setting = setting, species = species_key, scenario = r$scenario,
-                                 growth_preset = growth, DisMort = r$DisMort, U = U_grid[j]),
+                                 growth_preset = growth, DisMort = r$DisMort, U = U_grid[j], release_legal = release_legal),
                       o$sim_df)
   }
   log_combo("deterministic_sensitivity.R", i, nrow(runs$regs),
@@ -184,7 +185,8 @@ tasks <- do.call(rbind, lapply(names(settings), function(st) {
   sps <- settings[[st]][["species"]] %||% names(species_runs)
   do.call(rbind, lapply(sps, function(k)
     expand.grid(setting = st, species = k, growth = growths,
-                i = seq_len(nrow(species_runs[[k]]$regs)), stringsAsFactors = FALSE)))
+                i = seq_len(nrow(species_runs[[k]]$regs)),
+                release_legal = if (k == "lmb_south") c(0.55, 0.90) else 0.10, stringsAsFactors = FALSE)))
 }))
 
 cat("Deterministic sensitivity runs:", nrow(tasks), "setting x species x growth x regulation runs,",
@@ -195,7 +197,7 @@ log_line("Started deterministic_sensitivity.R: ", nrow(tasks), " runs x ", lengt
 out <- with_progress({
   prog <- progressr::progressor(steps = nrow(tasks))
   future_lapply(seq_len(nrow(tasks)), function(k) {
-    res <- run_one(tasks$setting[k], tasks$species[k], tasks$growth[k], tasks$i[k])
+    res <- run_one(tasks$setting[k], tasks$species[k], tasks$growth[k], tasks$i[k], tasks$release_legal[k])
     prog()
     res
   }, future.seed = TRUE)

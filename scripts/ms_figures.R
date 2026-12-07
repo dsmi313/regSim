@@ -79,7 +79,7 @@ local({
   }
 })
 
-source("scripts/figure_functions.R")
+source("scripts/figure_functions.R", local = TRUE)
 
 # Growth CV (length at age) of the main runs
 main_cv <- 0.15
@@ -93,7 +93,7 @@ summarise_results <- function(df, analysis) {
     unname(quantile(x, p, na.rm = TRUE))
   df |>
     mutate(analysis = analysis) |>
-    group_by(species, analysis, scenario, growth_preset, growth_cv, U, DisMort) |>
+    group_by(species, analysis, scenario, growth_preset, growth_cv, U, release_legal, DisMort) |>
     summarise(
       across(all_of(metrics),
              list(mean = na_mean,
@@ -106,10 +106,10 @@ summarise_results <- function(df, analysis) {
     )
 }
 
-dir.create("figures", showWarnings = FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 saved <- character()
 save_fig <- function(p, file, width, height) {
-  ggsave(file.path("figures", file), p, width = width, height = height, dpi = 300, bg = "white")
+  ggsave(file.path(figure_dir, file), p, width = width, height = height, dpi = 300, bg = "white")
   saved <<- c(saved, file)
   cat("  saved", file, "\n")
 }
@@ -135,7 +135,7 @@ rm(grid, res)
 main_files <- c(lmb_south     = "scripts/lmb_sim_results.rds",
                 walleye       = "scripts/walleye_sim_results_dome.rds",
                 white_crappie = "scripts/crappie_sim_results_dome.rds")
-risk_cols <- c("species", "scenario", "growth_preset", "U", "SPR")
+risk_cols <- c("species", "scenario", "growth_preset", "U", "Ueff", "release_legal", "SPR")
 risk_sims <- list()
 risk_cv   <- list()
 main_summary <- list()
@@ -150,7 +150,23 @@ for (sp in fig_species) {
   for (metrics in figure_sets) {
     s_num <- s_num + 1
     size  <- violin_size(3, length(metrics))
-    save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
+    if (sp == "lmb_south") {
+      # Build separate panels from the original replicates; never pool release rates.
+      original_release <- getOption("regsim.figure_release", 0.55)
+      bass_panels <- lapply(c(0.55, 0.90), function(rate) {
+        options(regsim.figure_release = rate)
+        source("scripts/figure_functions.R", local = TRUE)
+        cowplot::plot_grid(
+          cowplot::ggdraw() + cowplot::draw_label(paste0(round(rate * 100), "% legal release"), fontface = "bold"),
+          make_violin_figure(d, sp, metrics), ncol = 1, rel_heights = c(0.05, 1))
+      })
+      options(regsim.figure_release = original_release)
+      source("scripts/figure_functions.R", local = TRUE)
+      save_fig(cowplot::plot_grid(plotlist = bass_panels, nrow = 1),
+               sprintf("FigS%d.png", s_num), size[1] * 2, size[2] + 0.5)
+    } else {
+      save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
+    }
   }
   risk_sims[[sp]] <- d[risk_cols]
   rm(d)
@@ -164,6 +180,7 @@ risk_prob <- list(mutate(spr_risk_prob(risk_sims), setting = "Main"),
                     group_by(setting) |> group_modify(\(d, k) spr_risk_prob(d)) |> ungroup())
 rm(risk_sims, risk_cv)
 
+if (getOption("regsim.figure_stage", "all") != "main") {
 # ── Supplement, Figures S7 to S17 (deterministic sensitivity runs) ─────────
 # The curves are split in two: biological inputs (M, growth CV), then capture
 # and density dependence. Width follows the number of columns.
@@ -173,9 +190,13 @@ curve_sets <- list(c("M_multiplier 0.75", "M_multiplier 1.25", "Growth CV 0.10",
                      "DD recruitment", "DD growth"))
 for (cs in curve_sets) {
   s_num <- s_num + 1
-  save_fig(fig_sensitivity_curves(det_sens, cs), sprintf("FigS%d.png", s_num),
-           1.6 + 1.05 * (length(cs) + 1), 6)
+  for (sp in fig_species) {
+    save_fig(fig_sensitivity_curves(det_sens, cs, species = sp),
+             sprintf("FigS%d_%s.png", s_num, sp), 11, 6)
+  }
 }
+save_fig(fig_sensitivity_overview(det_sens), "sensitivity_overview.png", 12, 12)
+
 for (st in setdiff(names(sens_setting_labels), "Main")) {
   s_num  <- s_num + 1
   n_spp  <- length(unique(det_sens$species[det_sens$setting == st]))
@@ -227,7 +248,7 @@ all_summary <- bind_rows(main_summary, nodome_summary, sens_summary) |>
 
 all_summary |>
   mutate(across(where(is.numeric), \(x) round(x, 4))) |>
-  write.csv("all_results_summary.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "all_results_summary.csv"), row.names = FALSE)
 
 # ── Supplementary table: each sensitivity run vs the main result ─────────────
 # SPR, PSD and PSD-M in percent, differences in percentage points; YPR in kg,
@@ -235,7 +256,7 @@ all_summary |>
 # differences as percent change from the main result.
 main_ref <- all_summary |>
   dplyr::filter(analysis == "Main") |>
-  select(species, scenario, growth_preset, U, DisMort,
+  select(species, scenario, growth_preset, U, release_legal, DisMort,
          SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean,
          TPR_main = TPR_mean, QPR_main = QPR_mean, PSD_main = PSD_mean,
          PSDM_main = PSDM_mean)
@@ -245,17 +266,18 @@ main_ref <- all_summary |>
 all_summary |>
   dplyr::filter(analysis != "Main",
          growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
-  select(species, analysis, scenario, growth_preset, U, DisMort,
+  select(species, analysis, scenario, growth_preset, U, release_legal, DisMort,
          SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean,
          TPR_sens = TPR_mean, QPR_sens = QPR_mean, PSD_sens = PSD_mean,
          PSDM_sens = PSDM_mean) |>
-  left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "DisMort")) |>
+  left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "release_legal", "DisMort")) |>
   transmute(
     Species            = species,
     Sensitivity        = analysis,
     Scenario           = scenario,
     Growth             = growth_preset,
     U                  = U,
+    release_legal      = release_legal,
     D                  = DisMort,
     SPR_main_pct       = round(100 * SPR_main, 1),
     SPR_sens_pct       = round(100 * SPR_sens, 1),
@@ -286,7 +308,7 @@ all_summary |>
                                 NA_real_)
   ) |>
   arrange(Species, Sensitivity, Scenario, Growth, U) |>
-  write.csv("supplementary_table_sensitivity.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "supplementary_table_sensitivity.csv"), row.names = FALSE)
 
 # ── Supplementary table: sensitivity run design ──────────────────────────────
 # One row per sensitivity run: what changed from the main settings and why.
@@ -350,16 +372,18 @@ extra_design <- tibble::tribble(
   mutate(Species = "White Crappie, Walleye, Largemouth Bass",
          `Growth scenarios` = "Slow, moderate, fast")
 bind_rows(design, extra_design) |>
-  write.csv("supplementary_table_sensitivity_runs.csv", row.names = FALSE)
+  write.csv(file.path(figure_dir, "supplementary_table_sensitivity_runs.csv"), row.names = FALSE)
 
 cat("\nSaved", length(saved), "figures to 'figures':", paste(saved, collapse = ", "), "\n")
 cat("Saved all_results_summary.csv, supplementary_table_sensitivity.csv and",
     "supplementary_table_sensitivity_runs.csv\n")
 
 # ── Check the sensitivity table ──────────────────────────────────────────────
-tab <- read.csv("supplementary_table_sensitivity.csv", check.names = FALSE)
+tab <- read.csv(file.path(figure_dir, "supplementary_table_sensitivity.csv"), check.names = FALSE)
 cat(sprintf("\nsupplementary_table_sensitivity.csv: %d sensitivity runs (20 expected)\n",
             length(unique(tab$Sensitivity))))
 cat("Median YPR change from the main result (%), by run:\n")
 print(sort(tapply(tab$YPR_change_pct, tab$Sensitivity, median, na.rm = TRUE), na.last = TRUE))
 
+
+}

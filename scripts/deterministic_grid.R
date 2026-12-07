@@ -47,7 +47,7 @@ source("scripts/sim_setup.R")
 # ── Settings (same as the main scripts) ──────────────────────────────────────
 growth_cv  <- 0.15
 cap_spread <- 0.10                    # capture logistic spread, fraction of capsize
-U_grid     <- seq(0, 1, by = 0.01)
+U_grid     <- sort(unique(c(seq(0, 1, by = 0.01), c(0.15, 0.30, 0.50, 0.70) / 0.9)))
 Ro         <- 1000                    # outputs are per recruit, so Ro only scales
 growths    <- c("slow", "moderate", "fast")
 
@@ -99,7 +99,7 @@ exposure_to <- function(target, Vulharv, S, gm, mids) {
 }
 
 # ── One species, growth rate and regulation across the U grid ───────────────
-run_one <- function(species_key, growth, i) {
+run_one <- function(species_key, growth, i, release_legal) {
   t0   <- Sys.time()
   sp   <- get_species_preset(species_key)
   runs <- species_runs[[species_key]]
@@ -145,6 +145,7 @@ run_one <- function(species_key, growth, i) {
   em <- exposure_to(sp$memorable_size, vc$Vulharv_bins, vc$S_bins, gm, b$bin_midpoints)
   et <- exposure_to(sp$trophy_size,    vc$Vulharv_bins, vc$S_bins, gm, b$bin_midpoints)
   exposure <- data.frame(species = species_key, scenario = r$scenario, growth_preset = growth,
+                         release_legal = release_legal,
                          memorable_size = sp$memorable_size, memorable_years = em[["years"]],
                          memorable_reach = em[["reach"]], trophy_size = sp$trophy_size,
                          trophy_years = et[["years"]], trophy_reach = et[["reach"]])
@@ -178,24 +179,25 @@ run_one <- function(species_key, growth, i) {
       Ro             = Ro,
       rec_cv         = 0,
       U              = U,
+      release_legal  = release_legal,
       DisMort        = r$DisMort,
       nsim           = 1,
       collect_full_output = full
     )
     results[[j]] <- cbind(data.frame(species = species_key, scenario = r$scenario,
-                                     growth_preset = growth, DisMort = r$DisMort, U = U),
+                                     growth_preset = growth, DisMort = r$DisMort, U = U, release_legal = release_legal),
                           o$sim_df)
     if (full) {
       N    <- o$all_Abundance[, 1] / Ro       # fish per recruit in each length class
       eggs <- N * vc$Fec_bins
       Lopt <- vc$length_ref$Lopt
       mega <- at_least(1.1 * Lopt)
-      walleye[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U,
+      walleye[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U, Ueff = o$sim_df$Ueff,
                                  Lopt = Lopt, eggs = sum(eggs), mega_eggs = sum(eggs * mega),
                                  pop_mega = sum(N * mega) / sum(N * at_least(sp$stock_size)),
                                  mature_mega = sum(N * mega) / sum(N * vc$maturity_ogive_bins))
-      if (round(U, 2) %in% c(0, 0.30))
-        profile[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U,
+      if (any(abs(U - c(0, 0.30 / 0.9)) < 1e-9))
+        profile[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U, Ueff = o$sim_df$Ueff,
                                    L = L, eggs = eggs, Lopt = Lopt)
     }
   }
@@ -207,7 +209,7 @@ run_one <- function(species_key, growth, i) {
 
 tasks <- do.call(rbind, lapply(names(species_runs), function(k)
   expand.grid(species = k, growth = growths, i = seq_len(nrow(species_runs[[k]]$regs)),
-              stringsAsFactors = FALSE)))
+              release_legal = if (k == "lmb_south") c(0.55, 0.90) else 0.10, stringsAsFactors = FALSE)))
 
 cat("Deterministic grid:", nrow(tasks), "species x growth x regulation runs,",
     length(U_grid), "exploitation rates each\n")
@@ -217,7 +219,7 @@ log_line("Started deterministic_grid.R: ", nrow(tasks), " runs x ", length(U_gri
 out <- with_progress({
   prog <- progressr::progressor(steps = nrow(tasks))
   future_lapply(seq_len(nrow(tasks)), function(k) {
-    res <- run_one(tasks$species[k], tasks$growth[k], tasks$i[k])
+    res <- run_one(tasks$species[k], tasks$growth[k], tasks$i[k], tasks$release_legal[k])
     prog()
     res
   }, future.seed = TRUE)

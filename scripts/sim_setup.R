@@ -43,7 +43,7 @@ local({
     Fec_bins = vc$Fec_bins, Wt_bins = vc$Wt_bins, S_bins = vc$S_bins,
     Amax = 2, Ymax = 30, Ro = 100, rec_cv = 0, U = 0, DisMort = 0, nsim = 1,
     collect_full_output = FALSE)
-  need <- c("MPR", "TPR", "QPR", "PSD")
+  need <- c("MPR", "TPR", "QPR", "PSD", "Ueff")
   if (!all(need %in% names(out$sim_df)) || anyNA(out$sim_df[need]))
     stop(outdated)
   # PSD-P, RSD, the Froese and ICES length-based indicators, angler catch and

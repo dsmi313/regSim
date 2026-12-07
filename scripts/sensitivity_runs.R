@@ -80,7 +80,7 @@ crappie_scen <- data.frame(
   stringsAsFactors = FALSE
 )
 crappie_U <- data.frame(U_label = c("Low", "Moderate", "High"),
-                        U = c(0.30, 0.50, 0.70),
+                        U = c(0.30, 0.50, 0.70) / 0.9,
                         U_category = c("Low", "Moderate", "High"))
 
 walleye_scen <- data.frame(
@@ -96,7 +96,7 @@ walleye_scen <- data.frame(
   stringsAsFactors = FALSE
 )
 walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
-                        U = c(0.15, 0.30, 0.50),
+                        U = c(0.15, 0.30, 0.50) / 0.9,
                         U_category = c("Low", "Moderate", "High"))
 
 lmb_scen <- data.frame(
@@ -137,7 +137,9 @@ run_sensitivity <- function(label, species_key, scen, U_df,
 
   combos <- merge(merge(scen, data.frame(growth_preset = growth), by = character()),
                   U_df, by = character())
-  combos <- combos[order(combos$scenario, combos$growth_preset, combos$U), ]
+  release_rates <- if (species_key == "lmb_south") c(0.55, 0.90) else sp$release_legal
+  combos <- merge(combos, data.frame(release_legal = release_rates), by = character())
+  combos <- combos[order(combos$scenario, combos$growth_preset, combos$U, combos$release_legal), ]
   rownames(combos) <- NULL
 
   bins_cache <- lapply(gp_list, function(g) make_length_bins(Linf = g$linf))
@@ -225,6 +227,7 @@ run_sensitivity <- function(label, species_key, scen, U_df,
         Ro             = Ro,
         rec_cv         = sp$rec_cv,
         U              = combo$U,
+        release_legal  = combo$release_legal,
         DisMort        = combo$DisMort,
         nsim           = nsim,
         enable_ddr     = enable_ddr,
@@ -242,6 +245,7 @@ run_sensitivity <- function(label, species_key, scen, U_df,
       d$growth_preset <- combo$growth_preset
       d$growth_cv     <- growth_cv
       d$U_label       <- combo$U_label
+      d$release_legal <- combo$release_legal
       d$U             <- combo$U
       d$U_category    <- combo$U_category
       d$Harvlim       <- combo$Harvlim
@@ -267,7 +271,7 @@ run_sensitivity <- function(...) {
   args <- list(...)
   seed_before <- .Random.seed
   key_file <- tempfile()
-  saveRDS(list(args = args, seed = seed_before, signature = checkpoint_signature,
+  saveRDS(list(args = args, nsim = default_nsim, seed = seed_before, signature = checkpoint_signature,
                package = as.character(utils::packageVersion("regSim"))), key_file)
   key <- unname(tools::md5sum(key_file))
   unlink(key_file)

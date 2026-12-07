@@ -63,7 +63,10 @@ array; a single \code{L x L} matrix applied to every age is also accepted.}
 
 \item{rec_cv}{Recruitment coefficient of variation. \code{0} is deterministic.}
 
-\item{U}{Exploitation rate (proportion of harvestable fish removed annually).}
+\item{U}{Annual catch rate: the share of fully vulnerable fish caught each
+year. Legal fish not released are harvested, so with voluntary release
+(\code{release_legal}) effective exploitation is about
+\code{U * (1 - release_legal)} (reported as \code{Ueff}).}
 
 \item{DisMort}{Discard (release) mortality rate.}
 
@@ -208,7 +211,9 @@ A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},
   preferred to memorable, memorable to trophy), \code{BB0} (biomass of all
   fish relative to the unfished equilibrium, the mean of the yearly ratios
   over the final 50 years, like \code{SPR}), \code{PPR}
-  (preferred fish per 100 recruits, like \code{MPR}); angler catch per 100
+  (preferred fish per 100 recruits, like \code{MPR}), \code{Ueff}
+  (effective exploitation: legal fish harvested over the legal fish
+  anglers could catch, before voluntary release); angler catch per 100
   recruits (\code{HPR} harvested, \code{CPR} caught, \code{MCPR} and
   \code{TCPR} memorable and trophy fish caught, \code{DPR} dead discards);
   the length-based indicators of the harvest (\code{Pmat}, \code{Popt},

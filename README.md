@@ -203,6 +203,11 @@ script runs and not stored here, because FSAdata gives the data's source as
 unpublished Ohio Department of Natural Resources data for educational use
 only without permission.
 
+The annual input `U` is the share of fully vulnerable fish caught, before voluntary release.
+`Ueff` is the harvested share of fish legal to keep; for uniform voluntary release,
+`Ueff = U * (1 - release_legal)`. Fish can be caught at most once per model year,
+so repeat captures and their associated release mortality are not represented.
+
 `run_population_simulation()` also takes voluntary release of legal fish
 (`release_legal`), optionally of only fish at or above a length such as
 memorable size (`release_length`), a Ricker stock-recruitment curve (`sr_model = "ricker"`),

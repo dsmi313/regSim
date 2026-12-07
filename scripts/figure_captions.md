@@ -142,3 +142,41 @@ Largemouth Bass dome at 510-619 mm; Beverton-Holt recruitment (steepness
 (L-infinity changing with total fish, tau = 1.11) alone and with
 Beverton-Holt recruitment. Supplementary table
 supplementary_table_sensitivity_runs.csv gives the details.
+
+
+## Updated release scenarios and sensitivity outputs
+
+`sim_everything.R` writes separate complete figure sets to
+`figures/bass_release_55/` and `figures/bass_release_90/`. Each set contains
+Walleye and White Crappie at 10% legal release, and the indicated bass release
+scenario. Compare bass at the same input catch rates (0.10, 0.25, 0.50): their
+Ueff values are respectively 0.045, 0.1125, 0.225 at 55% release and 0.01,
+0.025, 0.05 at 90% release. Ueff excludes discard deaths. Plot coordinates
+are never shifted to separate curves. Result tables retain input U and
+summaries of Ueff, grouped separately by release rate.
+
+Main Figures 1–7 and their main-result violin supplements are generated before
+any sensitivity simulations. Sensitivity figures and complete tables follow
+once those simulations finish. An interrupted sensitivity run therefore leaves
+the main figures available. The complete pipeline still defaults to 10,000
+replicates; setting `options(regsim.nsim = ...)` before sourcing it overrides
+that count. A different count invalidates resume/checkpoint reuse.
+
+The sensitivity curve supplements have one page per species, with at most
+four assumptions across a row. Grey curves show main settings; colored curves
+show the changed assumption. Paired-point sensitivity figures use open symbols
+for main settings and filled symbols for the altered assumption. Risk grids
+show absolute probability of SPR below 30%, separately for each growth preset.
+
+`sensitivity_overview.png` shows how an assumption changes each regulation's
+benefit relative to no regulation. For each metric, benefit is
+100 × (regulated / no-regulation − 1). The displayed change is altered-setting
+benefit minus main-setting benefit, in percentage points. Baselines match
+species, growth, release rate and catch-rate scenario. Positive change means
+a larger relative metric response, not necessarily a universally better
+management outcome. The comparison uses the middle catch-rate scenario;
+colors identify regulations and shapes identify growth presets.
+
+`scripts/check_figure_pipeline.R` uses small synthetic fixtures to check
+rendering, release separation, and early-stage dependencies without a full run.
+These fixtures are checks only and are never saved as manuscript results.

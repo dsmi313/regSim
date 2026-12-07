@@ -88,7 +88,7 @@ growth_fast     <- get_growth_preset("walleye", "fast")
 # long-term Escanaba mean ~34% (Haglund et al. 2016). Range capped at 50%.
 U_df <- data.frame(
   U_label    = c("Low", "Moderate", "High"),
-  U          = c(0.15,  0.30,       0.50),
+  U          = c(0.15,  0.30,       0.50) / 0.9,   # Ueff 0.15/0.30/0.50 at 10% release
   U_category = c("Low", "Moderate", "High"),
   stringsAsFactors = FALSE
 )
@@ -302,6 +302,7 @@ results_list <- with_progress({
       Ro                  = Ro,
       rec_cv              = sp$rec_cv,
       U                   = combo$U,
+      release_legal       = 0.10,
       DisMort             = combo$DisMort,
       nsim                = nsim,
       collect_full_output = FALSE
@@ -313,6 +314,7 @@ results_list <- with_progress({
     d$growth_preset <- combo$growth_preset
     d$growth_cv     <- combo$growth_cv
     d$U_label       <- combo$U_label
+    d$release_legal <- 0.10
     d$U             <- combo$U
     d$U_category    <- combo$U_category
     d$Harvlim       <- combo$Harvlim

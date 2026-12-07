@@ -457,3 +457,14 @@ Why: two Walleye eggs per kg values (via Colby et al. 1979).
 analysis/fecundity-maturity/data lists every fecundity and maturity study
 behind the presets, including values reported through Colby et al. (1979)
 and Serns (1982).
+
+## Voluntary release and annual catch rates
+
+- Driscoll, M. T., and D. E. Ashe. 2011. Survey report for Sam Rayburn Reservoir, 2010. Texas Parks and Wildlife Department, Inland Fisheries Division. https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1371_2010.pdf
+- Driscoll, M. T., J. L. Smith, and R. A. Myers. 2007. Impact of tournaments on the largemouth bass population at Sam Rayburn Reservoir, Texas. North American Journal of Fisheries Management 27:425–433. https://doi.org/10.1577/M06-075.1
+- Fayram, A. H. 2003. A comparison of regulatory and voluntary release of muskellunge and walleyes in northern Wisconsin. North American Journal of Fisheries Management 23:619–624.
+- Gaeta, J. W., B. Beardmore, A. W. Latzka, B. Provencher, and S. R. Carpenter. 2013. Catch-and-release rates of sport fishes in northern Wisconsin from an angler diary survey. North American Journal of Fisheries Management 33:606–614. https://doi.org/10.1080/02755947.2013.785997
+- McCormick, J. L. 2016. Using tag-return models to estimate the number of times fish are captured in fisheries with high catch-and-release rates. North American Journal of Fisheries Management 36:584–589. https://doi.org/10.1080/02755947.2016.1152330
+- Myers, R., J. Taylor, M. Allen, and T. F. Bonvechio. 2008. Temporal trends in voluntary release of largemouth bass. North American Journal of Fisheries Management 28:428–433. https://doi.org/10.1577/M06-265.1
+- Norman, J., D. Smith, and Q. Dean. 2022. Lake Fork 2021 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division. https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1293_2021.pdf
+- Weber, M. J., A. Sylvia, and B. Maahs. 2026. Beyond the weigh-in: assessing population-level consequences of Largemouth Bass tournament mortality. North American Journal of Fisheries Management. https://doi.org/10.1093/najfmt/vqag065

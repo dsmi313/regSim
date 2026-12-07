@@ -1,5 +1,17 @@
 # regSim 0.4.0
 
+* `sim_everything.R` builds main manuscript Figures 1–7 and main-result
+  violins before deterministic and stochastic sensitivity runs. Figure outputs
+  are separated into `figures/bass_release_55` and `figures/bass_release_90`.
+  Plotting uses effective exploitation, preserves model curve coordinates,
+  and includes an overview of sensitivity in regulation benefits.
+  Resume checks and sensitivity checkpoints distinguish replicate counts.
+
+* The app initializes voluntary release from each species preset and reports
+  effective exploitation (`Ueff`). `U` is the annual catch probability for
+  fully vulnerable fish; `Ueff` is harvest relative to legal fish available
+  to catch. A fish can be caught at most once per model year.
+
 * Builds on rFAMS and FSA, now imported (FSAdata suggested):
   `natural_mortality_estimates()` (`rFAMS::est_natmort()`, `FSA::metaM()`),
   `fams_mortality()` (`rFAMS::seeMorts()`), `make_rec_pattern()`
