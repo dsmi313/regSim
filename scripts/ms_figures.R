@@ -150,7 +150,23 @@ for (sp in fig_species) {
   for (metrics in figure_sets) {
     s_num <- s_num + 1
     size  <- violin_size(3, length(metrics))
-    save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
+    if (sp == "lmb_south") {
+      # Build separate panels from the original replicates; never pool release rates.
+      original_release <- getOption("regsim.figure_release", 0.55)
+      bass_panels <- lapply(c(0.55, 0.90), function(rate) {
+        options(regsim.figure_release = rate)
+        source("scripts/figure_functions.R", local = TRUE)
+        cowplot::plot_grid(
+          cowplot::ggdraw() + cowplot::draw_label(paste0(round(rate * 100), "% legal release"), fontface = "bold"),
+          make_violin_figure(d, sp, metrics), ncol = 1, rel_heights = c(0.05, 1))
+      })
+      options(regsim.figure_release = original_release)
+      source("scripts/figure_functions.R", local = TRUE)
+      save_fig(cowplot::plot_grid(plotlist = bass_panels, nrow = 1),
+               sprintf("FigS%d.png", s_num), size[1] * 2, size[2] + 0.5)
+    } else {
+      save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
+    }
   }
   risk_sims[[sp]] <- d[risk_cols]
   rm(d)
