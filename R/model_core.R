@@ -662,7 +662,10 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     MPR                = rep(NA_real_, nsim),
     TPR                = rep(NA_real_, nsim),
     MeanLengthHarvested = rep(NA_real_, nsim),
-    Recruit            = rep(NA_real_, nsim)
+    Recruit            = rep(NA_real_, nsim),
+    # Per-recruit outputs (YPR, QPR, MPR, TPR and the pooled per-recruit
+    # outputs) are per unfished recruit, Ro; recorded so saved results say so
+    Ro                 = rep(Ro, nsim)
   )
   extra_cols <- c("PSDP", "PSDT", "RSDX", "PSD_SQ", "PSD_QP", "PSD_PM", "PSD_MT",
                   "PPR", "HPR", "CPR", "MCPR", "TCPR", "DPR",
@@ -735,12 +738,12 @@ run_population_simulation <- function(bin_midpoints, length_bins,
 
     sim_df$SPR     <- colSums(eggs / SPR_denom_ref) / n50
     # Ratio of sums, as in the replicate loop
-    sim_df$YPR     <- colSums(yld) / pmax(1, colSums(R50))
+    sim_df$YPR     <- colSums(yld) / (Ro * n50)
     sim_df$PSD     <- if (has_qual) colSums(qual / pmax(1, stk)) / n50 else NA_real_
     sim_df$PSDM    <- colSums(mem / pmax(1, stk)) / n50
-    sim_df$QPR     <- if (has_qual) 100 * colSums(qual) / pmax(1, colSums(R50)) else NA_real_
-    sim_df$MPR     <- 100 * colSums(mem) / pmax(1, colSums(R50))
-    sim_df$TPR     <- if (has_tpr) 100 * colSums(tro) / pmax(1, colSums(R50)) else NA_real_
+    sim_df$QPR     <- if (has_qual) 100 * colSums(qual) / (Ro * n50) else NA_real_
+    sim_df$MPR     <- 100 * colSums(mem) / (Ro * n50)
+    sim_df$TPR     <- if (has_tpr) 100 * colSums(tro) / (Ro * n50) else NA_real_
     sim_df$Recruit <- colSums(R50) / n50
     sim_df$MeanLengthHarvested <- ifelse(
       n_harv > 0, colSums(ifelse(harv, hl / hn, 0)) / pmax(1L, n_harv), NA_real_)
@@ -761,7 +764,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     # years, times the per-recruit length distribution at that age.
     Rsum_age <- t(matrix(vapply(seq_len(Amax), function(a)
       colSums(R[yrs - a + 1L, , drop = FALSE]), numeric(nsim)), nrow = nsim))
-    sim_df <- fill_pooled(sim_df, seq_len(nsim), t(v) %*% Rsum_age, colSums(R50))
+    sim_df <- fill_pooled(sim_df, seq_len(nsim), t(v) %*% Rsum_age, rep(Ro * n50, nsim))
     sim_df <- add_incremental(sim_df)
     if (!is.null(progress_fn)) progress_fn(nsim, nsim)
     return(list(sim_df = sim_df, burnin_years = burnin_years))
@@ -854,12 +857,12 @@ run_population_simulation <- function(bin_midpoints, length_bins,
         eggs_prev <- eggs
       }
       sim_df$SPR[cols] <- accum[, 1] / n50
-      sim_df$YPR[cols] <- accum[, 2] / pmax(1, accum[, 8])
+      sim_df$YPR[cols] <- accum[, 2] / (Ro * n50)
       if (has_qual) sim_df$PSD[cols] <- accum[, 3] / n50
       sim_df$PSDM[cols] <- accum[, 4] / n50
-      if (has_qual) sim_df$QPR[cols] <- 100 * accum[, 5] / pmax(1, accum[, 8])
-      sim_df$MPR[cols] <- 100 * accum[, 6] / pmax(1, accum[, 8])
-      if (has_tpr) sim_df$TPR[cols] <- 100 * accum[, 7] / pmax(1, accum[, 8])
+      if (has_qual) sim_df$QPR[cols] <- 100 * accum[, 5] / (Ro * n50)
+      sim_df$MPR[cols] <- 100 * accum[, 6] / (Ro * n50)
+      if (has_tpr) sim_df$TPR[cols] <- 100 * accum[, 7] / (Ro * n50)
       sim_df$Recruit[cols] <- accum[, 8] / n50
       sim_df$MeanLengthHarvested[cols] <- ifelse(harv_n > 0, accum[, 12] / pmax(1, harv_n), NA_real_)
       if (has_pref) sim_df$PSDP[cols] <- accum[, 9] / n50
@@ -870,7 +873,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
         cv_all[cols[k], ] <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
       }
       Npool_all[, cols] <- t(pool)
-      Rsum_all[cols] <- accum[, 8]
+      Rsum_all[cols] <- Ro * n50
       if (!is.null(progress_fn)) progress_fn(max(cols), nsim)
     }
     sim_df <- fill_pooled(sim_df, seq_len(nsim), Npool_all, Rsum_all)
@@ -974,18 +977,20 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       }
 
       sim_df$SPR[k]               <- SPR_acc     / n50
-      # Ratio of sums, not mean of annual ratios: averaging yield_t / R_t
-      # inflates YPR by about (1 + rec_cv^2) under lognormal recruitment,
-      # because yield_t comes mostly from earlier cohorts.
-      sim_df$YPR[k]               <- Yield_acc   / max(1, Recruit_acc)
+      # Per unfished recruit (Ro): yield over the final years divided by Ro
+      # times the number of years. Lost recruitment (density-dependent
+      # recruitment) and recruitment variation therefore show up in YPR,
+      # QPR, MPR and TPR; dividing by the recruits actually produced would
+      # hide them.
+      sim_df$YPR[k]               <- Yield_acc   / (Ro * n50)
       sim_df$PSD[k]               <- if (has_qual) PSD_acc / n50 else NA_real_
       sim_df$PSDM[k]              <- PSDM_acc    / n50
       # Quality fish per 100 recruits, a ratio of sums like YPR.
-      sim_df$QPR[k]               <- if (has_qual) 100 * Qual_acc / max(1, Recruit_acc) else NA_real_
+      sim_df$QPR[k]               <- if (has_qual) 100 * Qual_acc / (Ro * n50) else NA_real_
       # Memorable fish per 100 recruits, the same way.
-      sim_df$MPR[k]               <- 100 * Mem_acc / max(1, Recruit_acc)
+      sim_df$MPR[k]               <- 100 * Mem_acc / (Ro * n50)
       # Trophy fish per 100 recruits, the same way.
-      sim_df$TPR[k]               <- if (has_tpr) 100 * Tro_acc / max(1, Recruit_acc) else NA_real_
+      sim_df$TPR[k]               <- if (has_tpr) 100 * Tro_acc / (Ro * n50) else NA_real_
       sim_df$Recruit[k]           <- Recruit_acc / n50
       sim_df$MeanLengthHarvested[k] <-
         if (harv_len_n > 0) harv_len_sum / harv_len_n else NA_real_
@@ -994,7 +999,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       sim_df$RSDX[k]     <- if (has_rsd) RSDX_acc / n50 else NA_real_
       cv_all[k, ]    <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
       Npool_all[, k] <- Npool
-      Rsum_all[k]    <- Recruit_acc
+      Rsum_all[k]    <- Ro * n50
       next
     }
 
@@ -1097,28 +1102,27 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     last_50_start <- max(start_year, Ymax - 49L)
     idx           <- last_50_start:Ymax
     sim_df$SPR[k]     <- mean(SPRt[idx], na.rm = TRUE)
-    # Ratio of sums over the final 50 years (see fast path comment).
-    sim_df$YPR[k]     <- sum(Yield[idx]) / max(1, sum(Rcapacity[idx]))
-    # Annual YPR for the time-series plots: yield_t over this replicate's
-    # mean recruitment in the final 50 years (not yield_t / R_t, which is
-    # biased upward). Its mean over those years equals sim_df$YPR[k].
+    # Per unfished recruit over the final 50 years (see fast path comment).
+    sim_df$YPR[k]     <- sum(Yield[idx]) / (Ro * length(idx))
+    # Annual YPR for the time-series plots: yield_t per unfished recruit, so
+    # its mean over the final 50 years equals sim_df$YPR[k].
     fished        <- start_year:Ymax
-    YPR[fished]   <- Yield[fished] / max(1, mean(Rcapacity[idx]))
+    YPR[fished]   <- Yield[fished] / Ro
     if (has_qual) sim_df$PSD[k] <- mean(PSDq[idx], na.rm = TRUE)
     sim_df$PSDM[k]    <- mean(PSDM[idx],     na.rm = TRUE)
-    # Memorable fish per 100 recruits: ratio of sums over the final 50 years,
-    # like YPR. The annual series uses the same denominator as annual YPR, so
+    # Memorable fish per 100 unfished recruits over the final 50 years, like
+    # YPR. The annual series uses the same denominator as annual YPR, so
     # its mean over those years equals sim_df$MPR[k].
-    sim_df$MPR[k]     <- 100 * sum(Mem[idx]) / max(1, sum(Rcapacity[idx]))
-    MPR[fished]       <- 100 * Mem[fished] / max(1, mean(Rcapacity[idx]))
+    sim_df$MPR[k]     <- 100 * sum(Mem[idx]) / (Ro * length(idx))
+    MPR[fished]       <- 100 * Mem[fished] / Ro
     # Quality and trophy fish per 100 recruits, the same way.
     if (has_qual) {
-      sim_df$QPR[k]   <- 100 * sum(Qual[idx]) / max(1, sum(Rcapacity[idx]))
-      QPR[fished]     <- 100 * Qual[fished] / max(1, mean(Rcapacity[idx]))
+      sim_df$QPR[k]   <- 100 * sum(Qual[idx]) / (Ro * length(idx))
+      QPR[fished]     <- 100 * Qual[fished] / Ro
     }
     if (has_tpr) {
-      sim_df$TPR[k]   <- 100 * sum(Tro[idx]) / max(1, sum(Rcapacity[idx]))
-      TPR[fished]     <- 100 * Tro[fished] / max(1, mean(Rcapacity[idx]))
+      sim_df$TPR[k]   <- 100 * sum(Tro[idx]) / (Ro * length(idx))
+      TPR[fished]     <- 100 * Tro[fished] / Ro
     }
     sim_df$Recruit[k] <- mean(Rcapacity[idx], na.rm = TRUE)
 
@@ -1140,7 +1144,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                 CPR = as.vector(N[idx, , drop = FALSE] %*% catch_number_bins))
     cv_all[k, ]    <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
     Npool_all[, k] <- colSums(N[idx, , drop = FALSE])
-    Rsum_all[k]    <- sum(Rcapacity[idx])
+    Rsum_all[k]    <- Ro * length(idx)
 
     if (collect_full_output) {
       all_YPR[, k]          <- YPR

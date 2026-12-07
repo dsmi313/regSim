@@ -1,3 +1,18 @@
+# regSim 0.3.0
+
+* Per-recruit outputs are now per unfished recruit: YPR, QPR, MPR, TPR and the
+  pooled per-recruit outputs (PPR, HPR, CPR and others) divide by unfished
+  recruitment (Ro) times the number of summary years, not by the recruits the
+  replicate actually produced. Without density-dependent recruitment and with
+  constant recruitment the two are identical. With density-dependent
+  recruitment, yield now falls as recruitment falls (it used to stay at the
+  per-recruit value however few recruits there were); with variable
+  recruitment, means are about the same and replicate spread now includes
+  recruitment variation. `sim_df` gains an `Ro` column so saved results show
+  which definition they use; the `Recruit` column is still the mean recruits
+  produced. Results saved by 0.2.0 can be converted with
+  YPR x Recruit / Ro (the same for QPR, MPR and TPR).
+
 # regSim 0.2.0
 
 * Citation check (no model values changed). Crappie M = K is now credited to

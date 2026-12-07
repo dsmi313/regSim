@@ -101,8 +101,10 @@ test_that("new outputs match hand calculations on the vectorized and full paths"
     expect_equal(df$PSD_SQ + df$PSD_QP + df$PSD_PM + df$PSD_MT + df$PSDT, 1)
     expect_equal(df$PPR, 47.5)
     # 112.5 harvested, 362.5 caught (250 released), 50 dead discards per 1000
-    expect_equal(df$HPR, 11.25)
-    expect_equal(df$CPR, 36.25)
+    # Per unfished recruit: with density-dependent recruitment the fished
+    # stock produces fewer recruits, so the counts scale by Recruit / Ro
+    expect_equal(df$HPR, 11.25 * df$Recruit / df$Ro)
+    expect_equal(df$CPR, 36.25 * df$Recruit / df$Ro)
     expect_equal(df$DPR, 5)
     expect_equal(df$MCPR, 11.25)
     expect_equal(df$TCPR, 5.625)
@@ -127,8 +129,10 @@ test_that("outputs that need a missing input are NA on every path", {
                     list(collect_full_output = FALSE, enable_ddr = TRUE))) {
     df <- do.call(run_population_simulation, c(inp, args))$sim_df
     expect_true(all(is.na(unlist(df[na_cols]))))
-    expect_equal(df$HPR, 11.25)
-    expect_equal(df$CPR, 36.25)
+    # Per unfished recruit: with density-dependent recruitment the fished
+    # stock produces fewer recruits, so the counts scale by Recruit / Ro
+    expect_equal(df$HPR, 11.25 * df$Recruit / df$Ro)
+    expect_equal(df$CPR, 36.25 * df$Recruit / df$Ro)
   }
 })
 

@@ -22,7 +22,7 @@ metric_info <- function() {
   m <- function(metric, label, group, description, reference = "", source = "")
     data.frame(metric, label, group, description, reference, source)
   out <- rbind(
-    m("YPR",  "YPR (kg)", "core", "Harvest weight per recruit (kg)"),
+    m("YPR",  "YPR (kg)", "core", "Harvest weight per unfished recruit (kg)"),
     m("SPR",  "SPR",      "core", "Egg production relative to the unfished level",
       "0.30 is a common warning level"),
     m("PSD",  "PSD",      "core", "Quality-size fish as a share of stock-size fish",
@@ -171,8 +171,9 @@ harvest_indicators_one <- function(h, mids, edges, ref) {
 
 # Outputs computed from fish summed over the final years. `Npool` is a
 # length-bin by replicate matrix of the population at the start of each year
-# (as harvest is computed), summed over the final years; `Rsum` is recruits
-# summed over the same years for each replicate. Returns one row per
+# (as harvest is computed), summed over the final years; `Rsum` is unfished
+# recruitment (Ro) times the number of those years, so the outputs are per
+# unfished recruit. Returns one row per
 # replicate: preferred fish per 100 recruits, angler catch per 100 recruits,
 # and the length-based indicators of the harvest.
 pooled_metrics <- function(Npool, Rsum, bin_midpoints, length_bins,
