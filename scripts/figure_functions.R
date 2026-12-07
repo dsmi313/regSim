@@ -956,6 +956,8 @@ sens_setting_labels <- c(
   "Main"                    = "Main settings",
   "M_multiplier 0.75"       = "M x 0.75",
   "M_multiplier 1.25"       = "M x 1.25",
+  "Growth CV 0.10"          = "Growth CV 0.10",
+  "Growth CV 0.20"          = "Growth CV 0.20",
   "capture_multiplier 0.75" = "Capture length x 0.75",
   "capture_multiplier 1.25" = "Capture length x 1.25",
   "No dome"                 = "No dome",
@@ -963,16 +965,19 @@ sens_setting_labels <- c(
   "DD growth"               = "DD growth (tau = 1.11)")
 
 # SPR against yield per recruit at moderate growth, U 0 to 100%, one row per
-# species and one column per setting. Grey curves in every panel are the main
+# species and one column per setting in `settings` (main settings first). Grey curves in every panel are the main
 # settings; points mark the middle exploitation rate (species_figs$target_U).
 # Largemouth Bass have no "No dome" panel curves of their own (sigmoid
 # capture is already their main setting), so that panel shows only the grey
 # main curves.
-fig_sensitivity_curves <- function(det, growth = "moderate") {
-  det <- dplyr::filter(det, growth_preset == growth)
-  det$setting <- factor(sens_setting_labels[det$setting], sens_setting_labels)
+fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
+                                   growth = "moderate") {
+  settings <- union("Main", settings)
+  det <- dplyr::filter(det, growth_preset == growth, setting %in% settings)
+  lv  <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
+  det$setting <- factor(sens_setting_labels[det$setting], lv)
   # Two-line strip titles and legend labels so eight columns fit on a page
-  strip_lab <- function(x) sub("^(Main|M|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
+  strip_lab <- function(x) sub("^(Main|M|Growth CV|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
   wrap_lab  <- function(x) sub("(mm), ", "\\1,\n", sub("^(Protected slot|Harvest slot) ", "\\1\n", x))
   x_breaks  <- list(lmb_south = c(0, 0.08, 0.16), walleye = c(0, 0.1, 0.2),
                     white_crappie = c(0, 0.03, 0.06))
@@ -1064,7 +1069,7 @@ fig_spr_risk_settings <- function(prob, growth = "moderate") {
                        ifelse(p > 0.99, ">.99", sub("^0", "", sprintf("%.2f", p))))))
   ramp <- c("#FFFFFF", "#D9D9D9", "#969696", "#525252", "#000000")
   prob <- dplyr::filter(prob, growth_preset == growth)
-  strip_lab <- function(x) sub("^(Main|M|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
+  strip_lab <- function(x) sub("^(Main|M|Growth CV|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
   rows <- lapply(fig_species, function(sp) {
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
     d <- prob |> dplyr::filter(species == sp) |>
