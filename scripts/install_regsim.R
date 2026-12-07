@@ -4,4 +4,7 @@
 # "argument 1 (type 'list') cannot be handled by 'cat'".
 install.packages(c("pillar", "tibble", "cli", "vctrs", "dplyr", "tidyr"))
 install.packages("remotes")
+# Installs regSim with what it imports, including FSA and rFAMS from CRAN
 remotes::install_github("dsmi313/regSim", upgrade = "never")
+# Lake Erie Walleye data for scripts/rfams_complements.R
+if (!requireNamespace("FSAdata", quietly = TRUE)) install.packages("FSAdata")
