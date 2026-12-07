@@ -77,6 +77,8 @@ run_figures <- function(stage) {
                  regsim.figure_release = getOption("regsim.figure_release", 0.55))
   on.exit(options(old))
   scripts <- if (stage == "main") "scripts/ms_figures.R" else figure_scripts
+  collector <- new.env(parent = emptyenv())
+  options(regsim.figure_collector = collector)
   for (release in c(0.55, 0.90)) {
     options(regsim.figure_release = release)
     for (s in scripts) {
@@ -85,6 +87,7 @@ run_figures <- function(stage) {
       log_line("Finished ", basename(s), " [", stage, "; bass release ", release, "]")
     }
   }
+  source("scripts/combine_main_figures.R", local = new.env())
 }
 for (i in seq_along(sim_scripts)) {
   marker <- paste0("Finished ", basename(sim_scripts[i]), " -> ", outputs[i])
