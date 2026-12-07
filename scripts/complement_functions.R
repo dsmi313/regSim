@@ -420,61 +420,50 @@ fig_c_isopleths <- function(grids) {
 }
 
 
-# rFAMS "Estimate yield based on a slot limit" (YPR_SlotLL): yield below, in
-# and above a slot, and fish reaching a length of interest, against
-# conditional natural mortality cm. regSim: the studied slot of each species
-# at U = 30%, yield by length segment and memorable fish reaching their
-# length, against cm (regSim's adult M is -log(1 - cm)).
+# rFAMS "Estimate yield based on a slot limit" (YPR_SlotLL): yield under
+# slot limits, and fish reaching a length of interest, against conditional
+# natural mortality cm. regSim: the studied slot of each species beside its
+# main minimum length and no limit, at U = 30%, against cm (regSim's adult M
+# is -log(1 - cm)).
 fig_c_slot <- function(U = 0.3, cm = seq(0.1, 0.7, by = 0.02)) {
-  seg <- do.call(rbind, lapply(fig_species, function(k) {
+  regs <- c("Studied slot", "Main minimum length", "No limit")
+  d <- do.call(rbind, lapply(fig_species, function(k) {
     s <- cmp_slots[[k]]; g <- get_growth_preset(k, "moderate"); sp <- get_species_preset(k)
+    lab <- sprintf("%s: %s slot %d-%d mm", species_name[[k]],
+                   ifelse(s$type == "harvest", "harvest", "protected"), s$lo, s$hi)
     do.call(rbind, lapply(cm, function(c1) {
       mult <- -log(1 - c1) / g$nat_mort
-      a <- cmp_inputs(k, Harvlim = s$lo, slot_type = s$type, slot_upper = s$hi, U = U,
-                      M_multiplier = mult)
-      p <- per_recruit_profile(a)$by_length
-      segm <- cut(p$length, c(-Inf, s$lo, s$hi, Inf), labels = c("Below slot", "In slot", "Above slot"),
-                  right = FALSE)
-      y <- tapply(p$yield, segm, sum)
-      reach <- function(args) 100 * length_reach(args, sp$memorable_size)$n_reach
-      none <- cmp_inputs(k, U = U, M_multiplier = mult)
-      minl <- cmp_inputs(k, Harvlim = cmp_limit[[k]], U = U, M_multiplier = mult)
-      data.frame(species = k, cm = c1, segment = factor(names(y), names(y)), yield = 100 * as.vector(y),
-                 reach_slot = reach(a), reach_none = reach(none), reach_min = reach(minl),
-                 slot = sprintf("%s slot %d-%d mm", ifelse(s$type == "harvest", "Harvest", "Protected"),
-                                s$lo, s$hi))
+      args <- list(cmp_inputs(k, Harvlim = s$lo, slot_type = s$type, slot_upper = s$hi, U = U,
+                              M_multiplier = mult),
+                   cmp_inputs(k, Harvlim = cmp_limit[[k]], U = U, M_multiplier = mult),
+                   cmp_inputs(k, U = U, M_multiplier = mult))
+      data.frame(species = k, panel = lab, cm = c1, reg = factor(regs, regs),
+                 yield = vapply(args, function(a) 100 * sum(per_recruit_profile(a)$by_age$yield), 0),
+                 reach = vapply(args, function(a) 100 * length_reach(a, sp$memorable_size)$n_reach, 0))
     }))
   }))
-  seg$spn <- cmp_spn(seg$species)
-  slot_lab <- unique(seg[c("spn", "slot")])
-  pa <- ggplot(seg, aes(cm, yield, fill = segment)) + geom_area(colour = "white", linewidth = 0.2) +
-    geom_text(data = slot_lab, aes(x = Inf, y = Inf, label = slot), inherit.aes = FALSE,
-              hjust = 1.05, vjust = 1.4, size = 2.4) +
-    facet_wrap(~ spn, scales = "free_y", nrow = 1) +
-    scale_fill_manual(values = c("#a6cee3", "#1f78b4", "#08306b"), name = NULL) +
-    scale_x_continuous("Conditional natural mortality, cm") +
-    scale_y_continuous("Yield (kg per 100 recruits)", expand = expansion(mult = c(0, 0.08))) +
-    labs(title = sprintf("(a) Yield by length segment at U = %d%%", round(100 * U)),
-         caption = paste("Length segments by bin midpoint. The thin band above the Walleye harvest slot is fish",
-                         "just over 559 mm: regSim's limit edges are logistic with SD 1% of the edge length.")) +
-    th_cmp() + theme(plot.caption = element_text(hjust = 0, size = 7.5))
-  r <- unique(seg[c("spn", "species", "cm", "reach_slot", "reach_none", "reach_min")])
-  rl <- rbind(data.frame(r[c("spn", "cm")], n = r$reach_slot, reg = "Studied slot"),
-              data.frame(r[c("spn", "cm")], n = r$reach_min, reg = "Main minimum length"),
-              data.frame(r[c("spn", "cm")], n = r$reach_none, reg = "No limit"))
-  rl$reg <- factor(rl$reg, c("Studied slot", "Main minimum length", "No limit"))
-  rl <- rl[rl$n >= 0.001, ]
-  ticks <- c(0.001, 0.01, 0.1, 1, 10, 100)
-  pb <- ggplot(rl, aes(cm, n, colour = reg, linetype = reg)) + geom_line(linewidth = 0.7) +
-    facet_wrap(~ spn, nrow = 1) +
+  d$panel <- factor(d$panel, unique(d$panel))
+  base <- function(y) ggplot(d, aes(cm, .data[[y]], colour = reg, linetype = reg)) +
+    geom_line(linewidth = 0.7) +
     scale_colour_manual(values = c("#1f78b4", "#e08214", "grey45"), name = NULL) +
     scale_linetype_manual(values = c(1, 2, 3), name = NULL) +
     scale_x_continuous("Conditional natural mortality, cm") +
+    th_cmp() + theme(legend.text = element_text(margin = margin(r = 12)))
+  pa <- base("yield") + facet_wrap(~ panel, scales = "free_y", nrow = 1) +
+    scale_y_continuous("Yield (kg per 100 recruits)", limits = c(0, NA),
+                       expand = expansion(mult = c(0, 0.05))) +
+    labs(title = sprintf("(a) Yield at U = %d%%", round(100 * U))) +
+    theme(legend.position = "none")
+  ticks <- c(0.001, 0.01, 0.1, 1, 10, 100)
+  pb <- base("reach") + facet_wrap(~ panel, nrow = 1) +
     scale_y_log10("Reaching memorable length\nper 100 recruits (log scale)", breaks = ticks,
                   labels = c("0.001", "0.01", "0.1", "1", "10", "100"), limits = bracket_ticks(ticks)) +
-    labs(title = sprintf("(b) Fish reaching memorable length at U = %d%%", round(100 * U))) +
-    th_cmp() + theme(legend.text = element_text(margin = margin(r = 12)))
-  plot_grid(pa, pb, ncol = 1)
+    labs(title = sprintf("(b) Fish reaching memorable length at U = %d%%", round(100 * U)),
+         caption = sprintf("Main minimum lengths: %s. Moderate growth, deterministic.",
+                           paste(sprintf("%s %d mm", species_name[fig_species], cmp_limit[fig_species]),
+                                 collapse = ", "))) +
+    theme(plot.caption = element_text(hjust = 0, size = 7.5))
+  plot_grid(pa, pb, ncol = 1, rel_heights = c(0.85, 1))
 }
 
 
