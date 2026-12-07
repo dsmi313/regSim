@@ -35,12 +35,16 @@
 #'   the outputs that need them.
 #' @param progress_fn Optional \code{function(u_idx, n_points)} called once per
 #'   exploitation rate (e.g. to drive a Shiny progress bar).
+#' @param release_legal,sr_model,rec_rho,rec_pattern Voluntary release,
+#'   stock-recruitment curve, recruitment autocorrelation and recruitment
+#'   pattern, passed to \code{\link{run_population_simulation}}.
 #'
 #' @return A data.frame with one row per exploitation rate and columns
 #'   \code{U}; \code{<metric>_mean}, \code{<metric>_sd} and \code{<metric>_n}
 #'   (replicates with a value) for each output in \code{\link{metric_info}}
 #'   (mean and sd are \code{NA} and n is 0 when no replicate has a value);
-#'   and mean and sd of recruitment and total yield.
+#'   and mean and sd of recruitment and total yield. Total yield is yearly
+#'   harvest (kg): YPR, which is per unfished recruit, times \code{Ro}.
 #' @importFrom stats sd
 #' @export
 run_yield_curve <- function(bin_midpoints, length_bins,
@@ -63,7 +67,11 @@ run_yield_curve <- function(bin_midpoints, length_bins,
                             quality_bins       = NULL,
                             preferred_bins     = NULL,
                             rsd_bins           = NULL,
-                            length_ref         = NULL) {
+                            length_ref         = NULL,
+                            release_legal      = 0,
+                            sr_model           = "bevholt",
+                            rec_rho            = 0,
+                            rec_pattern        = NULL) {
   n_points <- length(U_values)
   metrics  <- metric_info()$metric
   rows     <- vector("list", n_points)
@@ -91,7 +99,11 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       ddg_tau            = ddg_tau,
       mean_length_at_age = mean_length_at_age,
       vbk                = vbk,
-      collect_full_output = FALSE
+      collect_full_output = FALSE,
+      release_legal      = release_legal,
+      sr_model           = sr_model,
+      rec_rho            = rec_rho,
+      rec_pattern        = rec_pattern
     )
 
     df  <- sim_out$sim_df
@@ -103,7 +115,9 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       row[[paste0(m, "_sd")]]   <- if (ok) sd(x,   na.rm = TRUE) else NA_real_
       row[[paste0(m, "_n")]]    <- sum(!is.na(x))
     }
-    total_yield_vals     <- df$YPR * df$Recruit
+    # YPR is per unfished recruit (regSim 0.3.0), so yearly harvest is YPR
+    # times Ro; lost recruitment is already in YPR.
+    total_yield_vals     <- df$YPR * df$Ro
     row$Recruit_mean     <- mean(df$Recruit, na.rm = TRUE)
     row$Recruit_sd       <- sd(df$Recruit,   na.rm = TRUE)
     row$TotalYield_mean  <- mean(total_yield_vals, na.rm = TRUE)

@@ -25,6 +25,7 @@ metric_info <- function() {
     m("YPR",  "YPR (kg)", "core", "Harvest weight per unfished recruit (kg)"),
     m("SPR",  "SPR",      "core", "Egg production relative to the unfished level",
       "0.30 is a common warning level"),
+    m("BB0",  "B/B0",     "core", "Biomass of all fish relative to the unfished level"),
     m("PSD",  "PSD",      "core", "Quality-size fish as a share of stock-size fish",
       source = "Gabelhouse (1984)"),
     m("PSDP", "PSD-P", "size", "Preferred-size fish as a share of stock-size fish",

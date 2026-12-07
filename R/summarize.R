@@ -10,8 +10,9 @@
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_YPR}, \code{all_SPR},
 #'   \code{all_PSDM}, \code{all_EggProd}, and \code{burnin_years};
-#'   \code{all_MPR} adds the MPR columns, \code{all_TPR} the TPR columns and
-#'   \code{all_PSD} and \code{all_QPR} the PSD and QPR columns).
+#'   \code{all_MPR} adds the MPR columns, \code{all_TPR} the TPR columns,
+#'   \code{all_PSD} and \code{all_QPR} the PSD and QPR columns, and
+#'   \code{all_BB0} and \code{all_Recruit} the B/B0 and recruitment columns).
 #' @param Ymax Number of years simulated.
 #'
 #' @return A data.frame with one row per year, containing mean/sd/lower/upper
@@ -64,6 +65,16 @@ summarize_timeseries <- function(sim_out, Ymax) {
   }
   ts_data$EggProd_lower <- pmax(0, ts_data$EggProd_mean - 1.96 * ts_data$EggProd_sd)
   ts_data$EggProd_upper <- ts_data$EggProd_mean + 1.96 * ts_data$EggProd_sd
+  for (nm in c("BB0", "Recruit")) {
+    x <- sim_out[[paste0("all_", nm)]]
+    if (is.null(x)) next
+    mu <- rowMeans(x, na.rm = TRUE)
+    s  <- apply(x, 1, sd, na.rm = TRUE)
+    ts_data[[paste0(nm, "_mean")]]  <- mu
+    ts_data[[paste0(nm, "_sd")]]    <- s
+    ts_data[[paste0(nm, "_lower")]] <- pmax(0, mu - 1.96 * s)
+    ts_data[[paste0(nm, "_upper")]] <- mu + 1.96 * s
+  }
   ts_data
 }
 
