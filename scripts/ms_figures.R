@@ -32,19 +32,23 @@
 #   FigS4.png   Walleye PSD, MPR and TPR violins
 #   FigS5.png   White Crappie SPR and YPR violins
 #   FigS6.png   White Crappie PSD, MPR and TPR violins
-#   FigS7.png   SPR against yield per recruit under each sensitivity setting,
-#               moderate growth
-#   FigS8.png   change from no regulation, M x 0.75
-#   FigS9.png   change from no regulation, M x 1.25
-#   FigS10.png  change from no regulation, capture length x 0.75
-#   FigS11.png  change from no regulation, capture length x 1.25
-#   FigS12.png  change from no regulation, no dome (White Crappie and Walleye)
-#   FigS13.png  change from no regulation, DD recruitment (h = 0.7)
-#   FigS14.png  change from no regulation, DD growth (tau = 1.11)
-#   FigS15.png  probability SPR < 30% under the main settings and each
+#   FigS7.png   SPR against yield per recruit, main settings, M x 0.75 and
+#               x 1.25, growth CV 0.10 and 0.20, moderate growth
+#   FigS8.png   the same, main settings, capture length x 0.75 and x 1.25, no
+#               dome, DD recruitment (h = 0.7) and DD growth (tau = 1.11)
+#   FigS9.png   change from no regulation, M x 0.75
+#   FigS10.png  change from no regulation, M x 1.25
+#   FigS11.png  change from no regulation, growth CV 0.10
+#   FigS12.png  change from no regulation, growth CV 0.20
+#   FigS13.png  change from no regulation, capture length x 0.75
+#   FigS14.png  change from no regulation, capture length x 1.25
+#   FigS15.png  change from no regulation, no dome (White Crappie and Walleye)
+#   FigS16.png  change from no regulation, DD recruitment (h = 0.7)
+#   FigS17.png  change from no regulation, DD growth (tau = 1.11)
+#   FigS18.png  probability SPR < 30% under the main settings and each
 #               sensitivity setting, slow growth (stochastic runs)
-#   FigS16.png  the same, moderate growth
-#   FigS17.png  the same, fast growth
+#   FigS19.png  the same, moderate growth
+#   FigS20.png  the same, fast growth
 
 # Work from the regSim folder: stay there if R is already in it, otherwise go
 # to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
@@ -95,10 +99,13 @@ main_files <- c(lmb_south     = "scripts/lmb_sim_results.rds",
                 white_crappie = "scripts/crappie_sim_results_dome.rds")
 risk_cols <- c("species", "scenario", "growth_preset", "U", "SPR")
 risk_sims <- list()
+risk_cv   <- list()
 s_num <- 0
 for (sp in fig_species) {
-  d <- read_results(main_files[[sp]]) |>
-    dplyr::filter(growth_cv == main_cv) |>
+  d <- read_results(main_files[[sp]])
+  # Growth CV 0.10 and 0.20 rows, kept only for the risk figures (S18 to S20)
+  risk_cv[[sp]] <- d[d$growth_cv != main_cv, c(risk_cols, "growth_cv")]
+  d <- d |> dplyr::filter(growth_cv == main_cv) |>
     mutate(scenario = short_scenario(scenario))
   for (metrics in figure_sets) {
     s_num <- s_num + 1
@@ -111,13 +118,24 @@ for (sp in fig_species) {
 }
 risk_sims <- bind_rows(risk_sims)
 save_fig(fig_spr_risk(risk_sims), "Fig7.png", 9, spr_risk_height(risk_sims))
-risk_prob <- list(mutate(spr_risk_prob(risk_sims), setting = "Main"))
-rm(risk_sims)
+risk_prob <- list(mutate(spr_risk_prob(risk_sims), setting = "Main"),
+                  bind_rows(risk_cv) |>
+                    mutate(setting = paste("Growth CV", format(growth_cv, nsmall = 2))) |>
+                    group_by(setting) |> group_modify(\(d, k) spr_risk_prob(d)) |> ungroup())
+rm(risk_sims, risk_cv)
 
-# ── Supplement, Figures S7 to S14 (deterministic sensitivity runs) ─────────
+# ── Supplement, Figures S7 to S17 (deterministic sensitivity runs) ─────────
+# The curves are split in two: biological inputs (M, growth CV), then capture
+# and density dependence. Width follows the number of columns.
 det_sens <- readRDS("scripts/deterministic_sensitivity.rds")
-s_num <- s_num + 1
-save_fig(fig_sensitivity_curves(det_sens), sprintf("FigS%d.png", s_num), 10, 6)
+curve_sets <- list(c("M_multiplier 0.75", "M_multiplier 1.25", "Growth CV 0.10", "Growth CV 0.20"),
+                   c("capture_multiplier 0.75", "capture_multiplier 1.25", "No dome",
+                     "DD recruitment", "DD growth"))
+for (cs in curve_sets) {
+  s_num <- s_num + 1
+  save_fig(fig_sensitivity_curves(det_sens, cs), sprintf("FigS%d.png", s_num),
+           1.6 + 1.05 * (length(cs) + 1), 6)
+}
 for (st in setdiff(names(sens_setting_labels), "Main")) {
   s_num  <- s_num + 1
   n_spp  <- length(unique(det_sens$species[det_sens$setting == st]))
@@ -125,8 +143,9 @@ for (st in setdiff(names(sens_setting_labels), "Main")) {
            9, if (n_spp == 3) 6.6 else 4.6)
 }
 
-# ── Supplement, Figures S15 to S17 (probability SPR < 30% by setting) ───────
-# Stochastic runs: no dome from the no-dome results files, the other settings
+# ── Supplement, Figures S18 to S20 (probability SPR < 30% by setting) ───────
+# Stochastic runs: growth CV from the main results files (above), no dome
+# from the no-dome results files, the other settings
 # from scripts/sensitivity_results.rds (several GB; only the SPR column of the
 # needed runs is kept)
 for (f in c("scripts/crappie_sim_results.rds", "scripts/walleye_sim_results.rds")) {
@@ -143,7 +162,7 @@ invisible(gc())
 risk_prob <- bind_rows(risk_prob) |> mutate(scenario = short_scenario(scenario))
 for (g in growth_levels) {
   s_num <- s_num + 1
-  save_fig(fig_spr_risk_settings(risk_prob, g), sprintf("FigS%d.png", s_num), 10, 6.5)
+  save_fig(fig_spr_risk_settings(risk_prob, g), sprintf("FigS%d.png", s_num), 11, 6.5)
 }
 
 cat("\nSaved", length(saved), "figures to 'figures':", paste(saved, collapse = ", "), "\n")
