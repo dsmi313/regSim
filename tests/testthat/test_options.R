@@ -40,7 +40,9 @@ test_that("released legal fish die at the discard rate", {
   a <- run_opt(inp, collect_full_output = FALSE, release_legal = 0.5)$sim_df
   inp2 <- inp; inp2$Vulharv_bins <- inp$Vulharv_bins * 0.5
   b <- run_opt(inp2, collect_full_output = FALSE)$sim_df
-  expect_equal(a, b, tolerance = 1e-12)
+  # (Ueff differs: its denominator is the legal fish before voluntary release)
+  keep <- setdiff(names(a), "Ueff")
+  expect_equal(a[keep], b[keep], tolerance = 1e-12)
   # More fish survive to be caught again when legal fish are released
   base <- run_opt(inp, collect_full_output = FALSE)$sim_df
   expect_gt(a$CPR, base$CPR)
@@ -183,4 +185,27 @@ test_that("release_length limits voluntary release to fish at or above it", {
   ch <- run_opt(inp, change_year = 1, regulation2 = list(release_legal = 0.6, release_length = 305))
   expect_equal(ch$sim_df$YPR, big$YPR, tolerance = 1e-10)
   expect_error(run_opt(inp, release_legal = 0.5, release_length = -1), "release_length")
+})
+
+test_that("Ueff is U x (1 - release) for fully vulnerable legal fish", {
+  inp <- opt_inputs(nsim = 1, rec_cv = 0)
+  # Knife-edge, fully vulnerable legal fish: every bin legal and catchable
+  inp$Vulcap_bins[] <- 1; inp$Vulharv_bins[] <- 1
+  for (r in c(0, 0.1, 0.55)) {
+    inp$U <- 0.4
+    o <- run_opt(inp, release_legal = r, collect_full_output = FALSE)$sim_df
+    expect_equal(o$Ueff, 0.4 * (1 - r), tolerance = 1e-10, info = r)
+    f <- run_opt(inp, release_legal = r, collect_full_output = TRUE)$sim_df
+    expect_equal(f$Ueff, o$Ueff, tolerance = 1e-10)
+  }
+  # With partial vulnerability it is a weighted share, below U, and 0 at U = 0
+  inp2 <- opt_inputs(nsim = 1, rec_cv = 0)
+  o <- run_opt(inp2, release_legal = 0.1, collect_full_output = FALSE)$sim_df
+  expect_true(o$Ueff > 0 && o$Ueff <= 0.34 * 0.9 + 1e-12)
+  inp0 <- inp2; inp0$U <- 0
+  expect_equal(run_opt(inp0, collect_full_output = FALSE)$sim_df$Ueff, 0)
+  # Releasing only big fish: Ueff between no release and releasing every legal fish
+  big <- run_opt(inp2, release_legal = 0.6, release_length = 305, collect_full_output = FALSE)$sim_df$Ueff
+  expect_gt(big, run_opt(inp2, release_legal = 0.6, collect_full_output = FALSE)$sim_df$Ueff)
+  expect_lt(big, run_opt(inp2, collect_full_output = FALSE)$sim_df$Ueff)
 })

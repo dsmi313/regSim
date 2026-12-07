@@ -51,6 +51,8 @@ metric_info <- function() {
     m("TPR",  "TPR",      "core", "Trophy-size fish in the population per 100 recruits"),
     m("MeanLengthHarvested", "Mean length harvested (mm)", "size",
       "Mean length of harvested fish (mm)"),
+    m("Ueff", "Effective exploitation (Ueff)", "catch",
+      "Legal fish harvested as a share of the legal fish anglers could catch (before voluntary release): U x (1 - release) for fully vulnerable legal fish"),
     m("HPR",  "Harvested per 100 recruits", "catch", "Fish harvested per 100 recruits"),
     m("CPR",  "Caught per 100 recruits", "catch",
       "Fish caught, harvested or released, per 100 recruits", source = "Ahrens et al. (2020)"),
@@ -175,19 +177,24 @@ harvest_indicators_one <- function(h, mids, edges, ref) {
 # (as harvest is computed), summed over the final years; `Rsum` is unfished
 # recruitment (Ro) times the number of those years, so the outputs are per
 # unfished recruit. Returns one row per
-# replicate: preferred fish per 100 recruits, angler catch per 100 recruits,
+# replicate: preferred fish per 100 recruits, effective exploitation (Ueff:
+# fish harvested over the legal fish anglers could catch, `Vulharv_legal` being
+# the harvest curve before voluntary release), angler catch per 100 recruits,
 # and the length-based indicators of the harvest.
 pooled_metrics <- function(Npool, Rsum, bin_midpoints, length_bins,
                            Vulcap_bins, Vulharv_bins, U, DisMort,
                            trophyvul_bins, trophy_bins, has_tpr,
-                           preferred_bins, has_pref, length_ref) {
+                           preferred_bins, has_pref, length_ref,
+                           Vulharv_legal = Vulharv_bins) {
   Npool <- as.matrix(Npool)
   Rs    <- pmax(1, Rsum)
   per100 <- function(w) 100 * colSums(Npool * w) / Rs
   catch_w <- Vulcap_bins * U
   harv_w  <- Vulharv_bins * U
+  legal <- colSums(Npool * Vulharv_legal)
   out <- data.frame(
     PPR  = if (has_pref) per100(preferred_bins) else NA_real_,
+    Ueff = ifelse(legal > 0, colSums(Npool * harv_w) / legal, NA_real_),
     HPR  = per100(harv_w),
     CPR  = per100(catch_w),
     MCPR = per100(catch_w * trophyvul_bins),

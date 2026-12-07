@@ -53,7 +53,7 @@ test_that("all species presets contain required fields", {
   required <- c("wl_a", "wl_b", "mat_size", "memorable_size", "stock_size",
                 "quality_size", "preferred_size", "trophy_size", "linf", "vbk", "t0", "nat_mort",
                 "rec_cv", "amax", "ymax", "capsize",
-                "fec_exp", "eggs_per_kg", "female_frac", "mat_sd", "label")
+                "fec_exp", "eggs_per_kg", "female_frac", "mat_sd", "release_legal", "label")
   species <- c("white_crappie", "black_crappie", "walleye",
                "lmb_north", "lmb_south", "smb", "channel_catfish", "blue_catfish")
   for (sp in species) {
@@ -67,7 +67,7 @@ test_that("all species presets contain required fields", {
 test_that("all numeric preset values are positive", {
   species <- c("white_crappie", "black_crappie", "walleye",
                "lmb_north", "lmb_south", "smb", "channel_catfish", "blue_catfish")
-  skip_fields <- c("t0", "label")   # t0 can be negative
+  skip_fields <- c("t0", "label", "release_legal")   # t0 can be negative; release can be 0
   for (sp in species) {
     p <- get_species_preset(sp)
     for (f in setdiff(names(p), skip_fields)) {
@@ -130,4 +130,10 @@ test_that("preset length categories come from FSA's PSDlit", {
                                    "memorable_size", "trophy_size")])),
                  unname(v[c("stock", "quality", "preferred", "memorable", "trophy")]), info = k)
   }
+})
+
+test_that("release defaults: 0.10 crappie and Walleye, 0.55 Largemouth Bass", {
+  rel <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10, lmb_north = 0.55,
+           lmb_south = 0.55, smb = 0, channel_catfish = 0, blue_catfish = 0)
+  for (sp in names(rel)) expect_equal(get_species_preset(sp)$release_legal, rel[[sp]], info = sp)
 })

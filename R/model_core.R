@@ -387,7 +387,10 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #' @param Ymax Number of years to simulate.
 #' @param Ro Unfished recruitment (number of age-1 fish).
 #' @param rec_cv Recruitment coefficient of variation. \code{0} is deterministic.
-#' @param U Exploitation rate (proportion of harvestable fish removed annually).
+#' @param U Annual catch rate: the share of fully vulnerable fish caught each
+#'   year. Legal fish not released are harvested, so with voluntary release
+#'   (\code{release_legal}) effective exploitation is about
+#'   \code{U * (1 - release_legal)} (reported as \code{Ueff}).
 #' @param DisMort Discard (release) mortality rate.
 #' @param nsim Number of stochastic replicates.
 #' @param enable_ddr Logical; use Beverton-Holt density-dependent recruitment.
@@ -509,7 +512,9 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   preferred to memorable, memorable to trophy), \code{BB0} (biomass of all
 #'   fish relative to the unfished equilibrium, the mean of the yearly ratios
 #'   over the final 50 years, like \code{SPR}), \code{PPR}
-#'   (preferred fish per 100 recruits, like \code{MPR}); angler catch per 100
+#'   (preferred fish per 100 recruits, like \code{MPR}), \code{Ueff}
+#'   (effective exploitation: legal fish harvested over the legal fish
+#'   anglers could catch, before voluntary release); angler catch per 100
 #'   recruits (\code{HPR} harvested, \code{CPR} caught, \code{MCPR} and
 #'   \code{TCPR} memorable and trophy fish caught, \code{DPR} dead discards);
 #'   the length-based indicators of the harvest (\code{Pmat}, \code{Popt},
@@ -574,6 +579,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # are released and die at DisMort, as the discard terms below already do
   # for every caught fish that is not harvested.
   Vulharv_in   <- Vulharv_bins
+  Vulharv_legal <- Vulharv_in   # legal fish anglers could catch, before voluntary release
   Vulharv_bins <- Vulharv_bins * (1 - release_share(bin_midpoints, release_legal, release_length))
   # Regulation change part way through: the second regulation's settings,
   # with anything not given carried over from the first.
@@ -598,7 +604,8 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     check_share(DisMort2, "regulation2$DisMort")
     check_share(rel2, "regulation2$release_legal")
     Vulcap2  <- pick("Vulcap_bins", Vulcap_bins)
-    Vulharv2 <- pick("Vulharv_bins", Vulharv_in) * (1 - release_share(bin_midpoints, rel2, rlen2))
+    Vulharv_legal2 <- pick("Vulharv_bins", Vulharv_in)
+    Vulharv2 <- Vulharv_legal2 * (1 - release_share(bin_midpoints, rel2, rlen2))
     if (length(Vulcap2) != L_bins || length(Vulharv2) != L_bins)
       stop("regulation2 vulnerability curves must have one value per length bin.")
     # The change needs the year-by-year loop
@@ -638,9 +645,11 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     pm <- pooled_metrics(Npool, Rsum, bin_midpoints, length_bins,
                          Vulcap_bins, Vulharv_bins, U, DisMort,
                          trophyvul_bins, trophy_bins, has_tpr,
-                         preferred_bins, has_pref, length_ref)
+                         preferred_bins, has_pref, length_ref, Vulharv_legal)
     sim_df[cols, names(pm)] <- pm
-    sim_df
+    # Ueff sits after BB0 on every code path
+    nm <- setdiff(names(sim_df), "Ueff")
+    sim_df[append(nm, "Ueff", after = match("BB0", nm))]
   }
 
   # --- Fishing mortality derived quantities -----------------------------------
@@ -1366,6 +1375,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # at the end of the run
   if (has_change) {
     Vulcap_bins <- Vulcap2; Vulharv_bins <- Vulharv2; U <- U2; DisMort <- DisMort2
+    Vulharv_legal <- Vulharv_legal2
   }
   sim_df <- fill_pooled(sim_df, seq_len(nsim), Npool_all, Rsum_all)
   sim_df <- add_incremental(sim_df)

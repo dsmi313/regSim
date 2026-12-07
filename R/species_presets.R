@@ -14,6 +14,12 @@
 #' \code{\link{psd_lengths}} (\code{FSA::psdVal()}); for every preset species
 #' PSDlit gives the Gabelhouse (1984) metric lengths.
 #'
+#' \code{release_legal} is the default share of legal fish caught that anglers
+#' release voluntarily (0.10 crappie and Walleye, 0.55 Largemouth Bass, 0 for
+#' Smallmouth Bass and the catfishes); with it, \code{U} is the share of
+#' fully vulnerable fish caught and effective exploitation is about
+#' \code{U * (1 - release_legal)}.
+#'
 #' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 #' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
 #' (Serns and Kempinger 1981), which have size-specific angler return data. For
@@ -223,8 +229,22 @@ get_species_preset <- function(species) {
   # Length categories from FSA's PSDlit table
   p[c("stock_size", "quality_size", "preferred_size", "memorable_size", "trophy_size")] <-
     as.list(psd_lengths(psd_name[[species]]))
+  p$release_legal <- release_default[[species]]
   p
 }
+
+# Default share of legal fish caught that anglers release voluntarily.
+# Largemouth Bass: Myers et al. (2008, NAJFM 28:428-433) creel release rates of
+# legal fish since 1998 run 0.43-0.58 (Toledo Bend) to 0.77-0.81 (Sam Rayburn)
+# and above 0.90 at slot-limit lakes; 0.55 is the default and 0.90 the high
+# release scenario. Crappie: TPWD survey reports give 1% (Sam Rayburn
+# 2010-2011) and 6% (Lake Fork 2020-2021) of legal crappie released. Walleye:
+# low voluntary release of a food fish (Fayram 2003, NAJFM 23:619-624; Gaeta
+# et al. 2013, NAJFM 33:606-614). Smallmouth Bass and catfishes: 0 (no default
+# chosen).
+release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
+                     lmb_north = 0.55, lmb_south = 0.55, smb = 0,
+                     channel_catfish = 0, blue_catfish = 0)
 
 # Species name in FSA::PSDlit for each preset
 psd_name <- c(white_crappie = "White Crappie", black_crappie = "Black Crappie",
