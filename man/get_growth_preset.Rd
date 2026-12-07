@@ -27,7 +27,8 @@ default for a given species under a slow, moderate, or fast growth scenario.
 \details{
 Natural mortality defaults follow species-specific conventions:
 \itemize{
-  \item Crappie (white, black) and Walleye: Then et al.'s (2015, ICES J.
+  \item Crappie (white, black), Walleye and catfish (channel, blue): Then
+    et al.'s (2015, ICES J.
     Mar. Sci. 72:82-92) modified Pauly length equation without temperature,
     \eqn{M = 4.118 K^{0.73} L_\infty^{-0.33}} with \eqn{L_\infty} in cm
     (method \code{"PaulyLNoT"} in \code{FSA::metaM()}), rounded to 0.001,
@@ -40,8 +41,5 @@ Natural mortality defaults follow species-specific conventions:
     southern Largemouth Bass. A growth-based default is
     deliberately \emph{not} used for these two species (see the note at the
     \code{lmb_north}/\code{lmb_south}/\code{smb} entries below).
-  \item Channel and Blue Catfish: \eqn{M = 1.5 K}, the M/K ratio Jensen
-    (1996, Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the
-    Beverton and Holt life history invariants.
 }
 }

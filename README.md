@@ -186,10 +186,10 @@ again:
 | `psd_lengths()`, `psd_species()` | `FSA::psdVal()`, `FSA::PSDlit` | Gabelhouse length categories for any listed species |
 
 The species presets also come from FSA: their length categories from
-`FSA::PSDlit`, and the crappie and Walleye natural mortality from
+`FSA::PSDlit`, and the crappie, Walleye and catfish natural mortality from
 `FSA::metaM()` (Then et al.'s 2015 modified Pauly length equation,
 `PaulyLNoT`), so M changes with growth. Black bass keep the Beamesderfer and
-North (1995) M and the catfishes M = 1.5K (Jensen 1996).
+North (1995) M.
 
 `scripts/rfams_complements.R` draws a regSim figure for each figure in the
 rFAMS articles, plus figures for the options below (`figures/rfams/`), and

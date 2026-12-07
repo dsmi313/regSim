@@ -24,11 +24,11 @@
 # Linf goes with low K. Linf is rounded to 1 mm, K to 0.001 and t0 to 0.01
 # (halves round up, as in Excel).
 #
-# Natural mortality: for crappies and Walleye, Then et al.'s (2015) modified
-# Pauly length equation from FSA::metaM(method = "PaulyLNoT"),
-# M = 4.118 K^0.73 Linf^-0.33 with Linf in cm, rounded to 0.001; M = 1.5 K
-# for the catfishes (Jensen 1996); and the Beamesderfer and North (1995)
-# Table 2 means for black bass (0.46 Largemouth Bass, 0.43 Smallmouth Bass).
+# Natural mortality: for crappies, Walleye and the catfishes, Then et al.'s
+# (2015) modified Pauly length equation from FSA::metaM(method = "PaulyLNoT"),
+# M = 4.118 K^0.73 Linf^-0.33 with Linf in cm, rounded to 0.001; for black
+# bass, the Beamesderfer and North (1995) Table 2 means (0.46 Largemouth Bass,
+# 0.43 Smallmouth Bass).
 
 # Works when run from this folder or from the regSim repository root.
 rec_path <- "growth_records.csv"
@@ -40,9 +40,8 @@ round_half_up <- function(x, digits = 0) sign(x) * floor(abs(x) * 10^digits + 0.
 
 m_rule <- function(species, K, linf) {
   switch(species,
-         white_crappie = , black_crappie = , walleye =
+         white_crappie = , black_crappie = , walleye = , channel_catfish = , blue_catfish =
            round_half_up(FSA::metaM("PaulyLNoT", K = K, Linf = linf / 10, verbose = FALSE)$M, 3),
-         channel_catfish = , blue_catfish = 1.5 * K,
          lmb_north = , lmb_south = 0.46,
          smb = 0.43)
 }

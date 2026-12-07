@@ -15,7 +15,7 @@ test_that("white crappie preset has correct biological parameters", {
 })
 
 test_that("black bass use fixed species-median M (Beamesderfer & North 1995)", {
-  # Not the Jensen M = 1.5 * K default; M is independent of K for these species.
+  # Not the growth-based PaulyLNoT M of the other species; M is independent of K here.
   expect_equal(get_species_preset("lmb_north")$nat_mort, 0.46)
   expect_equal(get_species_preset("lmb_south")$nat_mort, 0.46)
   expect_equal(get_species_preset("smb")$nat_mort, 0.43)

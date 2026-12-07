@@ -21,15 +21,17 @@
   age and length), `length_reach()` (fish per recruit reaching lengths of
   interest), `length_limit_grid()` (outputs over minimum length and U), and
   `transition_years()` (years to a new level after a change).
-* Natural mortality presets for crappie and Walleye now come from growth with
+* Natural mortality presets for crappie, Walleye and catfish now come from growth with
   Then et al.'s (2015) modified Pauly length equation without temperature
   (`FSA::metaM()` method `"PaulyLNoT"`: M = 4.118 K^0.73 Linf^-0.33, Linf in
   cm), rounded to 0.001. FSA's documentation gives it as their preferred
   method when maximum age is not known. Slow, moderate and fast M: White
   Crappie 0.570, 0.620, 0.967 (was M = K: 0.325, 0.374, 0.691); Black Crappie
   0.353, 0.441, 0.704 (was 0.184, 0.243, 0.447); Walleye 0.320, 0.382, 0.486
-  (was 1.5K: 0.324, 0.393, 0.513). Black bass (Beamesderfer and North 1995)
-  and catfish (1.5K) M are unchanged. Crappie and Walleye results change.
+  (was 1.5K: 0.324, 0.393, 0.513); Channel Catfish 0.197, 0.288, 0.385 (was
+  1.5K: 0.177, 0.251, 0.342); Blue Catfish 0.092, 0.130, 0.151 (was 1.5K:
+  0.077, 0.119, 0.143). Black bass M (Beamesderfer and North 1995) is
+  unchanged. Crappie, Walleye and catfish results change.
 * Species presets take their stock, quality, preferred, memorable and trophy
   lengths from FSA's PSDlit table (`psd_lengths()`), which gives Gabelhouse
   (1984) as the source for every preset species. The lengths are the same as

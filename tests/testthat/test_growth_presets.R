@@ -12,26 +12,15 @@ test_that("white crappie moderate matches the species default", {
   expect_equal(gp$nat_mort, 0.620)
 })
 
-test_that("crappie and Walleye presets take M from FSA's PaulyLNoT", {
+test_that("crappie, Walleye and catfish presets take M from FSA's PaulyLNoT", {
   # Then et al. (2015) modified Pauly length equation, Linf in cm, rounded to 0.001
   skip_if_not_installed("FSA")
-  for (sp in c("white_crappie", "black_crappie", "walleye")) {
+  for (sp in c("white_crappie", "black_crappie", "walleye", "channel_catfish", "blue_catfish")) {
     for (pr in c("slow", "moderate", "fast")) {
       gp <- get_growth_preset(sp, pr)
       m <- FSA::metaM("PaulyLNoT", K = gp$vbk, Linf = gp$linf / 10, verbose = FALSE)$M
       expect_equal(gp$nat_mort, round(m, 3), info = paste(sp, pr))
       expect_equal(m, 4.118 * gp$vbk^0.73 * (gp$linf / 10)^-0.33, info = paste(sp, pr))
-    }
-  }
-})
-
-test_that("catfish presets use M = 1.5 * K convention", {
-  # Black bass (lmb_north, lmb_south, smb) use a fixed species-median M from
-  # Beamesderfer and North (1995); crappie and Walleye use PaulyLNoT.
-  for (sp in c("channel_catfish", "blue_catfish")) {
-    for (pr in c("slow", "moderate", "fast")) {
-      gp <- get_growth_preset(sp, pr)
-      expect_equal(gp$nat_mort, 1.5 * gp$vbk, info = paste(sp, pr))
     }
   }
 })

@@ -216,7 +216,8 @@ of size-structure indices as a measure of stability.
 **Jensen 1996.** Jensen, A.L. 1996. Beverton and Holt life history
 invariants result from optimal trade-off of reproduction and survival.
 Canadian Journal of Fisheries and Aquatic Sciences 53:820-822.
-Why: M = 1.5K for the catfishes.
+Why: the M/K ratio of 1.5, which the black bass notes compare with Idaho
+catch-curve M/K ratios. It set Walleye and catfish M before regSim 0.4.0.
 
 **Kelley 1962.** Kelley, J.W. 1962. Sexual maturity and fecundity of the
 largemouth bass in Maine. Transactions of the American Fisheries Society
@@ -318,7 +319,7 @@ permission, so the data are built at run time and not stored in regSim.
 0.10.2. https://CRAN.R-project.org/package=FSA
 Why: the Gabelhouse length categories for every species preset (PSDlit,
 psdVal), natural mortality estimators (metaM), including the PaulyLNoT
-equation behind the crappie and Walleye default M, von Bertalanffy fits to
+equation behind the crappie, Walleye and catfish default M, von Bertalanffy fits to
 uploaded age and length data (findGrowthStarts, makeGrowthFun) and the
 weight-length bias correction (logbtcf).
 
@@ -421,7 +422,7 @@ recruitment CV of 0.8; the 30% SPR reference line.
 2015. Evaluating the predictive performance of empirical estimators of
 natural mortality rate using information on over 200 fish species. ICES
 Journal of Marine Science 72:82-92.
-Why: the default natural mortality for crappie and Walleye, their modified
+Why: the default natural mortality for crappie, Walleye and catfish, their modified
 Pauly length equation without temperature (PaulyLNoT in FSA::metaM(),
 M = 4.118 K^0.73 Linf^-0.33 with Linf in cm), which FSA's documentation gives
 as their preferred method when maximum age is not known; regSim's maximum age

@@ -5,7 +5,8 @@
 #'
 #' Natural mortality defaults follow species-specific conventions:
 #' \itemize{
-#'   \item Crappie (white, black) and Walleye: Then et al.'s (2015, ICES J.
+#'   \item Crappie (white, black), Walleye and catfish (channel, blue): Then
+#'     et al.'s (2015, ICES J.
 #'     Mar. Sci. 72:82-92) modified Pauly length equation without temperature,
 #'     \eqn{M = 4.118 K^{0.73} L_\infty^{-0.33}} with \eqn{L_\infty} in cm
 #'     (method \code{"PaulyLNoT"} in \code{FSA::metaM()}), rounded to 0.001,
@@ -18,9 +19,6 @@
 #'     southern Largemouth Bass. A growth-based default is
 #'     deliberately \emph{not} used for these two species (see the note at the
 #'     \code{lmb_north}/\code{lmb_south}/\code{smb} entries below).
-#'   \item Channel and Blue Catfish: \eqn{M = 1.5 K}, the M/K ratio Jensen
-#'     (1996, Can. J. Fish. Aquat. Sci. 53:820-822, eq. 8) derived from the
-#'     Beverton and Holt life history invariants.
 #' }
 #'
 #' @param species Species key, one of \code{"white_crappie"},
@@ -43,7 +41,7 @@ get_growth_preset <- function(species, preset) {
   # and K are negatively correlated among populations, so large Linf goes with
   # low K.
   presets <- list(
-    # Crappie and Walleye: M from growth with Then et al.'s (2015) modified
+    # Crappie, Walleye and catfish: M from growth with Then et al.'s (2015) modified
     # Pauly length equation, FSA::metaM(method = "PaulyLNoT"):
     # M = 4.118 K^0.73 Linf^-0.33 with Linf in cm, rounded to 0.001
     # (inst/extdata/growth_defaults.R computes these with FSA).
@@ -74,8 +72,8 @@ get_growth_preset <- function(species, preset) {
     ),
     # Black bass (lmb_north, lmb_south, smb): fixed M from Beamesderfer and North
     # (1995, NAJFM 15:688-704, Table 2 means), NOT a growth-based M like the
-    # Pauly equation used for crappie and Walleye or the Jensen M = 1.5 K used
-    # for the catfishes. Jensen's 1.5 coefficient ties M to
+    # Pauly equation used for the other species. Jensen's (1996) M = 1.5 K
+    # ratio would also tie M to
     # growth, but B&N could not find a significant relationship between natural
     # mortality and growth rate (M estimates for 40 largemouth and 29
     # smallmouth bass populations), and M from Pauly's (1980) regression ran
@@ -116,18 +114,17 @@ get_growth_preset <- function(species, preset) {
       moderate = list(linf = 525, vbk = 0.170, t0 = -0.33, nat_mort = 0.43),
       fast     = list(linf = 507, vbk = 0.210, t0 =  0.03, nat_mort = 0.43)
     ),
-    # Catfishes: M = 1.5 * K (Jensen 1996, CJFAS 53:820-822)
     # Channel Catfish: quartiles of 16 FishBase records (t0 from the 13 with t0)
     channel_catfish = list(
-      slow     = list(linf = 888, vbk = 0.118, t0 = -0.89, nat_mort = 0.118 * 1.5),
-      moderate = list(linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.167 * 1.5),
-      fast     = list(linf = 500, vbk = 0.228, t0 = -0.50, nat_mort = 0.228 * 1.5)
+      slow     = list(linf = 888, vbk = 0.118, t0 = -0.89, nat_mort = 0.197),
+      moderate = list(linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.288),
+      fast     = list(linf = 500, vbk = 0.228, t0 = -0.50, nat_mort = 0.385)
     ),
     # Blue Catfish: quartiles of 9 FishBase records (t0 from the 8 with t0)
     blue_catfish = list(
-      slow     = list(linf = 1396, vbk = 0.051, t0 = -1.83, nat_mort = 0.051 * 1.5),
-      moderate = list(linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.079 * 1.5),
-      fast     = list(linf = 1234, vbk = 0.095, t0 = -0.72, nat_mort = 0.095 * 1.5)
+      slow     = list(linf = 1396, vbk = 0.051, t0 = -1.83, nat_mort = 0.092),
+      moderate = list(linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.130),
+      fast     = list(linf = 1234, vbk = 0.095, t0 = -0.72, nat_mort = 0.151)
     )
   )
 

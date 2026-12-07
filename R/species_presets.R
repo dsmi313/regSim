@@ -100,7 +100,7 @@ get_species_preset <- function(species) {
       wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N could not
+      # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
       # rate (M estimates for 40 largemouth bass populations), and M from
       # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
@@ -129,7 +129,7 @@ get_species_preset <- function(species) {
       wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N could not
+      # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
       # rate (M estimates for 40 largemouth bass populations), and M from
       # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
@@ -155,7 +155,7 @@ get_species_preset <- function(species) {
       wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.39), NOT the Jensen M = 1.5 K default. B&N could not
+      # mean; median 0.39), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
       # rate (M estimates for 29 smallmouth bass populations), and M from
       # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
@@ -179,9 +179,10 @@ get_species_preset <- function(species) {
     channel_catfish = list(
       wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356,
       harvlim = 305,
-      # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
-      linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.167 * 1.5,
+      linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.288,
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
       # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb and 12,637
@@ -199,9 +200,10 @@ get_species_preset <- function(species) {
     blue_catfish = list(
       wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490,
       harvlim = 305,
-      # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
-      linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.079 * 1.5,
+      linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.130,
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
