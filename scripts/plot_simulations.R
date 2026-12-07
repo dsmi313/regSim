@@ -52,65 +52,23 @@ Ucat_levels   <- c("Low", "Moderate", "High")
 # ===========================================================================
 
 species_config <- list(
-
-  # ── White crappie ───────────────────────────────────────────────────────
-  crappie = list(
-    label        = "White crappie",
-    rds          = "scripts/crappie_sim_results.rds",
-    scen_levels  = c(
-      "Min. length 254 mm (10 in.)",
-      "Max. length 305 mm (12 in.)",
-      "No regulation",
-      "Slot 254-356 mm (10-14 in.)"
-    ),
-    scen_colors  = c(
-      "Min. length 254 mm (10 in.)" = "#1b7837",
-      "Max. length 305 mm (12 in.)" = "#762a83",
-      "No regulation"               = "#878787",
-      "Slot 254-356 mm (10-14 in.)" = "#d6604d"
-    ),
-    growth_filter = "moderate",
-    target_U      = c(0.30, 0.50, 0.70)
-  ),
-
-  # ── Walleye ─────────────────────────────────────────────────────────────
-  walleye = list(
-    label        = "Walleye",
-    rds          = "scripts/walleye_sim_results.rds",
-    scen_levels  = c(
-      "Min. length 356 mm (14 in.)",
-      "Min. length 457 mm (18 in.)",
-      "Harvest slot 356-457 mm"
-    ),
-    scen_colors  = c(
-      "Min. length 356 mm (14 in.)" = "#1b7837",
-      "Min. length 457 mm (18 in.)" = "#762a83",
-      "Harvest slot 356-457 mm" = "#d6604d"
-    ),
-    growth_filter = "moderate",
-    target_U      = c(0.15, 0.30, 0.50)
-  ),
-
-  # ── Largemouth bass (2x2: regulation type x mortality level) ─────────────
-  lmb = list(
-    label        = "Largemouth bass (South)",
-    rds          = "scripts/lmb_sim_results.rds",
-    scen_levels  = c(
-      "Min. length 305 mm, low mortality",
-      "Min. length 305 mm, high mortality",
-      "Protective slot 305-508 mm, low mortality",
-      "Protective slot 305-508 mm, high mortality"
-    ),
-    scen_colors  = c(
-      "Min. length 305 mm, low mortality"          = "#1b7837",
-      "Min. length 305 mm, high mortality"         = "#a6d96a",
-      "Protective slot 305-508 mm, low mortality"  = "#762a83",
-      "Protective slot 305-508 mm, high mortality" = "#c994c7"
-    ),
-    growth_filter = "moderate",
-    target_U      = c(0.10, 0.25, 0.50)
-  )
+  crappie = list(label = "White crappie", rds = "scripts/crappie_sim_results.rds",
+    scen_levels = c("No regulation", "Max. 305 mm", "Min. 254 mm", "Harvest slot 254-356 mm", "Min. 279 mm"),
+    growth_filter = "moderate", target_U = c(0.30, 0.50, 0.70)),
+  walleye = list(label = "Walleye", rds = "scripts/walleye_sim_results.rds",
+    scen_levels = c("No regulation", "Min. 457 mm", "Min. 508 mm", "Harvest slot 356-457 mm", "Harvest slot 406-559 mm"),
+    growth_filter = "moderate", target_U = c(0.15, 0.30, 0.50)),
+  lmb55 = list(label = "Largemouth bass (55% release)", rds = "scripts/lmb_sim_results.rds", release = 0.55,
+    scen_levels = c("No regulation", "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30", "Protected slot 305-508 mm, D = 0.05", "Protected slot 305-508 mm, D = 0.30"),
+    growth_filter = "moderate", target_U = c(0.10, 0.25, 0.50) * 0.45),
+  lmb90 = list(label = "Largemouth bass (90% release)", rds = "scripts/lmb_sim_results.rds", release = 0.90,
+    scen_levels = c("No regulation", "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30", "Protected slot 305-508 mm, D = 0.05", "Protected slot 305-508 mm, D = 0.30"),
+    growth_filter = "moderate", target_U = c(0.10, 0.25, 0.50) * 0.10)
 )
+for (key in names(species_config)) {
+  lv <- species_config[[key]]$scen_levels
+  species_config[[key]]$scen_colors <- setNames(c("#878787", "#1b7837", "#762a83", "#d6604d", "#c994c7")[seq_along(lv)], lv)
+}
 
 # ===========================================================================
 # SECTION 2 — PLOT BUILDER
@@ -125,7 +83,11 @@ make_species_plots <- function(cfg) {
                   fast = "Fast growth")
 
   # ---- Load + factor ordering --------------------------------------------
-  sim_df <- readRDS(cfg$rds) |>
+  sim_df <- readRDS(cfg$rds)
+  if (!all(c("Ueff", "release_legal") %in% names(sim_df)))
+    stop("Rerun simulations: results lack Ueff or release_legal: ", cfg$rds)
+  if (!is.null(cfg$release)) sim_df <- filter(sim_df, abs(release_legal - cfg$release) < 1e-9)
+  sim_df <- sim_df |>
     mutate(
       scenario      = factor(scenario,      levels = cfg$scen_levels),
       growth_preset = factor(growth_preset, levels = growth_levels),
@@ -134,8 +96,9 @@ make_species_plots <- function(cfg) {
 
   # ---- Summary table (mean / IQR / 5th-95th per combo) -------------------
   summary_df <- sim_df |>
-    group_by(scenario, growth_preset, U, U_label, U_category) |>
+    group_by(scenario, growth_preset, U, release_legal, U_label, U_category) |>
     summarise(
+      Ueff       = mean(Ueff, na.rm = TRUE),
       n          = n(),
       # SPR (egg production relative to unfished equilibrium)
       SPR_mean   = mean(SPR),
@@ -175,7 +138,7 @@ make_species_plots <- function(cfg) {
     theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
 
   # ── Figure 1: SPR vs. exploitation rate ─────────────────────────────────
-  p_spr <- ggplot(summary_df, aes(x = U, colour = scenario, fill = scenario)) +
+  p_spr <- ggplot(summary_df, aes(x = Ueff, colour = scenario, fill = scenario)) +
     geom_ribbon(aes(ymin = SPR_lo, ymax = SPR_hi), alpha = 0.20, colour = NA) +
     geom_line(aes(y = SPR_mean), linewidth = 0.9) +
     geom_hline(yintercept = 0.30, linetype = "dashed",
@@ -187,13 +150,13 @@ make_species_plots <- function(cfg) {
     scale_fill_manual(  values = cfg$scen_colors, name = "Regulation") +
     scale_y_continuous(labels = scales::percent_format()) +
     labs(title = cfg$label,
-         x = "Exploitation rate (U)",
+         x = "Effective exploitation (Ueff)",
          y = "Spawning potential ratio (SPR)",
          caption = "Ribbon = interquartile range across replicates. Dashed = 30% SPR threshold.") +
     base_theme
 
   # ── Figure 2: YPR vs. exploitation rate ─────────────────────────────────
-  p_ypr <- ggplot(summary_df, aes(x = U, colour = scenario, fill = scenario)) +
+  p_ypr <- ggplot(summary_df, aes(x = Ueff, colour = scenario, fill = scenario)) +
     geom_ribbon(aes(ymin = YPR_lo, ymax = YPR_hi), alpha = 0.20, colour = NA) +
     geom_line(aes(y = YPR_mean), linewidth = 0.9) +
     facet_wrap(~ growth_preset, ncol = 3,
@@ -202,11 +165,11 @@ make_species_plots <- function(cfg) {
     scale_colour_manual(values = cfg$scen_colors, name = "Regulation") +
     scale_fill_manual(  values = cfg$scen_colors, name = "Regulation") +
     labs(title = cfg$label,
-         x = "Exploitation rate (U)", y = "Yield per recruit (YPR)") +
+         x = "Effective exploitation (Ueff)", y = "Yield per recruit (YPR)") +
     base_theme
 
   # ── Figure 3: PSD-M vs. exploitation rate ───────────────────
-  p_psdm <- ggplot(summary_df, aes(x = U, colour = scenario, fill = scenario)) +
+  p_psdm <- ggplot(summary_df, aes(x = Ueff, colour = scenario, fill = scenario)) +
     geom_ribbon(aes(ymin = PSDM_lo, ymax = PSDM_hi), alpha = 0.20, colour = NA) +
     geom_line(aes(y = PSDM_mean), linewidth = 0.9) +
     facet_wrap(~ growth_preset, ncol = 3,
@@ -216,14 +179,14 @@ make_species_plots <- function(cfg) {
     scale_colour_manual(values = cfg$scen_colors, name = "Regulation") +
     scale_fill_manual(  values = cfg$scen_colors, name = "Regulation") +
     labs(title = cfg$label,
-         x = "Exploitation rate (U)", y = "PSD-M") +
+         x = "Effective exploitation (Ueff)", y = "PSD-M") +
     base_theme
 
   # ── Violin data: target U levels at one growth preset ───────────────────
   violin_df <- sim_df |>
-    filter(U %in% cfg$target_U, growth_preset == cfg$growth_filter) |>
-    mutate(U_facet = factor(paste0("U = ", U),
-                            levels = paste0("U = ", sort(cfg$target_U))))
+    filter(vapply(Ueff, function(x) any(abs(x - cfg$target_U) < 1e-8), logical(1)), growth_preset == cfg$growth_filter) |>
+    mutate(U_facet = factor(scales::percent(Ueff, accuracy = 0.1),
+                            levels = scales::percent(sort(cfg$target_U), accuracy = 0.1)))
 
   # ── Figure 4: SPR violins (stochastic; spread from recruitment) ─────────
   p_violin_spr <- ggplot(violin_df,

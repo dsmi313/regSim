@@ -93,7 +93,7 @@ summarise_results <- function(df, analysis) {
     unname(quantile(x, p, na.rm = TRUE))
   df |>
     mutate(analysis = analysis) |>
-    group_by(species, analysis, scenario, growth_preset, growth_cv, U, DisMort) |>
+    group_by(species, analysis, scenario, growth_preset, growth_cv, U, release_legal, DisMort) |>
     summarise(
       across(all_of(metrics),
              list(mean = na_mean,
@@ -235,7 +235,7 @@ all_summary |>
 # differences as percent change from the main result.
 main_ref <- all_summary |>
   dplyr::filter(analysis == "Main") |>
-  select(species, scenario, growth_preset, U, DisMort,
+  select(species, scenario, growth_preset, U, release_legal, DisMort,
          SPR_main = SPR_mean, YPR_main = YPR_mean, MPR_main = MPR_mean,
          TPR_main = TPR_mean, QPR_main = QPR_mean, PSD_main = PSD_mean,
          PSDM_main = PSDM_mean)
@@ -245,17 +245,18 @@ main_ref <- all_summary |>
 all_summary |>
   dplyr::filter(analysis != "Main",
          growth_cv == main_cv | grepl("^Growth CV", analysis)) |>
-  select(species, analysis, scenario, growth_preset, U, DisMort,
+  select(species, analysis, scenario, growth_preset, U, release_legal, DisMort,
          SPR_sens = SPR_mean, YPR_sens = YPR_mean, MPR_sens = MPR_mean,
          TPR_sens = TPR_mean, QPR_sens = QPR_mean, PSD_sens = PSD_mean,
          PSDM_sens = PSDM_mean) |>
-  left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "DisMort")) |>
+  left_join(main_ref, by = c("species", "scenario", "growth_preset", "U", "release_legal", "DisMort")) |>
   transmute(
     Species            = species,
     Sensitivity        = analysis,
     Scenario           = scenario,
     Growth             = growth_preset,
     U                  = U,
+    release_legal      = release_legal,
     D                  = DisMort,
     SPR_main_pct       = round(100 * SPR_main, 1),
     SPR_sens_pct       = round(100 * SPR_sens, 1),

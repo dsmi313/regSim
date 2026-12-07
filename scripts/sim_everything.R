@@ -68,8 +68,10 @@ if (is.na(run_start)) run_start <- Sys.time()
 log_line("Resume origin: ", format(run_start, "%Y-%m-%d %H:%M:%S"))
 for (i in seq_along(sim_scripts)) {
   marker <- paste0("Finished ", basename(sim_scripts[i]), " -> ", outputs[i])
+  dependencies <- c(sim_scripts[i], "scripts/sim_setup.R", list.files("R", pattern = "[.]R$", full.names = TRUE))
+  newest_dependency <- max(file.info(dependencies)$mtime, na.rm = TRUE)
   output_is_current <- file.exists(outputs[i]) && !is.na(run_start) &&
-    file.info(outputs[i])$mtime >= run_start
+    file.info(outputs[i])$mtime >= run_start && file.info(outputs[i])$mtime >= newest_dependency
   if (output_is_current && any(grepl(marker, previous, fixed = TRUE))) {
     cat("Resuming: skipping completed", sim_scripts[i], "\n")
     log_line(marker)
