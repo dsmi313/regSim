@@ -314,6 +314,7 @@ results_list <- with_progress({
     d$growth_preset <- combo$growth_preset
     d$growth_cv     <- combo$growth_cv
     d$U_label       <- combo$U_label
+    d$release_legal <- 0.10
     d$U             <- combo$U
     d$U_category    <- combo$U_category
     d$Harvlim       <- combo$Harvlim

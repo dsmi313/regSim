@@ -166,7 +166,7 @@ growth_labels <- c("slow", "moderate", "fast")
 # runs reported alongside it in Supplementary Table S1.
 cv_levels <- c(0.10, 0.15, 0.20)
 
-# Full crossing: 5 scenarios × 3 growth × 3 U × 3 growth CV = 135 combinations
+# Full crossing includes both voluntary release rates.
 combos <- merge(
   merge(
     merge(scen_params,
@@ -175,13 +175,13 @@ combos <- merge(
     U_df,
     by = character()
   ),
-  data.frame(growth_cv = cv_levels),
+  expand.grid(growth_cv = cv_levels, release_legal = c(0.55, 0.90)),
   by = character()
 )
 combos <- combos[order(combos$scenario, combos$growth_preset, combos$U, combos$growth_cv), ]
 rownames(combos) <- NULL
 
-n_combos <- nrow(combos)  # 135
+n_combos <- nrow(combos)
 
 # ── Pre-compute cached inputs (bins depend on growth_preset, gmat on
 #    growth_preset x growth CV;
@@ -251,7 +251,7 @@ for (i in seq_len(nrow(combos))) {
 }
 
 cat("Largemouth bass (South) simulation\n")
-cat("  Combinations :", n_combos, "(5 scenarios x 3 growth x 3 U x 3 growth CV)\n")
+cat("  Combinations :", n_combos, "(5 scenarios x 3 growth x 3 U x 3 growth CV x 2 release rates)\n")
 cat("  Replicates   :", nsim, "per combination\n\n")
 log_line("Started lmb_sim.R: ", n_combos, " combinations x ", nsim, " replicates, ",
          sim_workers, " workers")
@@ -294,7 +294,7 @@ results_list <- with_progress({
       Ro                  = Ro,
       rec_cv              = sp$rec_cv,
       U                   = combo$U,
-      release_legal       = 0.55,   # Myers et al. 2008; 0.90 high-release scenario still to add
+      release_legal       = combo$release_legal,
       DisMort             = combo$DisMort,
       nsim                = nsim,
       collect_full_output = FALSE
@@ -306,6 +306,7 @@ results_list <- with_progress({
     d$growth_preset <- combo$growth_preset
     d$growth_cv     <- combo$growth_cv
     d$U_label       <- combo$U_label
+    d$release_legal <- combo$release_legal
     d$U             <- combo$U
     d$U_category    <- combo$U_category
     d$Harvlim       <- combo$Harvlim
@@ -314,7 +315,7 @@ results_list <- with_progress({
     prog()
     log_combo("lmb_sim.R", i, n_combos,
               paste(combo$scenario, combo$growth_preset, sprintf("U %.2f", combo$U),
-                    sprintf("CV %.2f", combo$growth_cv), sep = " | "), t0)
+                    sprintf("CV %.2f", combo$growth_cv), sprintf("release %.2f", combo$release_legal), sep = " | "), t0)
     d
   }, future.seed = TRUE)
 })

@@ -159,7 +159,7 @@ ui <- fluidPage(
       
       # Exploitation Parameters
       h4("Exploitation Parameters"),
-      helpText(tags$small(tags$em("U = proportion of harvestable fish removed annually"))),
+      helpText(tags$small(tags$em("U = annual proportion of fully vulnerable fish caught, before voluntary release"))),
       sliderInput("exploitation", "Exploitation Rate (U):",
                   min = 0.0, max = 1.0, value = 0.34, step = 0.01),
       helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares U with the exploitation rate in rFAMS and FAMS."))),
@@ -762,10 +762,11 @@ server <- function(input, output, session) {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
     ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
-                                              "eggs_per_kg", "female_frac"))
+                                              "eggs_per_kg", "female_frac", "release_legal"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
+    updateSliderInput(session, "release_legal", value = 100 * preset$release_legal)
     updateCheckboxInput(session, "enable_dome", value = isTRUE(preset$dome_on))
     showNotification(preset$label, type = "message")
   })
@@ -1097,6 +1098,8 @@ server <- function(input, output, session) {
       cat(sprintf("  B/B0:             %.4f ± %.4f\n",
                   mean(results$BB0, na.rm = TRUE),
                   sd(results$BB0, na.rm = TRUE)))
+      cat(sprintf("  Effective exploitation (Ueff): %.4f ± %.4f\n",
+                  mean(results$Ueff, na.rm = TRUE), sd(results$Ueff, na.rm = TRUE)))
       mean_length_mm <- mean(results$MeanLengthHarvested, na.rm = TRUE)
       mean_length_inches <- mean_length_mm / 25.4
       cat(sprintf("  Mean Length Harvested: %.1f\" (%.0f mm)\n",
