@@ -10,8 +10,9 @@
 # Sensitivity runs (label in the `sensitivity` column):
 #   "Fixed M"            Crappie and Walleye, slow and fast growth only. Natural
 #                        mortality held at the moderate-growth value, so growth
-#                        scenarios no longer differ in M (crappie M = K; Walleye
-#                        M = 1.5K). Moderate growth is unchanged from the main run.
+#                        scenarios no longer differ in M (crappie and Walleye M
+#                        come from growth with the PaulyLNoT equation). Moderate
+#                        growth is unchanged from the main run.
 #   "Fecundity exp 1.0"  All three species. Fecundity proportional to weight
 #                        (isometric) instead of the preset exponents (White
 #                        Crappie 1.27, Walleye 0.95, Largemouth Bass 0.97).

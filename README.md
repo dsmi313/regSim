@@ -60,8 +60,8 @@ interface for exploring those tradeoffs without writing code.
   strong recruitment.
 - **PSD and PSD-M:** proportional size distribution: the proportion of
   stock-size fish that are quality size (PSD) or memorable size (PSD-M),
-  averaged over the final 50 years (Gabelhouse 1984 length categories; Guy et
-  al. 2007)
+  averaged over the final 50 years (Gabelhouse 1984 length categories, from
+  FSA's PSDlit table; terminology from Neumann et al. 2012)
 - **MPR (memorable fish per 100 recruits):** memorable-size fish in the
   population summed over the final 50 years, divided by unfished recruitment
   (Ro) over the same years, times 100. A per-recruit count like YPR, so unlike PSD-M it does
@@ -133,7 +133,8 @@ cannot be handled by 'cat'". `scripts/install_regsim.R` runs the same steps.
 
 That's it: no need to clone the repository or source any files manually. The
 Shiny app and all modeling functions ship inside the package. Dependencies
-(`shiny`, `dplyr`, `tidyr`, `ggplot2`, `plotly`) are installed automatically.
+(`shiny`, `dplyr`, `tidyr`, `ggplot2`, `plotly`, `FSA`, `rFAMS`) are installed
+automatically.
 
 ## Scripted use
 
@@ -167,6 +168,50 @@ From there, `make_vulnerability_curves()` turns regulation settings into
 selectivity ogives, `run_population_simulation()` runs the stochastic
 age-structured simulation, and `run_yield_curve()` sweeps exploitation to
 locate the MSY-type peak, all without launching the app.
+
+## Building on rFAMS and FSA
+
+Where rFAMS (Doll and Ogle; it replicates the yield-per-recruit and dynamic
+pool models of the Fisheries Analysis and Modeling Simulator, FAMS, in R) or
+FSA (Ogle et al.) already does a job, regSim calls it rather than doing it
+again:
+
+| regSim function | Calls | What it gives |
+|---|---|---|
+| `natural_mortality_estimates()` | `rFAMS::est_natmort()`, `FSA::metaM()` | Meta-analytic M estimates from a preset or your parameters |
+| `fams_mortality()` | `rFAMS::seeMorts()` | regSim's `U` (FAMS cf, type-1 fishery) in FAMS terms, including type-2 exploitation |
+| `make_rec_pattern()` | `rFAMS::genRecruits()` | Strong year classes for `run_population_simulation(rec_pattern = )` |
+| `fit_growth()` | `FSA::findGrowthStarts()`, `FSA::makeGrowthFun()` | Von Bertalanffy fit plus the growth CV regSim needs |
+| `fit_weight_length()` | `FSA::logbtcf()` | Weight-length fit in regSim and rFAMS units |
+| `psd_lengths()`, `psd_species()` | `FSA::psdVal()`, `FSA::PSDlit` | Gabelhouse length categories for any listed species |
+
+The species presets also come from FSA: their length categories from
+`FSA::PSDlit`, and the crappie, Walleye and catfish natural mortality from
+`FSA::metaM()` (Then et al.'s 2015 modified Pauly length equation,
+`PaulyLNoT`), so M changes with growth. Black bass keep the Beamesderfer and
+North (1995) M.
+
+`scripts/rfams_complements.R` draws a regSim figure for each figure in the
+rFAMS articles, plus figures for the options below (`figures/rfams/`), and
+`scripts/benchmark_rfams.R` compares regSim yield per recruit with
+`rFAMS::yprBH_MinLL()`. They need the `FSAdata` package for the Lake Erie
+Walleye data the rFAMS articles use. `scripts/m_estimates.R` compares every
+`FSA::metaM()` natural mortality method with the preset M for each species
+and growth rate. `scripts/erie_walleye_example.R` writes the Lake Erie
+Walleye file for the app's growth upload; it is built from FSAdata when the
+script runs and not stored here, because FSAdata gives the data's source as
+unpublished Ohio Department of Natural Resources data for educational use
+only without permission.
+
+`run_population_simulation()` also takes voluntary release of legal fish
+(`release_legal`), optionally of only fish at or above a length such as
+memorable size (`release_length`), a Ricker stock-recruitment curve (`sr_model = "ricker"`),
+autocorrelated recruitment (`rec_rho`), recruitment patterns
+(`rec_pattern`), and a regulation change part way through a run
+(`change_year`, `regulation2`), and reports biomass relative to unfished
+(`BB0`). `preset_inputs()`, `per_recruit_profile()`, `length_reach()`,
+`length_limit_grid()` and `transition_years()` build runs from the presets
+and summarize them by age, by length, over length limits, and over time.
 
 ## Case-study simulations and figures
 
@@ -230,9 +275,11 @@ chmod +x run.sh
 |---|---|
 | `inst/shiny/app.R` | Packaged Shiny app, launched by `regSim::run_app()` |
 | `app.R` | Root development copy, run with `shiny::runApp("app.R")` |
-| `R/` | Exported modeling functions for growth, vulnerability, simulation, summaries, and yield curves |
+| `R/` | Exported modeling functions for growth, vulnerability, simulation, summaries, yield curves, and the rFAMS and FSA helpers |
+| `man/`, `_pkgdown.yml`, `vignettes/articles/` | Help pages (generated from the roxygen comments with `roxygen2::roxygenise(roclets = "rd")`, which leaves the hand-kept `NAMESPACE` alone) and the pkgdown site configuration and article |
+| `inst/CITATION` | How to cite regSim (`citation("regSim")`) |
 | `inst/extdata/` | Largemouth Bass growth records and the script that refits them |
-| `scripts/` | Case-study simulations and the manuscript and supplementary figures |
+| `scripts/` | Case-study simulations, the manuscript and supplementary figures, and the rFAMS complements and benchmark |
 | `tests/` | `testthat` unit tests, run by GitHub Actions |
 
 For dependency metadata, see `DESCRIPTION`.

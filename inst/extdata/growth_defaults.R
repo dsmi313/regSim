@@ -24,11 +24,11 @@
 # Linf goes with low K. Linf is rounded to 1 mm, K to 0.001 and t0 to 0.01
 # (halves round up, as in Excel).
 #
-# Natural mortality: M = K for crappies (Smith et al. 2025: the mean of
-# several M estimators was roughly K),
-# M = 1.5 K for Walleye and the
-# catfishes (Jensen 1996), and the Beamesderfer and North (1995) Table 2
-# means for black bass (0.46 Largemouth Bass, 0.43 Smallmouth Bass).
+# Natural mortality: for crappies, Walleye and the catfishes, Then et al.'s
+# (2015) modified Pauly length equation from FSA::metaM(method = "PaulyLNoT"),
+# M = 4.118 K^0.73 Linf^-0.33 with Linf in cm, rounded to 0.001; for black
+# bass, the Beamesderfer and North (1995) Table 2 means (0.46 Largemouth Bass,
+# 0.43 Smallmouth Bass).
 
 # Works when run from this folder or from the regSim repository root.
 rec_path <- "growth_records.csv"
@@ -38,10 +38,10 @@ out_path <- file.path(dirname(rec_path), "growth_defaults.csv")
 rec <- read.csv(rec_path, stringsAsFactors = FALSE)
 round_half_up <- function(x, digits = 0) sign(x) * floor(abs(x) * 10^digits + 0.5) / 10^digits
 
-m_rule <- function(species, K) {
+m_rule <- function(species, K, linf) {
   switch(species,
-         white_crappie = , black_crappie = K,
-         walleye = , channel_catfish = , blue_catfish = 1.5 * K,
+         white_crappie = , black_crappie = , walleye = , channel_catfish = , blue_catfish =
+           round_half_up(FSA::metaM("PaulyLNoT", K = K, Linf = linf / 10, verbose = FALSE)$M, 3),
          lmb_north = , lmb_south = 0.46,
          smb = 0.43)
 }
@@ -54,10 +54,11 @@ pooled <- function(sp) {
   qK <- quantile(lk$K,       c(0.25, 0.50, 0.75))
   qT <- quantile(tt$t0,      c(0.25, 0.50, 0.75))
   K  <- round_half_up(c(qK[1], qK[2], qK[3]), 3)
+  L  <- round_half_up(c(qL[3], qL[2], qL[1]), 0)
   data.frame(species = sp, scenario = c("slow", "moderate", "fast"),
-             linf = round_half_up(c(qL[3], qL[2], qL[1]), 0), vbk = K,
+             linf = L, vbk = K,
              t0 = round_half_up(c(qT[1], qT[2], qT[3]), 2),
-             nat_mort = sapply(K, function(k) m_rule(sp, k)),
+             nat_mort = mapply(function(k, l) m_rule(sp, k, l), K, L),
              n_linf_K = nrow(lk), n_t0 = nrow(tt),
              rho_linf_K = round(cor(lk$linf_mm, lk$K, method = "spearman"), 2),
              method = "Quartiles of growth_records.csv; inverse Linf and K pairing",
@@ -68,7 +69,7 @@ direct <- function(sp) {
   d <- rec[rec$species == sp & rec$curve_role != "", ]
   d <- d[match(c("slow", "moderate", "fast"), d$curve_role), ]
   data.frame(species = sp, scenario = d$curve_role, linf = d$linf_mm, vbk = d$K, t0 = d$t0,
-             nat_mort = sapply(d$K, function(k) m_rule(sp, k)),
+             nat_mort = mapply(function(k, l) m_rule(sp, k, l), d$K, d$linf_mm),
              n_linf_K = 1, n_t0 = 1, rho_linf_K = NA,
              method = paste("Published curve:", d$source), stringsAsFactors = FALSE)
 }

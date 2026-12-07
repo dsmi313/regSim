@@ -1,3 +1,64 @@
+# regSim 0.4.0
+
+* Builds on rFAMS and FSA, now imported (FSAdata suggested):
+  `natural_mortality_estimates()` (`rFAMS::est_natmort()`, `FSA::metaM()`),
+  `fams_mortality()` (`rFAMS::seeMorts()`), `make_rec_pattern()`
+  (`rFAMS::genRecruits()`), `fit_growth()` (`FSA::findGrowthStarts()`,
+  `FSA::makeGrowthFun()`, plus the growth CV), `fit_weight_length()`, and
+  `psd_lengths()` and `psd_species()` (`FSA::psdVal()`, `FSA::PSDlit`).
+* `run_population_simulation()` options, all off by default with results and
+  random draws unchanged: `release_legal` (share of legal fish released by
+  choice; they die at `DisMort`), `release_length` (release only fish at or
+  above a length, such as memorable size), `sr_model = "ricker"` (Ricker
+  stock-recruitment in steepness form), `rec_rho` (autocorrelated log
+  recruitment deviations from the same draws), `rec_pattern` (recruitment
+  multipliers for the fished years), and `change_year` with `regulation2`
+  (a new U, discard mortality, vulnerability or release share part way
+  through a run). `sim_df` gains `BB0`, biomass of all fish relative to
+  unfished; full output gains `all_BB0` and `all_Recruit`.
+* New helpers: `preset_inputs()` (run arguments from the presets),
+  `per_recruit_profile()` (per-recruit numbers, biomass, harvest and yield by
+  age and length), `length_reach()` (fish per recruit reaching lengths of
+  interest), `length_limit_grid()` (outputs over minimum length and U), and
+  `transition_years()` (years to a new level after a change).
+* Natural mortality presets for crappie, Walleye and catfish now come from growth with
+  Then et al.'s (2015) modified Pauly length equation without temperature
+  (`FSA::metaM()` method `"PaulyLNoT"`: M = 4.118 K^0.73 Linf^-0.33, Linf in
+  cm), rounded to 0.001. FSA's documentation gives it as their preferred
+  method when maximum age is not known. Slow, moderate and fast M: White
+  Crappie 0.570, 0.620, 0.967 (was M = K: 0.325, 0.374, 0.691); Black Crappie
+  0.353, 0.441, 0.704 (was 0.184, 0.243, 0.447); Walleye 0.320, 0.382, 0.486
+  (was 1.5K: 0.324, 0.393, 0.513); Channel Catfish 0.197, 0.288, 0.385 (was
+  1.5K: 0.177, 0.251, 0.342); Blue Catfish 0.092, 0.130, 0.151 (was 1.5K:
+  0.077, 0.119, 0.143). Black bass M (Beamesderfer and North 1995) is
+  unchanged. Crappie, Walleye and catfish results change.
+* Species presets take their stock, quality, preferred, memorable and trophy
+  lengths from FSA's PSDlit table (`psd_lengths()`), which gives Gabelhouse
+  (1984) as the source for every preset species. The lengths are the same as
+  before, so no results change. The Guy et al. (2007) citation is removed;
+  PSD terminology is credited to Neumann et al. (2012).
+* Fix: `run_yield_curve()` total yield is YPR x Ro. Since 0.3.0 YPR is per
+  unfished recruit, so YPR x Recruit counted lost recruitment twice in the
+  MSY plot.
+* App (both copies): length categories from FSA's PSDlit, natural mortality
+  estimates from rFAMS and FSA, growth and weight-length fits from an
+  uploaded CSV (with a Lake Erie Walleye example file built from FSAdata),
+  recruitment patterns, Ricker stock-recruitment, voluntary release of any
+  legal fish or only memorable- or trophy-size fish, a regulation change with years to the new level, B/B0 and
+  recruits on the Results and Time Series tabs, and two new tabs: Per
+  Recruit (profiles by age and length, fish reaching lengths of interest,
+  FAMS mortality conversions) and Length Limits (a grid over minimum length
+  and U).
+* `scripts/rfams_complements.R` draws a regSim figure for each figure in the
+  rFAMS articles plus the new options, including release of memorable-size
+  fish only (C15); `scripts/benchmark_rfams.R` compares regSim yield per
+  recruit with `rFAMS::yprBH_MinLL()`; `scripts/m_estimates.R` compares every
+  `FSA::metaM()` natural mortality method with the preset M for each species
+  and growth rate (C16); `scripts/erie_walleye_example.R`
+  writes the Lake Erie Walleye example file without storing the data.
+* Help pages (`man/`), a pkgdown configuration with an article on building on
+  rFAMS and FSA, and `inst/CITATION`.
+
 # regSim 0.3.0
 
 * Per-recruit outputs are now per unfished recruit: YPR, QPR, MPR, TPR and the

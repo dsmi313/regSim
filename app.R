@@ -12,6 +12,9 @@ source("R/summarize.R")
 source("R/yield_curve.R")
 source("R/validation_checks.R")
 source("R/uncertainty.R")
+source("R/metrics.R")
+source("R/rfams_fsa.R")
+source("R/per_recruit.R")
 
 # Version shown on the About tab (from DESCRIPTION in this development copy)
 app_version <- tryCatch(read.dcf("DESCRIPTION", fields = "Version")[1, 1],
@@ -58,14 +61,47 @@ ui <- fluidPage(
       numericInput("quality_size", "Quality Size (mm):", value = 200, min = 50, max = 1000, step = 5),
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 1500, step = 5),
       numericInput("trophy_size", "Trophy Size (mm):", value = 380, min = 100, max = 1500, step = 5),
-      helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Gabelhouse 1984 length categories; Guy et al. 2007; Neumann et al. 2012)."))),
+      helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Neumann et al. 2012). Each species preset takes these lengths from FSA's PSDlit table, which gives the Gabelhouse (1984) lengths for every preset species."))),
       helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 unfished recruits (final 50 years)."))),
+      selectizeInput("psd_species", "Length categories from FSA for another species:", choices = NULL,
+                     options = list(placeholder = "Choose a species")),
+      helpText(tags$small(tags$em("Fills stock, quality, memorable and trophy sizes from FSA::psdVal() (Ogle et al.) for any species in PSDlit, for example for a Custom species."))),
       
       numericInput("nat_mort", "Natural Mortality (M):", value = 0.35, min = 0.05, max = 1.0, step = 0.01),
       helpText(tags$small(tags$em("Length-dependent natural mortality follows Lorenzen (2022), with M inversely proportional to fish length: smaller fish have higher M. The entered value is the annual instantaneous M calibrated to the abundance-weighted mean for stock-size and larger fish in the unfished population. Annual survival at each length is exp(-M)."))),
+      actionLink("show_m_estimates", "Natural mortality estimates from rFAMS and FSA"),
+      helpText(tags$small(tags$em("Estimates of adult M from the growth parameters, maximum age and weight-length exponent entered here, with rFAMS::est_natmort(), which uses FSA::metaM()."))),
       
       numericInput("rec_cv", "Recruitment CV:", value = 0.8, min = 0.0, max = 1.5, step = 0.05),
       helpText(tags$small(tags$em("Coefficient of variation for stochastic recruitment (0 = deterministic, higher = more variable)"))),
+      selectInput("rec_pattern_type", "Recruitment pattern:",
+                  choices = c("Independent years" = "none",
+                              "Autocorrelated years" = "ar1",
+                              "Strong year class every Nth year (rFAMS)" = "nth",
+                              "Strong year classes at random intervals (rFAMS)" = "randint",
+                              "Upload a recruitment series (CSV)" = "upload"),
+                  selected = "none"),
+      conditionalPanel(
+        condition = "input.rec_pattern_type == 'ar1'",
+        sliderInput("rec_rho", "Correlation between successive years (rho):",
+                    min = -0.9, max = 0.9, value = 0.5, step = 0.05)
+      ),
+      conditionalPanel(
+        condition = "input.rec_pattern_type == 'nth'",
+        numericInput("str_every", "Strong year class every (years):", value = 5, min = 2, max = 30, step = 1),
+        numericInput("str_size", "Strong year class size (times other years):", value = 3, min = 1, max = 20, step = 0.5)
+      ),
+      conditionalPanel(
+        condition = "input.rec_pattern_type == 'randint'",
+        numericInput("str_freq", "Average years between strong year classes:", value = 5, min = 2, max = 30, step = 1),
+        numericInput("str_size2", "Strong year class size (times other years):", value = 3, min = 1, max = 20, step = 0.5)
+      ),
+      conditionalPanel(
+        condition = "input.rec_pattern_type == 'upload'",
+        fileInput("rec_file", "CSV with recruits (or multipliers) by year in the first column:",
+                  accept = c(".csv", "text/csv"))
+      ),
+      helpText(tags$small(tags$em("Autocorrelation keeps the same lognormal deviations and mean but makes good and poor years come in runs. Strong year classes come from rFAMS::genRecruits() (Doll and Ogle). Patterns multiply each fished year's recruitment, scaled to average 1 so mean recruitment stays at R0, and the recruitment CV above still adds lognormal noise. An uploaded series is recycled if it is shorter than the 100 fished years."))),
       
       numericInput("R0", "Unfished Recruitment (R0):", value = 10000, min = 100, max = 1000000, step = 1000),
       helpText(tags$small(tags$em("Average recruitment in unfished equilibrium (number of age-1 fish)"))),
@@ -75,10 +111,14 @@ ui <- fluidPage(
       
       # Density-Dependent Recruitment (Experimental)
       h4("Recruitment Dynamics (Experimental)", style = "color: orange;"),
-      checkboxInput("enable_ddr", "Enable Density-Dependent Recruitment (Beverton-Holt)", value = FALSE),
+      checkboxInput("enable_ddr", "Enable Density-Dependent Recruitment", value = FALSE),
       helpText(tags$small(tags$em(tags$strong("⚠️ Experimental:"), " When disabled (default), recruitment = constant R0 with stochastic noise (traditional per-recruit model). When enabled, recruitment depends on spawning stock biomass."))),
       conditionalPanel(
         condition = "input.enable_ddr == true",
+        radioButtons("sr_model", "Stock-recruitment curve:",
+                     choices = c("Beverton-Holt" = "bevholt", "Ricker" = "ricker"),
+                     selected = "bevholt", inline = TRUE),
+        helpText(tags$small(tags$em("Both curves are set by steepness h and pass through unfished recruitment at unfished egg production. Ricker recruitment falls again when egg production is high, so moderate fishing can raise recruitment above R0 (overcompensation)."))),
         sliderInput("steepness", "Steepness (h):",
                     min = 0.5, max = 0.95, value = 0.7, step = 0.01),
         helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished spawning stock, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to spawning stock). Typical: 0.7-0.8."))),
@@ -112,12 +152,25 @@ ui <- fluidPage(
       
       numericInput("growth_cv", "Growth CV (length at age):", value = 0.15, min = 0.0, max = 1.0, step = 0.05),
       helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
+      fileInput("growth_file", "Fit growth from your fish (CSV):", accept = c(".csv", "text/csv")),
+      helpText(tags$small(tags$em("Columns age and length (mm), plus weight (g) for the weight-length fit. Growth is fitted with FSA::findGrowthStarts() and FSA::makeGrowthFun(), as in the rFAMS growth article; the growth CV is the spread of lengths around the fitted curve."))),
+      uiOutput("erie_example_ui"),
+      uiOutput("growth_fit_ui"),
       
       # Exploitation Parameters
       h4("Exploitation Parameters"),
       helpText(tags$small(tags$em("U = proportion of harvestable fish removed annually"))),
       sliderInput("exploitation", "Exploitation Rate (U):",
                   min = 0.0, max = 1.0, value = 0.34, step = 0.01),
+      helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares U with the exploitation rate in rFAMS and FAMS."))),
+      sliderInput("release_legal", "Legal fish released voluntarily (%):",
+                  min = 0, max = 100, value = 0, step = 5),
+      selectInput("release_who", "Released fish:",
+                  choices = c("Any legal size" = "all",
+                              "Memorable size and larger" = "memorable",
+                              "Trophy size and larger" = "trophy"),
+                  selected = "all"),
+      helpText(tags$small(tags$em("Share of legal fish that anglers catch and choose to release, either at any legal size or only big fish (memorable or trophy size and larger, using the lengths above). Released fish die at the discard mortality rate, like fish released because of a length limit, so catch stays the same, harvest falls and dead discards rise."))),
       
       # Vulnerability Parameters
       h4("Vulnerability & Selectivity"),
@@ -171,6 +224,17 @@ ui <- fluidPage(
         )
       ),
       
+      # Regulation change part way through a run
+      h4("Regulation Change (optional)"),
+      checkboxInput("enable_change", "Change the regulation part way through the run", value = FALSE),
+      conditionalPanel(
+        condition = "input.enable_change == true",
+        numericInput("change_year", "Fished year the new regulation starts:", value = 30, min = 1, max = 100, step = 1),
+        sliderInput("exploitation2", "New exploitation rate (U):", min = 0, max = 1, value = 0.34, step = 0.01),
+        numericInput("harvlim2", "New minimum harvest size (mm):", value = 305, min = 0, max = 2000),
+        helpText(tags$small(tags$em("From that year on, U and the minimum length (or the lower edge of a slot) change; any slot or maximum length stays. The Time Series tab marks the change and gives the years each output takes to settle at its new level. The run has 100 fished years and summaries use the last 50, so start the change by year 50 to summarize the new regulation.")))
+      ),
+
       # Mortality Parameters
       h4("Mortality"),
       helpText(tags$small(tags$em("Proportion of released fish that die"))),
@@ -232,6 +296,7 @@ ui <- fluidPage(
                  br(),
                  plotlyOutput("ypr_plot", height = "300px"),
                  plotlyOutput("spr_plot", height = "300px"),
+                 plotlyOutput("bb0_plot", height = "300px"),
                  plotlyOutput("psd_plot", height = "300px"),
                  plotlyOutput("psdm_plot", height = "300px"),
                  plotlyOutput("qpr_plot", height = "300px"),
@@ -242,7 +307,8 @@ ui <- fluidPage(
 
         tabPanel("Time Series",
                  br(),
-                 plotlyOutput("timeseries_plot", height = "1400px")
+                 uiOutput("change_info"),
+                 plotlyOutput("timeseries_plot", height = "1750px")
         ),
         
         tabPanel("Population Structure",
@@ -297,7 +363,7 @@ ui <- fluidPage(
                             tags$br(),
                             tags$strong("Red star marks MSY:"), " the maximum sustainable yield and optimal exploitation rate (U_MSY).",
                             tags$br(),
-                            tags$strong("Total Yield (blue):"), " YPR × Recruitment - the actual population-level harvest.",
+                            tags$strong("Total Yield (blue):"), " YPR × R0 - the actual population-level harvest (YPR is per unfished recruit, so lost recruitment is already in it).",
                             tags$br(),
                             tags$strong("Recruitment (green):"), " Equilibrium recruitment at each exploitation rate (with DDR if enabled).")
                  ),
@@ -325,6 +391,37 @@ ui <- fluidPage(
                  plotlyOutput("tpr_curve_plot", height = "400px")
         ),
         
+        tabPanel("Per Recruit",
+                 br(),
+                 helpText("Numbers, biomass, harvest and yield per 100 recruits by age and by length at equilibrium with the current settings and constant recruitment (regSim::per_recruit_profile()), the length-structured counterpart of the results by age from the rFAMS dynamic pool model. Fish reaching a length are counted the first year they reach it (regSim::length_reach()), like the nAt outputs of rFAMS::yprBH_MinLL(); with growth variation, some fish reach lengths their cohort's mean never does."),
+                 actionButton("run_profile", "Compute per-recruit profile", class = "btn-primary"),
+                 br(), br(),
+                 plotlyOutput("profile_age", height = "430px"),
+                 plotlyOutput("profile_length", height = "430px"),
+                 h4("Fish reaching lengths of interest (per 100 recruits)"),
+                 tableOutput("reach_table"),
+                 h4("Mortality rates in FAMS terms"),
+                 helpText("regSim takes U of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery. rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same U harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
+                 tableOutput("fams_table")
+        ),
+
+        tabPanel("Length Limits",
+                 br(),
+                 helpText("An output over a grid of minimum length limits and exploitation rates with the current settings and constant recruitment, the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here."),
+                 fluidRow(
+                   column(3, numericInput("grid_L_lo", "Shortest limit (mm):", value = 0, min = 0, step = 10)),
+                   column(3, numericInput("grid_L_hi", "Longest limit (mm):", value = 310, min = 10, step = 10)),
+                   column(3, numericInput("grid_L_by", "Step (mm):", value = 10, min = 5, step = 5)),
+                   column(3, selectInput("grid_metric", "Output:",
+                                         choices = c("SPR" = "SPR", "YPR (kg)" = "YPR", "B/B0" = "BB0",
+                                                     "Memorable fish per 100 recruits" = "MPR",
+                                                     "Trophy fish per 100 recruits" = "TPR", "PSD" = "PSD")))
+                 ),
+                 actionButton("run_grid", "Run grid", class = "btn-primary"),
+                 br(), br(),
+                 plotlyOutput("grid_plot", height = "560px")
+        ),
+
         tabPanel("About",
                  br(),
                  h3("Length-Structured Population Model with Growth Variability"),
@@ -366,11 +463,15 @@ ui <- fluidPage(
                    tags$li(strong("Growth variability:"), "Individual variation in growth using mechanistic von Bertalanffy with coefficient of variation (CV)"),
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
                    tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians (White Crappie from Smith et al. 2025)"),
-                   tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt stock-recruitment with configurable steepness"),
+                   tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt or Ricker stock-recruitment with configurable steepness"),
+                   tags$li(strong("Recruitment patterns:"), "Independent lognormal years, autocorrelated years, strong year classes from rFAMS::genRecruits(), or an uploaded series"),
+                   tags$li(strong("Voluntary release:"), "A share of legal fish released by choice, dying at the discard mortality rate"),
+                   tags$li(strong("Regulation change:"), "A new exploitation rate and minimum length part way through a run, with the years each output takes to settle"),
+                   tags$li(strong("Built on rFAMS and FSA:"), "Natural mortality estimates (rFAMS::est_natmort(), FSA::metaM()), FAMS mortality conversions (rFAMS::seeMorts()), strong year classes (rFAMS::genRecruits()), growth fits (FSA::findGrowthStarts(), FSA::makeGrowthFun()) and Gabelhouse length categories (FSA::psdVal()) come from these packages rather than being re-implemented"),
                     tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
                    tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
-                   tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie use M = K, as in Smith et al. (2025), where the mean of several M estimators (Pauly, Hoenig, Jensen, Lorenzen) was roughly equal to K; other species use M = 1.5K (Jensen 1996). M is always a directly editable input."),
+                   tags$li(strong("Mortality:"), "Natural mortality (M) and configurable discard mortality. Default M: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same M is used for northern and southern largemouth bass); crappie, Walleye and catfish use Then et al.'s (2015) modified Pauly length equation (PaulyLNoT in FSA::metaM(): M = 4.118 K^0.73 Linf^-0.33, Linf in cm), so M changes with growth. M is always a directly editable input."),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
                    tags$li(strong("Natural mortality:"), "Length-inverse (Lorenzen 2022): M falls in proportion to 1/length, ",
                            "scaled so unfished stock-size and larger fish average the adult M entered"),
@@ -383,13 +484,14 @@ ui <- fluidPage(
                  h4("Key Outputs"),
                  tags$ul(
                    tags$li(strong("YPR:"), "Yield Per Recruit (kg): harvest over the final 50 years divided by unfished recruitment (Ro) over the same years, so lost recruitment and recruitment variation show up in it"),
-                   tags$li(strong("Total Yield:"), "Population-level harvest (YPR × Recruitment)"),
+                   tags$li(strong("Total Yield:"), "Population-level harvest per year: YPR × R0, since YPR is per unfished recruit"),
                    tags$li(strong("MSY:"), "Maximum Sustainable Yield and optimal exploitation rate (U_MSY)"),
                    tags$li(strong("SPR:"), "Spawning Potential Ratio - stock egg production relative to the unfished equilibrium; values > 1 occur in favourable recruitment years"),
+                   tags$li(strong("B/B0:"), "Biomass of all fish relative to the unfished equilibrium, the mean of the yearly ratios over the final 50 years"),
                    tags$li(strong("Equilibrium Recruitment:"), "Recruits at equilibrium under DDR"),
                    tags$li(strong("Population Structure:"), "Age and length distributions with 95% prediction intervals"),
-                   tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Gabelhouse 1984 quality length by default; Guy et al. 2007; Neumann et al. 2012)"),
-                   tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984; Guy et al. 2007; Neumann et al. 2012)"),
+                   tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Neumann et al. 2012), with length categories from FSA's PSDlit table (Gabelhouse 1984 for every preset species)"),
+                   tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984 lengths from FSA's PSDlit; Neumann et al. 2012)"),
                    tags$li(strong("QPR:"), "Quality fish per 100 recruits: quality-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years (Gabelhouse 1984 quality length by default)."),
                    tags$li(strong("MPR:"), "Memorable fish per 100 recruits: memorable-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years. It is a per-recruit count like YPR, so it does not depend on how many smaller fish are present."),
                    tags$li(strong("TPR:"), "Trophy fish per 100 recruits: the same count for trophy-size fish (Gabelhouse 1984 trophy length by default).")
@@ -406,24 +508,30 @@ ui <- fluidPage(
                  shiny::tags$p("Allen, M.S. and L.E. Miranda. 1995. An evaluation of the value of harvest restrictions in managing crappie fisheries. North American Journal of Fisheries Management 15:766-772. (White Crappie slow and moderate growth.)"),
                  shiny::tags$p("Allen, M.S. and W.E. Pine III. 2000. Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation. North American Journal of Fisheries Management 20:672-682."),
                  shiny::tags$p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass, and of the Largemouth Bass state growth records.)"),
+                 shiny::tags$p("Doll, J.C., and D.H. Ogle. 2026. rFAMS: Fisheries Analysis and Modeling Simulator. R package version 0.0.5. ",
+                   a(href = "https://CRAN.R-project.org/package=rFAMS", "https://CRAN.R-project.org/package=rFAMS"),
+                   " (Natural mortality estimates, FAMS mortality conversions, strong year classes, and the yield-per-recruit benchmark.)"),
                  shiny::tags$p("Dotson, J.R., M.S. Allen, W.E. Johnson, and J. Benton. 2009. Impacts of commercial gill-net bycatch and recreational fishing on a Florida black crappie population. North American Journal of Fisheries Management 29:1454-1465. (30% SPR reference point.)"),
                  shiny::tags$p("Froese, R. and D. Pauly. Editors. 2024. FishBase. World Wide Web electronic publication. ",
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
                  shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285."),
-                 shiny::tags$p("Guy, C.S., R.M. Neumann, D.W. Willis, and R.O. Anderson. 2007. Proportional size distribution (PSD): a further refinement of population size structure index terminology. Fisheries 32:348."),
                  shiny::tags$p("Harford, W.J., S.R. Sagarese, and M. Karnauskas. 2019. Coping with information gaps in stock productivity for rebuilding and achieving maximum sustainable yield for grouper-snapper fisheries. Fish and Fisheries 20:303-321. (40% SPR target.)"),
                  shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416."),
-                 shiny::tags$p("Jensen, A.L. 1996. Beverton and Holt life history invariants result from optimal trade-off of reproduction and survival. Canadian Journal of Fisheries and Aquatic Sciences 53:820-822. (M = 1.5K.)"),
                  shiny::tags$p("Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E. Hightower. 2015. Estimating regional fishing mortality for freshwater systems: a Florida Largemouth Bass example. North American Journal of Fisheries Management 35:681-689. (Source for sigmoid Largemouth Bass capture: rates did not differ between 350 to 500 mm and longer fish.)"),
                  shiny::tags$p("Lorenzen, K. 2022. Size- and age-dependent natural mortality in fish populations: biology, models, implications, and a generalized length-inverse mortality paradigm. Fisheries Research 255:106454. (Length-inverse natural mortality.)"),
                  shiny::tags$p("Lorenzen, K. and K. Enberg. 2002. Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons. Proceedings of the Royal Society of London B 269:49-54."),
                  shiny::tags$p("Miranda, L.E., and B.S. Dorr. 2000. Size selectivity of crappie angling. North American Journal of Fisheries Management 20:706-710. (Source of the default crappie dome.)"),
                  shiny::tags$p("Neumann, R.M., C.S. Guy, and D.W. Willis. 2012. Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L. Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition. American Fisheries Society, Bethesda, Maryland. (PSD terminology.)"),
+                 shiny::tags$p("Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno. 2026. FSA: Simple Fisheries Stock Assessment Methods. R package version 0.10.2. ",
+                   a(href = "https://CRAN.R-project.org/package=FSA", "https://CRAN.R-project.org/package=FSA"),
+                   " (Growth fits, natural mortality methods including the default M for crappie, Walleye and catfish, and the PSDlit length categories used for every species.)"),
                  shiny::tags$p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
                  shiny::tags$p("Prince, J. and A. Hordyk. 2019. What to do when you have almost nothing: a simple quantitative prescription for managing extremely data-poor fisheries. Fish and Fisheries 20:224-238. (40% SPR target.)"),
                  shiny::tags$p("Quist, M.C., C.S. Guy, R.D. Schultz, and J.L. Stephen. 2003. Latitudinal comparisons of walleye growth in North America and factors influencing growth of walleyes in Kansas reservoirs. North American Journal of Fisheries Management 23:677-692. (Walleye growth records.)"),
+                 shiny::tags$p("Ricker, W.E. 1975. Computation and interpretation of biological statistics of fish populations. Bulletin of the Fisheries Research Board of Canada 191. (Type-1 and type-2 fisheries, as defined in rFAMS::seeMorts().)"),
                  shiny::tags$p("Rochet, M.-J. 2000. Does the concept of spawning per recruit make sense? ICES Journal of Marine Science 57:1160-1174."),
                  shiny::tags$p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
+                 shiny::tags$p("Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt. 2015. Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species. ICES Journal of Marine Science 72:82-92. (Modified Pauly length equation for the default M of crappie, Walleye and catfish.)"),
                  shiny::tags$p("Walters, C.J. and J.R. Post. 1993. Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments. Transactions of the American Fisheries Society 122:34-45."),
         )
       )
@@ -443,6 +551,211 @@ server <- function(input, output, session) {
   yield_curve_data    <- reactiveVal(NULL)
   uncertainty_results <- reactiveVal(NULL)
   uncertainty_ts_data <- reactiveVal(NULL)
+  run_info            <- reactiveVal(NULL)   # burn-in and regulation change of the last run
+  profile_data        <- reactiveVal(NULL)   # Per Recruit tab
+  grid_data           <- reactiveVal(NULL)   # Length Limits tab
+
+  # Bins, growth matrices and vulnerability curves from the sidebar. The
+  # minimum length can be changed (regulation change, length-limit grid),
+  # and the slot and maximum length switched off.
+  current_parts <- function(Harvlim = input$harvlim, slot = isTRUE(input$enable_slot),
+                            max_limit = isTRUE(input$enable_max_limit)) {
+    gp   <- get_growth_params()
+    bins <- make_length_bins(gp$Linf)
+    sp_preset <- get_species_preset(input$species)
+    gm <- make_growth_matrix(Linf = gp$Linf, vbk = gp$vbk, t0 = gp$t0,
+                             bin_midpoints = bins$bin_midpoints, length_bins = bins$length_bins,
+                             growth_cv = input$growth_cv, Amax = input$amax)
+    vc <- make_vulnerability_curves(
+      bin_midpoints = bins$bin_midpoints, Capsize = input$capsize, Harvlim = Harvlim,
+      mat_size = input$mat_size, memorable_size = input$memorable_size,
+      stock_size = input$stock_size, trophy_size = input$trophy_size,
+      quality_size = input$quality_size, wl_a = input$wl_a, wl_b = input$wl_b,
+      nat_mort = input$nat_mort,
+      fec_exp = if (!is.null(sp_preset)) sp_preset$fec_exp else 1.18,
+      mat_sd = input$mat_sd,
+      eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
+      female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1,
+      mort_method = "lorenzen", Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
+      enable_slot = slot, slot_type = input$slot_type, slot_upper = input$slot_upper,
+      enable_max_limit = max_limit, max_harvest_size = input$max_harvest_size,
+      cap_spread = input$cap_spread / 100,
+      dome_start = if (isTRUE(input$enable_dome)) input$dome_start else NULL,
+      dome_half  = if (isTRUE(input$enable_dome)) input$dome_half else NULL)
+    list(bins = bins, gm = gm, vc = vc)
+  }
+
+  # Arguments for one deterministic run (constant recruitment) with the
+  # sidebar settings
+  det_args <- function(p, U = input$exploitation) {
+    vc <- p$vc; gm <- p$gm
+    list(bin_midpoints = p$bins$bin_midpoints, length_bins = p$bins$length_bins,
+         Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
+         Vulcap_bins = vc$Vulcap_bins, Vulharv_bins = vc$Vulharv_bins,
+         trophyvul_bins = vc$trophyvul_bins, stockvul_bins = vc$stockvul_bins,
+         trophy_bins = vc$trophy_bins, quality_bins = vc$quality_bins,
+         Fec_bins = vc$Fec_bins, Wt_bins = vc$Wt_bins, S_bins = vc$S_bins,
+         Amax = input$amax, Ymax = input$amax + 120, Ro = input$R0, rec_cv = 0, U = U,
+         DisMort = input$dismort, nsim = 1,
+         enable_ddr = isTRUE(input$enable_ddr), steepness = input$steepness,
+         enable_depensation = isTRUE(input$enable_depensation),
+         enable_ddg = isTRUE(input$enable_ddg), ddg_tau = input$ddg_tau,
+         mean_length_at_age = gm$mean_length_at_age, vbk = input$vbk,
+         release_legal = input$release_legal / 100, release_length = release_len(),
+         sr_model = input$sr_model, collect_full_output = FALSE)
+  }
+
+  # Voluntary release applies to fish at or above this length (NULL: every legal fish)
+  release_len <- function() switch(if (is.null(input$release_who)) "all" else input$release_who,
+                                   memorable = input$memorable_size,
+                                   trophy    = input$trophy_size, NULL)
+
+  # Recruitment pattern from the sidebar, for n_fished fished years
+  uploaded_pattern <- reactive({
+    f <- input$rec_file
+    if (is.null(f)) return(NULL)
+    d <- tryCatch(utils::read.csv(f$datapath, header = FALSE), error = function(e) NULL)
+    if (is.null(d) || !ncol(d)) return(NULL)
+    x <- suppressWarnings(as.numeric(d[[1]]))   # a header row becomes NA and is dropped
+    x <- x[is.finite(x)]
+    if (!length(x) || any(x < 0) || !(mean(x) > 0)) return(NULL)
+    x / mean(x)
+  })
+  rec_options <- function(n_fished) {
+    type <- input$rec_pattern_type
+    if (is.null(type) || type == "none") return(list())
+    if (type == "ar1") return(list(rec_rho = input$rec_rho))
+    pat <- tryCatch(switch(type,
+      nth     = make_rec_pattern(n_fished, "StrYC_Nth", nR = 100, nStr = input$str_every,
+                                 sizeStr = input$str_size),
+      randint = make_rec_pattern(n_fished, "StrYC_randInt", nR = 100, avgFreq = input$str_freq,
+                                 sizeStr = input$str_size2),
+      upload  = uploaded_pattern()), error = function(e) {
+        showNotification(paste("Recruitment pattern not used:", conditionMessage(e)), type = "error")
+        NULL
+      })
+    if (is.null(pat)) {
+      if (type == "upload")
+        showNotification("No usable recruitment series uploaded; using independent years.", type = "warning")
+      return(list())
+    }
+    list(rec_pattern = pat)
+  }
+
+  # Regulation change from the sidebar: new U and minimum length
+  change_options <- function() {
+    if (!isTRUE(input$enable_change)) return(list())
+    p2 <- current_parts(Harvlim = input$harvlim2)
+    list(change_year = as.integer(input$change_year),
+         regulation2 = list(U = input$exploitation2, Vulharv_bins = p2$vc$Vulharv_bins))
+  }
+
+  # Gabelhouse length categories from FSA's PSDlit
+  updateSelectizeInput(session, "psd_species", choices = c("", psd_species()), server = TRUE)
+  observeEvent(input$psd_species, {
+    req(nzchar(input$psd_species))
+    v <- tryCatch(psd_lengths(input$psd_species), error = function(e) e)
+    if (inherits(v, "error")) {
+      showNotification(conditionMessage(v), type = "error")
+      return()
+    }
+    for (nm in c("stock_size", "quality_size", "memorable_size", "trophy_size"))
+      updateNumericInput(session, nm, value = v[[nm]])
+    showNotification(paste("Length categories for", input$psd_species, "from FSA::psdVal()"),
+                     type = "message")
+  })
+
+  # Natural mortality estimates from rFAMS and FSA
+  m_estimates <- reactive({
+    natural_mortality_estimates(Linf = input$linf, K = input$vbk, t0 = input$t0,
+                                tmax = input$amax, wl_b = input$wl_b)
+  })
+  observeEvent(input$show_m_estimates, {
+    e <- tryCatch(m_estimates(), error = function(err) err)
+    if (inherits(e, "error")) {
+      showNotification(paste("rFAMS could not estimate M:", conditionMessage(e)), type = "error")
+      return()
+    }
+    avg <- e$M[e$method == "AVERAGE"]
+    showModal(modalDialog(
+      title = "Natural mortality estimates (rFAMS::est_natmort(), FSA::metaM())",
+      p(sprintf("From L-infinity %.0f mm, K %.3f, t0 %.2f, maximum age %d and weight-length exponent %.2f. The M in the sidebar is %.3f.",
+                input$linf, input$vbk, input$t0, as.integer(input$amax), input$wl_b, input$nat_mort)),
+      p(tags$small("These methods estimate one adult M. regSim scales M with length (Lorenzen 2022) so that unfished stock-size and larger fish average the M in the sidebar.")),
+      renderTable(e[c("method", "M", "cm", "givens")], digits = 3, striped = TRUE),
+      footer = tagList(actionButton("use_m_avg", sprintf("Use the average (%.3f)", avg)),
+                       modalButton("Close")),
+      size = "l", easyClose = TRUE))
+  })
+  observeEvent(input$use_m_avg, {
+    e <- m_estimates()
+    updateNumericInput(session, "nat_mort", value = round(e$M[e$method == "AVERAGE"], 3))
+    removeModal()
+  })
+
+  # Growth and weight-length fits to the user's fish
+  growth_fit <- reactive({
+    f <- input$growth_file
+    req(f)
+    d <- tryCatch(utils::read.csv(f$datapath, check.names = FALSE), error = function(e) NULL)
+    validate(need(!is.null(d) && nrow(d) > 0, "Could not read that file as CSV."))
+    nm <- tolower(trimws(names(d)))
+    col <- function(opts) {
+      i <- match(opts, nm); i <- i[!is.na(i)]
+      if (length(i)) d[[i[1]]] else NULL
+    }
+    age <- col(c("age", "ages"))
+    len <- col(c("length", "tl", "len", "total_length", "length_mm"))
+    wt  <- col(c("weight", "w", "wt", "weight_g"))
+    validate(need(!is.null(age) && !is.null(len), "The file needs columns named age and length (mm)."))
+    list(g = tryCatch(fit_growth(age, len), error = function(e) e),
+         w = if (!is.null(wt)) tryCatch(fit_weight_length(len, wt), error = function(e) e))
+  })
+  # Example growth file: Lake Erie Walleye from FSAdata (location 3, 2010, as in
+  # the rFAMS growth article), built when FSAdata is installed; the data are
+  # not stored in regSim
+  output$erie_example_ui <- renderUI({
+    if (!requireNamespace("FSAdata", quietly = TRUE)) return(NULL)
+    tags$small(downloadLink("erie_example", "Example file: Lake Erie Walleye (FSAdata, educational use only)"))
+  })
+  output$erie_example <- downloadHandler(
+    filename = "walleye_lake_erie_2010.csv",
+    content = function(file) {
+      e <- new.env()
+      utils::data("WalleyeErie2", package = "FSAdata", envir = e)
+      d <- e$WalleyeErie2[e$WalleyeErie2$loc == 3 & e$WalleyeErie2$year == 2010, ]
+      utils::write.csv(data.frame(age = d$age, length = d$tl, weight = d$w), file, row.names = FALSE)
+    })
+
+  output$growth_fit_ui <- renderUI({
+    req(input$growth_file)
+    r <- growth_fit()
+    msg <- list(
+      if (inherits(r$g, "error")) p(strong("Growth fit failed: "), conditionMessage(r$g)) else
+        p(sprintf("Von Bertalanffy fit to %d fish: L-infinity %.0f mm, K %.3f, t0 %.2f, growth CV %.2f.",
+                  r$g$n, r$g$Linf, r$g$K, r$g$t0, r$g$growth_cv)),
+      if (!is.null(r$w)) {
+        if (inherits(r$w, "error")) p(strong("Weight-length fit failed: "), conditionMessage(r$w)) else
+          p(sprintf("Weight-length fit to %d fish: a = %.4g, b = %.3f (r2 %.3f).",
+                    r$w$n, r$w$wl_a, r$w$wl_b, r$w$r2))
+      })
+    tagList(msg, actionButton("use_growth_fit", "Use these values", class = "btn-sm"), br(), br())
+  })
+  observeEvent(input$use_growth_fit, {
+    r <- growth_fit()
+    if (!inherits(r$g, "error")) {
+      updateSelectInput(session, "growth_preset", selected = "custom")
+      updateNumericInput(session, "linf", value = round(r$g$Linf, 1))
+      updateNumericInput(session, "vbk", value = round(r$g$K, 3))
+      updateNumericInput(session, "t0", value = round(r$g$t0, 3))
+      updateNumericInput(session, "growth_cv", value = round(r$g$growth_cv, 2))
+    }
+    if (!is.null(r$w) && !inherits(r$w, "error")) {
+      updateNumericInput(session, "wl_a", value = signif(r$w$wl_a, 4))
+      updateNumericInput(session, "wl_b", value = round(r$w$wl_b, 3))
+    }
+    showNotification("Fitted values entered in the sidebar", type = "message")
+  })
 
   # Species parameter presets
   observeEvent(input$species, {
@@ -546,7 +859,7 @@ server <- function(input, output, session) {
         dome_half        = if (isTRUE(input$enable_dome)) input$dome_half else NULL
       )
 
-      sim_out <- run_population_simulation(
+      main_args <- list(
         bin_midpoints  = bin_midpoints,    length_bins   = length_bins,
         Growth_matrix  = gm$Growth_matrix, recruit_dist  = gm$recruit_dist,
         Vulcap_bins    = vc$Vulcap_bins,   Vulharv_bins  = vc$Vulharv_bins,
@@ -556,17 +869,39 @@ server <- function(input, output, session) {
         Amax = Amax, Ymax = Ymax,
         Ro = input$R0, rec_cv = input$rec_cv,
         U = input$exploitation, DisMort = input$dismort,
-        nsim = input$nsim,
         enable_ddr         = isTRUE(input$enable_ddr),
         steepness          = input$steepness,
         enable_depensation = isTRUE(input$enable_depensation),
         enable_ddg         = isTRUE(input$enable_ddg),
         ddg_tau            = input$ddg_tau,
         mean_length_at_age = gm$mean_length_at_age,
-        vbk                = input$vbk,
-        collect_full_output = TRUE,
-        progress_fn = function(k, n) incProgress(1/n, detail = paste("Simulation", k, "of", n))
+        vbk                = input$vbk
       )
+      # Voluntary release, stock-recruitment curve, recruitment pattern and
+      # regulation change
+      sim_opts <- c(list(release_legal = input$release_legal / 100, release_length = release_len(),
+                         sr_model = input$sr_model),
+                    rec_options(Ymax - min(Ymax, Amax + 20)), change_options())
+      sim_out <- do.call(run_population_simulation, c(main_args, list(
+        nsim = input$nsim, collect_full_output = TRUE,
+        progress_fn = function(k, n) incProgress(1/n, detail = paste("Simulation", k, "of", n))),
+        sim_opts))
+
+      # Years to the new level after a regulation change, from the same run
+      # without recruitment variation (the mean of stochastic runs wobbles)
+      info <- list(burnin = sim_out$burnin_years)
+      if (!is.null(sim_opts$change_year)) {
+        det <- do.call(run_population_simulation, c(
+          modifyList(main_args, list(rec_cv = 0)), list(nsim = 1, collect_full_output = TRUE),
+          sim_opts[c("release_legal", "release_length", "sr_model", "change_year", "regulation2")]))
+        from <- sim_out$burnin_years + sim_opts$change_year
+        info$change_year <- sim_opts$change_year
+        info$change_at   <- from
+        info$trans <- vapply(c(YPR = "all_YPR", SPR = "all_SPR", MPR = "all_MPR", BB0 = "all_BB0"),
+                             function(nm) as.numeric(transition_years(det[[nm]][, 1], from = from)),
+                             numeric(1))
+      }
+      run_info(info)
 
       burnin_years <- sim_out$burnin_years
       time_series_data(summarize_timeseries(sim_out, Ymax))
@@ -650,6 +985,13 @@ server <- function(input, output, session) {
             ddg_tau            = input$ddg_tau,
             mean_length_at_age = gm_k$mean_length_at_age,
             vbk                = if (growth_cv_unc > 0) growth_samps$vbk[k] else input$vbk,
+            release_legal      = input$release_legal / 100,
+            release_length     = sim_opts$release_length,
+            sr_model           = input$sr_model,
+            rec_rho            = if (is.null(sim_opts$rec_rho)) 0 else sim_opts$rec_rho,
+            rec_pattern        = sim_opts$rec_pattern,
+            change_year        = if (growth_cv_unc > 0) NULL else sim_opts$change_year,
+            regulation2        = if (growth_cv_unc > 0) NULL else sim_opts$regulation2,
             collect_full_output = TRUE
           )
           ypr_list[[k]]  <- sim_k$all_YPR
@@ -665,6 +1007,7 @@ server <- function(input, output, session) {
           unc_list[[k]] <- data.frame(
             YPR                 = mean(df_k$YPR,                 na.rm = TRUE),
             SPR                 = mean(df_k$SPR,                 na.rm = TRUE),
+            BB0                 = mean(df_k$BB0,                 na.rm = TRUE),
             PSD                 = if (all(is.na(df_k$PSD))) NA_real_ else
                                     mean(df_k$PSD, na.rm = TRUE),
             PSDM                = mean(df_k$PSDM,                na.rm = TRUE),
@@ -706,6 +1049,23 @@ server <- function(input, output, session) {
     cat("==================\n\n")
     cat("Model Parameters:\n")
     cat(sprintf("  Exploitation Rate (U): %.2f%%\n", input$exploitation * 100))
+    if (isTRUE(input$release_legal > 0))
+      cat(sprintf("  Legal fish released voluntarily: %.0f%%%s\n", input$release_legal,
+                  switch(if (is.null(input$release_who)) "all" else input$release_who,
+                         memorable = sprintf(" of memorable size and larger (%.0f mm)", input$memorable_size),
+                         trophy    = sprintf(" of trophy size and larger (%.0f mm)", input$trophy_size), "")))
+    if (isTRUE(input$enable_ddr))
+      cat(sprintf("  Stock-recruitment: %s, steepness %.2f\n",
+                  if (identical(input$sr_model, "ricker")) "Ricker" else "Beverton-Holt", input$steepness))
+    if (!identical(input$rec_pattern_type, "none"))
+      cat(sprintf("  Recruitment pattern: %s\n", switch(input$rec_pattern_type,
+        ar1 = sprintf("autocorrelated, rho = %.2f", input$rec_rho),
+        nth = sprintf("strong year class every %d years, %.1f times others", as.integer(input$str_every), input$str_size),
+        randint = sprintf("strong year classes about every %d years, %.1f times others", as.integer(input$str_freq), input$str_size2),
+        upload = "uploaded series")))
+    if (isTRUE(input$enable_change))
+      cat(sprintf("  Regulation change in fished year %d: U %.2f%%, minimum length %.0f mm\n",
+                  as.integer(input$change_year), input$exploitation2 * 100, input$harvlim2))
     if(input$enable_slot) {
       slot_label <- ifelse(input$slot_type == "harvest",
                            "Harvest Slot (keep",
@@ -734,6 +1094,9 @@ server <- function(input, output, session) {
       cat(sprintf("  SPR:              %.4f ± %.4f\n",
                   mean(results$SPR, na.rm = TRUE),
                   sd(results$SPR, na.rm = TRUE)))
+      cat(sprintf("  B/B0:             %.4f ± %.4f\n",
+                  mean(results$BB0, na.rm = TRUE),
+                  sd(results$BB0, na.rm = TRUE)))
       mean_length_mm <- mean(results$MeanLengthHarvested, na.rm = TRUE)
       mean_length_inches <- mean_length_mm / 25.4
       cat(sprintf("  Mean Length Harvested: %.1f\" (%.0f mm)\n",
@@ -781,6 +1144,10 @@ server <- function(input, output, session) {
                   ypr_row$median, ypr_row$lower95, ypr_row$upper95))
       cat(sprintf("  SPR:              %.4f [%.4f, %.4f]\n",
                   spr_row$median, spr_row$lower95, spr_row$upper95))
+      bb0_row <- unc_summary[unc_summary$metric == "BB0", ]
+      if (nrow(bb0_row) == 1)
+        cat(sprintf("  B/B0:             %.4f [%.4f, %.4f]\n",
+                    bb0_row$median, bb0_row$lower95, bb0_row$upper95))
       mln_vals   <- c(mln_row$median, mln_row$lower95, mln_row$upper95)
       mln_inches <- mln_vals / 25.4
       cat(sprintf("  Mean Length Harvested: %.1f\" [%.1f\", %.1f\"] (%.0f [%.0f, %.0f] mm)\n",
@@ -852,6 +1219,24 @@ server <- function(input, output, session) {
              if (!is.null(sub)) paste0(sub, " | ") else "",
              "Dashed = unfished reference (1.0) | Dotted = 30% threshold"),
            x = "", y = "Spawning potential ratio (SPR)") +
+      theme_minimal() +
+      theme(axis.text.x = element_blank())
+    app_ggplotly(p)
+  })
+
+  output$bb0_plot <- renderPlotly({
+    req(sim_results())
+    unc        <- uncertainty_results()
+    plot_data  <- if (!is.null(unc)) unc else sim_results()
+    req(any(!is.na(plot_data[["BB0"]])))
+    p <- ggplot(plot_data, aes(x = "", y = BB0)) +
+      geom_violin(fill = "sienna3", alpha = 0.7, color = "black") +
+      geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
+      stat_summary(fun = mean, geom = "point", color = "red", size = 3) +
+      geom_hline(yintercept = 1, linetype = "dashed", color = "gray40", alpha = 0.8) +
+      labs(title = "Biomass Relative to Unfished (B/B0)",
+           subtitle = "Biomass of all fish relative to the unfished equilibrium | Dashed = unfished (1.0)",
+           x = "", y = "B/B0") +
       theme_minimal() +
       theme(axis.text.x = element_blank())
     app_ggplotly(p)
@@ -1103,9 +1488,34 @@ server <- function(input, output, session) {
            subtitle = paste0("Absolute egg output | Gray: burn-in | ", band_lbl),
            x = "Year", y = "Egg production") +
       theme_minimal()
-    panels <- c(list(app_ggplotly(p1), app_ggplotly(p2)), if (has_psd) list(app_ggplotly(p2q)),
+    # Regulation change (red dashed line) and two more panels: B/B0 and recruits
+    info <- run_info()
+    chg  <- if (!is.null(info$change_at))
+      geom_vline(xintercept = info$change_at - 0.5, linetype = "dashed", color = "red", alpha = 0.8)
+    ts_panel <- function(col, colour, title, ylab, ref = NULL)
+      ggplot(ts_data, aes(x = Year, y = .data[[paste0(col, "_mean")]])) +
+        annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
+                 fill = "gray", alpha = 0.2) +
+        geom_ribbon(aes(ymin = .data[[paste0(col, "_lower")]], ymax = .data[[paste0(col, "_upper")]]),
+                    alpha = 0.30, fill = colour) +
+        geom_line(color = colour, size = 1) +
+        geom_vline(xintercept = burnin_years_plot, linetype = "dotted", color = "gray40", alpha = 0.7) +
+        (if (!is.null(ref)) geom_hline(yintercept = ref, linetype = "dashed", color = "gray40", alpha = 0.7)) +
+        chg +
+        labs(title = title, subtitle = "Band: 95% recruitment PI", x = "", y = ylab) +
+        theme_minimal()
+    has_bb0 <- "BB0_mean" %in% names(ts_data)
+    has_rec <- "Recruit_mean" %in% names(ts_data)
+    p1 <- p1 + chg; p2 <- p2 + chg; p3 <- p3 + chg; p3b <- p3b + chg; p4 <- p4 + chg
+    if (has_psd) p2q <- p2q + chg
+    if (has_qpr) p3q <- p3q + chg
+    if (has_tpr) p3c <- p3c + chg
+    panels <- c(list(app_ggplotly(p1), app_ggplotly(p2)),
+                if (has_bb0) list(app_ggplotly(ts_panel("BB0", "sienna3", "B/B0 Over Time", "B/B0", ref = 1))),
+                if (has_psd) list(app_ggplotly(p2q)),
                 list(app_ggplotly(p3)), if (has_qpr) list(app_ggplotly(p3q)), list(app_ggplotly(p3b)),
-                if (has_tpr) list(app_ggplotly(p3c)), list(app_ggplotly(p4)))
+                if (has_tpr) list(app_ggplotly(p3c)), list(app_ggplotly(p4)),
+                if (has_rec) list(app_ggplotly(ts_panel("Recruit", "gray30", "Recruits Over Time", "Recruits"))))
     subplot(panels, nrows = length(panels), shareX = TRUE, titleY = TRUE) %>%
       layout(
         title  = list(
@@ -1118,6 +1528,17 @@ server <- function(input, output, session) {
         ),
         margin = list(l = 90, r = 30, t = 80, b = 60)
       )
+  })
+
+  output$change_info <- renderUI({
+    info <- run_info()
+    req(!is.null(info), !is.null(info$change_at))
+    fmt <- function(x) if (is.na(x)) "did not settle" else paste(x, if (x == 1) "year" else "years")
+    tr <- info$trans
+    div(style = "margin: 4px 0 10px 0;",
+        strong(sprintf("Regulation change in fished year %d (red dashed line).", as.integer(info$change_year))),
+        sprintf(" Years until each output stays within 5%% of its new level, from the same run without recruitment variation: YPR %s, SPR %s, MPR %s, B/B0 %s.",
+                fmt(tr[["YPR"]]), fmt(tr[["SPR"]]), fmt(tr[["MPR"]]), fmt(tr[["BB0"]])))
   })
 
   output$param_hist_ui <- renderUI({
@@ -1315,6 +1736,8 @@ server <- function(input, output, session) {
       YPR_sd = sd(results$YPR, na.rm = TRUE),
       SPR_mean = mean(results$SPR, na.rm = TRUE),
       SPR_sd = sd(results$SPR, na.rm = TRUE),
+      BB0_mean = mean(results$BB0, na.rm = TRUE),
+      BB0_sd = sd(results$BB0, na.rm = TRUE),
       PSD_mean = if (all(is.na(results[["PSD"]]))) NA_real_ else mean(results[["PSD"]], na.rm = TRUE),
       PSD_sd = if (all(is.na(results[["PSD"]]))) NA_real_ else sd(results[["PSD"]], na.rm = TRUE),
       PSDM_mean = mean(results$PSDM, na.rm = TRUE),
@@ -1376,9 +1799,10 @@ server <- function(input, output, session) {
                       scenarios$Linf[i],
                       scenarios$K[i]))
         }
-        cat(sprintf("   YPR=%.4f, SPR=%.4f, PSD=%.4f, PSD-M=%.4f, QPR=%.4f, MPR=%.4f, TPR=%.4f\n\n",
+        cat(sprintf("   YPR=%.4f, SPR=%.4f, B/B0=%.4f, PSD=%.4f, PSD-M=%.4f, QPR=%.4f, MPR=%.4f, TPR=%.4f\n\n",
                     scenarios$YPR_mean[i],
                     scenarios$SPR_mean[i],
+                    scenarios$BB0_mean[i],
                     scenarios$PSD_mean[i],
                     scenarios$PSDM_mean[i],
                     scenarios$QPR_mean[i],
@@ -1503,12 +1927,13 @@ server <- function(input, output, session) {
                                         paste0("protect ", MLL_inches, "-", Slot_upper_inches, "\"")),
                                  paste0(MLL_inches, "\" min"))) %>%
       select(Scenario, Exploitation, Regulation, Linf, K,
-             YPR_mean, SPR_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean) %>%
+             YPR_mean, SPR_mean, BB0_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean) %>%
       rename(
         `U (%)` = Exploitation,
         `L∞` = Linf,
         `YPR` = YPR_mean,
         `SPR` = SPR_mean,
+        `B/B0` = BB0_mean,
         PSD = PSD_mean,
         `PSD-M` = PSDM_mean,
         QPR = QPR_mean,
@@ -1518,6 +1943,7 @@ server <- function(input, output, session) {
       mutate(`U (%)` = round(`U (%)` * 100, 1),
              YPR = round(YPR, 4),
              SPR = round(SPR, 4),
+             `B/B0` = round(`B/B0`, 4),
              PSD = round(PSD, 4),
              `PSD-M` = round(`PSD-M`, 4),
              QPR = round(QPR, 4),
@@ -1593,6 +2019,11 @@ server <- function(input, output, session) {
         ddg_tau            = input$ddg_tau,
         mean_length_at_age = gm$mean_length_at_age,
         vbk                = input$vbk,
+        release_legal      = input$release_legal / 100,
+        release_length     = release_len(),
+        sr_model           = input$sr_model,
+        rec_rho            = if (identical(input$rec_pattern_type, "ar1")) input$rec_rho else 0,
+        rec_pattern        = rec_options(Ymax_yield - min(Ymax_yield, Amax + 20))$rec_pattern,
         progress_fn = function(u_idx, n) incProgress(1/n,
           detail = paste("U =", round(seq(0, 1, by = 0.1)[u_idx], 2)))
       )
@@ -1776,6 +2207,99 @@ server <- function(input, output, session) {
            y = "Trophy fish per 100 recruits") +
       theme_minimal()
     app_ggplotly(p)
+  })
+
+  # Per Recruit tab: profiles by age and length, fish reaching lengths of
+  # interest, and the FAMS mortality conversions
+  observeEvent(input$run_profile, {
+    a <- det_args(current_parts())
+    lens <- c(Stock = input$stock_size, Quality = input$quality_size, Memorable = input$memorable_size,
+              Trophy = input$trophy_size, `Minimum length` = input$harvlim)
+    a0 <- a; a0$U <- 0
+    reach <- data.frame(`Length category` = names(lens), `Length (mm)` = unname(lens),
+                        Unfished = 100 * length_reach(a0, lens)$n_reach,
+                        `At the current U` = 100 * length_reach(a, lens)$n_reach,
+                        check.names = FALSE)
+    fams <- tryCatch(rbind(
+      cbind(Fishery = "Type 1 (regSim)", fams_mortality(input$exploitation, input$nat_mort, type = 1)),
+      cbind(Fishery = "Type 2 (rFAMS yield per recruit)",
+            fams_mortality(input$exploitation, input$nat_mort, type = 2))),
+      error = function(e) data.frame(Note = conditionMessage(e)))
+    profile_data(list(prof = per_recruit_profile(a), reach = reach, fams = fams))
+  })
+  profile_plot <- function(d, x, xlab, title) {
+    lev  <- c("Fish", "Biomass (kg)", "Fish harvested", "Yield (kg)")
+    long <- data.frame(x = rep(d[[x]], 4), metric = factor(rep(lev, each = nrow(d)), lev),
+                       value = 100 * c(d$N, d$biomass, d$harvest, d$yield))
+    p <- ggplot(long, aes(x, value)) +
+      geom_col(fill = "steelblue") +
+      facet_wrap(~ metric, scales = "free_y", nrow = 1) +
+      labs(title = title, x = xlab, y = "Per 100 recruits") +
+      theme_minimal()
+    plotly::ggplotly(p)
+  }
+  output$profile_age <- renderPlotly({
+    d <- profile_data(); req(d)
+    profile_plot(d$prof$by_age, "age", "Age (years)", "Per 100 recruits by age, at the start of each year")
+  })
+  output$profile_length <- renderPlotly({
+    d <- profile_data(); req(d)
+    b <- d$prof$by_length
+    b <- b[b$length <= max(b$length[b$N * 100 >= 0.01]) + 10, ]
+    profile_plot(b, "length", "Total length (mm, bin midpoint)", "Per 100 recruits by length")
+  })
+  output$reach_table <- renderTable({
+    d <- profile_data(); req(d)
+    d$reach
+  }, digits = 3, striped = TRUE, bordered = TRUE)
+  output$fams_table <- renderTable({
+    d <- profile_data(); req(d)
+    d$fams
+  }, digits = 3, striped = TRUE, bordered = TRUE)
+
+  # Length Limits tab: deterministic grid over minimum length and U
+  observeEvent(input$linf, {
+    req(input$linf)
+    updateNumericInput(session, "grid_L_hi", value = 10 * floor(0.9 * input$linf / 10))
+  })
+  observeEvent(input$run_grid, {
+    lens <- seq(input$grid_L_lo, input$grid_L_hi, by = input$grid_L_by)
+    if (length(lens) < 2 || length(lens) > 100) {
+      showNotification("Choose 2 to 100 limits (check the shortest, longest and step).", type = "error")
+      return()
+    }
+    Us <- seq(0, 1, by = 0.05)
+    withProgress(message = "Running length-limit grid...", value = 0, {
+      rows <- vector("list", length(lens))
+      for (i in seq_along(lens)) {
+        a <- det_args(current_parts(Harvlim = lens[i], slot = FALSE, max_limit = FALSE))
+        rows[[i]] <- do.call(rbind, lapply(Us, function(u) {
+          a$U <- u
+          df <- do.call(run_population_simulation, a)$sim_df
+          data.frame(min_length = lens[i], U = u, SPR = df$SPR, YPR = df$YPR, BB0 = df$BB0,
+                     MPR = df$MPR, TPR = df$TPR, PSD = df$PSD)
+        }))
+        incProgress(1 / length(lens), detail = paste(lens[i], "mm"))
+      }
+      grid_data(do.call(rbind, rows))
+    })
+  })
+  output$grid_plot <- renderPlotly({
+    g <- grid_data(); req(g)
+    m <- input$grid_metric
+    req(any(is.finite(g[[m]])))
+    lab <- c(SPR = "SPR", YPR = "YPR (kg)", BB0 = "B/B0", MPR = "Memorable per 100 recruits",
+             TPR = "Trophy per 100 recruits", PSD = "PSD")[[m]]
+    plot_ly() %>%
+      add_trace(x = g$U * 100, y = g$min_length, z = g[[m]], type = "contour", colorscale = "Viridis",
+                contours = list(showlabels = TRUE, labelfont = list(color = "white", size = 12)),
+                colorbar = list(title = lab), name = lab) %>%
+      add_trace(x = g$U * 100, y = g$min_length, z = g$SPR, type = "contour", showscale = FALSE,
+                contours = list(start = 0.3, end = 0.3, size = 1, coloring = "none"),
+                line = list(color = "black", width = 3), name = "SPR = 30%", hoverinfo = "skip") %>%
+      layout(title = paste(lab, "by minimum length limit and exploitation rate"),
+             xaxis = list(title = "Exploitation rate, U (%)"),
+             yaxis = list(title = "Minimum length limit (mm)"))
   })
 
   output$download_results <- downloadHandler(

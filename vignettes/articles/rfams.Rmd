@@ -1,0 +1,98 @@
+---
+title: "Building on rFAMS and FSA"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+regSim is a length-structured simulation; rFAMS (Doll and Ogle) replicates
+the yield-per-recruit and dynamic pool models of the Fisheries Analysis and
+Modeling Simulator (FAMS) in R, and FSA (Ogle et al.) holds simple fisheries
+stock assessment methods. Where one of them
+already does a job, regSim calls it rather than doing it again. This article
+shows those links. `scripts/rfams_complements.R` in the repository draws a
+regSim figure for each figure in the rFAMS articles.
+
+```{r}
+library(regSim)
+```
+
+## Exploitation in FAMS terms
+
+regSim's exploitation rate `U` is conditional fishing mortality (cf in FAMS)
+in a type-1 fishery: each year `U` of the vulnerable fish are harvested, then
+natural mortality acts, so annual survival is exp(-M)(1 - U). rFAMS yield per
+recruit uses the type-2 relation, in which fishing and natural deaths overlap
+and the share harvested is u = A F / Z. `fams_mortality()` calls
+`rFAMS::seeMorts()` with cf = `U` and cm = 1 - exp(-M):
+
+```{r}
+fams_mortality(U = c(0.2, 0.4), M = 0.39, type = 1)[c("cf", "cm", "F", "Z", "A", "u")]
+fams_mortality(U = c(0.2, 0.4), M = 0.39, type = 2)[c("cf", "cm", "F", "Z", "A", "u")]
+```
+
+## Natural mortality estimates
+
+`natural_mortality_estimates()` calls `rFAMS::est_natmort()`, which uses
+`FSA::metaM()`, with the parameters of a regSim preset or your own:
+
+```{r}
+natural_mortality_estimates(species = "walleye", growth = "moderate")
+```
+
+The crappie, Walleye and catfish presets take their M from one of these methods, Then
+et al.'s (2015) modified Pauly length equation (`PaulyLNoT`), rounded to
+0.001, so M changes with growth:
+
+```{r}
+g <- get_growth_preset("walleye", "moderate")
+FSA::metaM("PaulyLNoT", K = g$vbk, Linf = g$linf / 10)   # Linf in cm
+g$nat_mort
+```
+
+## Growth and weight-length from data
+
+`fit_growth()` fits the von Bertalanffy curve as the rFAMS growth article
+does, with `FSA::findGrowthStarts()` and `FSA::makeGrowthFun()`, and adds the
+growth CV regSim needs. The same Lake Erie Walleye:
+
+```{r}
+data("WalleyeErie2", package = "FSAdata")
+erie <- WalleyeErie2[WalleyeErie2$loc == 3 & WalleyeErie2$year == 2010, ]
+g <- fit_growth(erie$age, erie$tl)
+unlist(g[c("Linf", "K", "t0", "growth_cv")])
+w <- fit_weight_length(erie$tl, erie$w)
+unlist(w[c("wl_a", "wl_b", "LWalpha", "r2")])
+```
+
+## Length categories
+
+`psd_lengths()` takes Gabelhouse lengths from `FSA::psdVal()` for any species
+in `FSA::PSDlit`:
+
+```{r}
+psd_lengths("Walleye")
+head(psd_species())
+```
+
+## Recruitment patterns
+
+`make_rec_pattern()` turns `rFAMS::genRecruits()` into multipliers for
+`run_population_simulation(rec_pattern = )`, here a strong year class three
+times the others every fifth year:
+
+```{r}
+round(make_rec_pattern(10, "StrYC_Nth", nR = 100, nStr = 5, sizeStr = 3), 3)
+```
+
+## Per recruit by age and fish reaching lengths of interest
+
+The counterparts of the rFAMS dynamic pool model's results by age and of the
+`nAt` outputs of `rFAMS::yprBH_MinLL()`:
+
+```{r}
+a <- preset_inputs("walleye", Harvlim = 457, U = 0.3)
+round(per_recruit_profile(a)$by_age[1:8, ], 4)
+length_reach(a, lengths = c(380, 510, 630, 760))
+```

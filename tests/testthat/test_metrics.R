@@ -7,7 +7,7 @@ test_that("metric_info lists each output once, in known groups", {
   mi <- metric_info()
   expect_false(anyDuplicated(mi$metric) > 0)
   expect_true(all(mi$group %in% c("core", "size", "indicator", "catch", "cv")))
-  expect_equal(mi$metric[mi$group == "core"], c("YPR", "SPR", "PSD", "MPR", "TPR"))
+  expect_equal(mi$metric[mi$group == "core"], c("YPR", "SPR", "BB0", "PSD", "MPR", "TPR"))
   # Each CV row names an output that is also listed
   cv <- mi[mi$group == "cv", ]
   expect_true(all(cv$cv_of %in% mi$metric))

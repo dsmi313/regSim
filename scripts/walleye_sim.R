@@ -68,7 +68,8 @@ dome_half  <- NULL
 # populations in Quist et al. (2003) Table A.1 (inst/extdata/growth_records.csv;
 # built by inst/extdata/growth_defaults.R). Slow = 75th percentile Linf with
 # 25th percentile K and t0; moderate = medians; fast = 25th percentile Linf
-# with 75th percentile K and t0. M = 1.5 K.
+# with 75th percentile K and t0. M comes from growth (PaulyLNoT in
+# FSA::metaM(); see get_growth_preset()).
 #   Slow:     Linf=779 mm, K=0.216 yr-1, t0=-0.62
 #   Moderate: Linf=694 mm, K=0.262 yr-1, t0=-0.33
 #   Fast:     Linf=603 mm, K=0.342 yr-1, t0= 0.00

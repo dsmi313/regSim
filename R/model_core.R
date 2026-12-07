@@ -443,6 +443,47 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   plots; set \code{FALSE} for faster yield-curve sweeps.
 #' @param progress_fn Optional \code{function(k, nsim)} called once per replicate
 #'   (e.g. to drive a Shiny progress bar).
+#' @param release_legal Share of legal (harvestable) fish that anglers catch
+#'   and release voluntarily, from 0 (default, every legal fish caught is
+#'   kept) to 1. Released legal fish die at \code{DisMort}, like fish released
+#'   because of a length limit, so catch is unchanged, harvest falls by this
+#'   share and dead discards rise.
+#' @param release_length Optional length (mm): voluntary release applies only
+#'   to legal fish at or above it, for anglers who release big fish (for
+#'   example memorable length). A length bin that straddles it counts for the
+#'   share of the bin at or above it. \code{NULL} (default) applies
+#'   \code{release_legal} to every legal fish.
+#' @param sr_model Stock-recruitment curve used when \code{enable_ddr = TRUE}:
+#'   \code{"bevholt"} (Beverton-Holt, default) or \code{"ricker"}. Both are
+#'   written with steepness \eqn{h}, recruitment at 20\% of unfished spawning
+#'   relative to unfished recruitment. The Ricker form is
+#'   \eqn{R = R_0 (E / E_0) \exp[\ln(5h) (1 - E / E_0) / 0.8]}, where \eqn{E}
+#'   is egg production and \eqn{E_0} its unfished level; unlike Beverton-Holt,
+#'   recruitment falls again at high spawning and \eqn{h} can exceed 1.
+#' @param rec_rho Lag-1 autocorrelation of the log recruitment deviations,
+#'   from -1 to 1 (default 0, independent years). The deviations keep the
+#'   same lognormal distribution and mean, so runs of good and poor years
+#'   change only the timing. It uses the same random draws as \code{rec_rho
+#'   = 0}.
+#' @param rec_pattern Optional vector of recruitment multipliers for the
+#'   fished years, recycled to their number (\code{Ymax} minus the burn-in).
+#'   Each year's recruitment (unfished recruitment, or the stock-recruitment
+#'   prediction with \code{enable_ddr = TRUE}) is multiplied by it before the
+#'   lognormal deviation. Use it for strong year classes every few years or a
+#'   recruitment series of your own; \code{\link{make_rec_pattern}} builds
+#'   one with \code{rFAMS::genRecruits()}. A pattern averaging 1 keeps mean
+#'   recruitment at \code{Ro}. \code{NULL} (default) is no pattern.
+#' @param change_year,regulation2 Optional change of regulation part way
+#'   through the run. \code{regulation2} is a list of the settings that
+#'   change (any of \code{U}, \code{DisMort}, \code{Vulcap_bins},
+#'   \code{Vulharv_bins}, \code{release_legal}, \code{release_length}; the
+#'   others stay as they
+#'   were), and \code{change_year} is the fished year, counted from the end
+#'   of the burn-in (1 = first fished year), in which it takes effect. Runs
+#'   with a change use the year-by-year loop with full output, so the time
+#'   series show the transition. The summaries in \code{sim_df} cover the
+#'   final 50 years as always: set \code{change_year} before them to
+#'   summarise the new regulation.
 #'
 #' @return A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},
 #'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
@@ -465,7 +506,9 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   (fish at or above the \code{rsd_bins} length as a proportion of
 #'   stock-size fish), the incremental indices \code{PSD_SQ}, \code{PSD_QP},
 #'   \code{PSD_PM}, \code{PSD_MT} (stock to quality, quality to preferred,
-#'   preferred to memorable, memorable to trophy), \code{PPR}
+#'   preferred to memorable, memorable to trophy), \code{BB0} (biomass of all
+#'   fish relative to the unfished equilibrium, the mean of the yearly ratios
+#'   over the final 50 years, like \code{SPR}), \code{PPR}
 #'   (preferred fish per 100 recruits, like \code{MPR}); angler catch per 100
 #'   recruits (\code{HPR} harvested, \code{CPR} caught, \code{MCPR} and
 #'   \code{TCPR} memorable and trophy fish caught, \code{DPR} dead discards);
@@ -479,8 +522,9 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   \code{CPR}).
 #'   Each is \code{NA} when the input it needs is missing. When
 #'   \code{collect_full_output = TRUE}, also \code{all_YPR}, \code{all_SPR},
-#'   \code{all_PSDM}, \code{all_MPR}, \code{all_EggProd},
-#'   \code{all_Abundance}, and \code{all_AgeAbundance}, plus \code{all_TPR}
+#'   \code{all_PSDM}, \code{all_MPR}, \code{all_EggProd}, \code{all_BB0}
+#'   (yearly biomass relative to unfished), \code{all_Recruit} (recruits each
+#'   year), \code{all_Abundance}, and \code{all_AgeAbundance}, plus \code{all_TPR}
 #'   when \code{trophy_bins} is given and \code{all_PSD} and \code{all_QPR}
 #'   when \code{quality_bins} is given.
 #' @importFrom stats rlnorm
@@ -505,8 +549,61 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                       quality_bins      = NULL,
                                       preferred_bins    = NULL,
                                       rsd_bins          = NULL,
-                                      length_ref        = NULL) {
+                                      length_ref        = NULL,
+                                      release_legal     = 0,
+                                      release_length    = NULL,
+                                      sr_model          = c("bevholt", "ricker"),
+                                      rec_rho           = 0,
+                                      rec_pattern       = NULL,
+                                      change_year       = NULL,
+                                      regulation2       = NULL) {
   L_bins <- length(bin_midpoints)
+  sr_model <- match.arg(sr_model)
+  check_share <- function(x, nm)
+    if (!is.numeric(x) || length(x) != 1 || is.na(x) || x < 0 || x > 1)
+      stop(nm, " must be a single number from 0 to 1.")
+  check_share(release_legal, "release_legal")
+  if (!is.numeric(rec_rho) || length(rec_rho) != 1 || is.na(rec_rho) || abs(rec_rho) >= 1)
+    stop("rec_rho must be a single number between -1 and 1.")
+  has_pattern <- !is.null(rec_pattern)
+  if (has_pattern && (!is.numeric(rec_pattern) || !length(rec_pattern) ||
+                      any(!is.finite(rec_pattern)) || any(rec_pattern < 0)))
+    stop("rec_pattern must be a vector of non-negative recruitment multipliers.")
+  # Voluntary release: anglers keep only (1 - release_legal) of the legal fish
+  # they catch (of those at or above release_length, when given). The rest
+  # are released and die at DisMort, as the discard terms below already do
+  # for every caught fish that is not harvested.
+  Vulharv_in   <- Vulharv_bins
+  Vulharv_bins <- Vulharv_bins * (1 - release_share(bin_midpoints, release_legal, release_length))
+  # Regulation change part way through: the second regulation's settings,
+  # with anything not given carried over from the first.
+  has_change <- !is.null(change_year)
+  if (has_change) {
+    if (!is.list(regulation2) || !length(regulation2))
+      stop("change_year needs regulation2, a list of the settings that change.")
+    bad <- setdiff(names(regulation2),
+                   c("U", "DisMort", "Vulcap_bins", "Vulharv_bins", "release_legal", "release_length"))
+    if (length(bad) || is.null(names(regulation2)) || any(names(regulation2) == ""))
+      stop("regulation2 can change U, DisMort, Vulcap_bins, Vulharv_bins, release_legal and release_length",
+           if (length(bad)) paste0(", not ", paste(bad, collapse = ", ")), ".")
+    if (!is.numeric(change_year) || length(change_year) != 1 || is.na(change_year) ||
+        change_year < 1 || change_year != round(change_year))
+      stop("change_year must be a whole number of fished years, 1 or more.")
+    pick <- function(nm, old) if (is.null(regulation2[[nm]])) old else regulation2[[nm]]
+    U2       <- pick("U", U)
+    DisMort2 <- pick("DisMort", DisMort)
+    rel2     <- pick("release_legal", release_legal)
+    rlen2    <- pick("release_length", release_length)
+    check_share(U2, "regulation2$U")
+    check_share(DisMort2, "regulation2$DisMort")
+    check_share(rel2, "regulation2$release_legal")
+    Vulcap2  <- pick("Vulcap_bins", Vulcap_bins)
+    Vulharv2 <- pick("Vulharv_bins", Vulharv_in) * (1 - release_share(bin_midpoints, rel2, rlen2))
+    if (length(Vulcap2) != L_bins || length(Vulharv2) != L_bins)
+      stop("regulation2 vulnerability curves must have one value per length bin.")
+    # The change needs the year-by-year loop
+    collect_full_output <- TRUE
+  }
   if (is.null(stockvul_bins)) stockvul_bins <- rep(1, L_bins)
   # Without a trophy length, trophy fish are counted as zero and TPR is
   # reported as NA.
@@ -554,6 +651,34 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   sigmaR       <- sqrt(log(rec_cv ^ 2 + 1))
   burnin_years <- min(Ymax, Amax + 20)
 
+  # --- Recruitment pattern and autocorrelation --------------------------------
+  # rec_mult: multiplier for each year (1 in the burn-in), from rec_pattern.
+  fish_start <- min(burnin_years + 1L, Ymax)
+  rec_mult   <- rep(1, Ymax)
+  if (has_pattern)
+    rec_mult[fish_start:Ymax] <- rep_len(rec_pattern, Ymax - fish_start + 1L)
+  # Autocorrelated deviations from the same lognormal draws, in the same
+  # order: z = log(draw) + sigma^2 / 2 is Normal(0, sigma^2), and
+  # e_t = rho e_(t-1) + sqrt(1 - rho^2) z_t has the same distribution with
+  # lag-1 correlation rho (e_1 = z_1).
+  autocorr <- rec_rho != 0 && rec_cv > 0
+  ar_a     <- sqrt(1 - rec_rho ^ 2)
+  ar_rows  <- function(d) {        # d: lognormal draws, years in rows
+    if (!autocorr) return(d)
+    d <- as.matrix(d)
+    z <- log(d) + 0.5 * sigmaR ^ 2
+    if (nrow(z) > 1)
+      for (t in 2:nrow(z)) z[t, ] <- rec_rho * z[t - 1L, ] + ar_a * z[t, ]
+    exp(z - 0.5 * sigmaR ^ 2)
+  }
+  # One year at a time (year-by-year loops): e is the previous deviation, NA
+  # in the first year.
+  ar_next <- function(draw, e) {
+    z <- log(draw) + 0.5 * sigmaR ^ 2
+    if (!is.na(e)) z <- rec_rho * e + ar_a * z
+    z
+  }
+
   # --- Growth: age-specific matrices (array) or one matrix for all ages -------
   if (length(dim(Growth_matrix)) == 3L) {
     if (dim(Growth_matrix)[3] != Amax - 1L)
@@ -580,6 +705,26 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   harvest_number_bins <- Vulharv_bins * U
   catch_number_bins   <- Vulcap_bins * U    # harvested or released
 
+  # Arrays that change with the regulation; a change swaps the second set in
+  # (list2env into this function's environment, where the loops and the
+  # step_dd() closure find them).
+  if (has_change) {
+    sim_env <- environment()
+    reg1 <- list(Survival_bins = Survival_bins, Survival_mat = Survival_mat,
+                 harvest_weight_bins = harvest_weight_bins,
+                 harvest_number_bins = harvest_number_bins,
+                 catch_number_bins = catch_number_bins)
+    Surv2 <- S_bins * (1 - Vulharv2 * U2) * (1 - (Vulcap2 - Vulharv2) * U2 * DisMort2)
+    reg2 <- list(Survival_bins = Surv2,
+                 Survival_mat = matrix(Surv2, nrow = Amax, ncol = L_bins, byrow = TRUE),
+                 harvest_weight_bins = Wt_bins * Vulharv2 * U2,
+                 harvest_number_bins = Vulharv2 * U2,
+                 catch_number_bins = Vulcap2 * U2)
+    change_at <- fish_start + as.integer(change_year) - 1L
+    if (change_at > Ymax)
+      warning("change_year is after the last simulated year; the regulation never changes.")
+  }
+
   # --- Pre-compute deterministic burn-in (constant across ALL replicates) ------
   # Burn-in uses only S_mat, constant Ro * recruit_dist, and zero random draws,
   # so the result is identical for every k. Compute once and copy into each
@@ -597,6 +742,8 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     N_burnin[init_year, ]      <- colSums(burnin_age_len)
     eggs_burnin_ref[init_year] <- sum(N_burnin[init_year, ] * Fec_bins)
   }
+  # Biomass of all fish (kg) in each burn-in year, for B/B0
+  bio_burnin_ref <- as.vector(N_burnin %*% Wt_bins)
   # --- Density-dependent growth (experimental; see enable_ddg) ---------------
   dd_growth <- isTRUE(enable_ddg)
   if (dd_growth) {
@@ -650,6 +797,18 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   SPR_denom_ref    <- mean(eggs_burnin_ref[burnin_start_ref:burnin_years])
   SSB0_ref         <- SPR_denom_ref
   eggs_prev_ref    <- eggs_burnin_ref[burnin_years]
+  B0_ref           <- mean(bio_burnin_ref[burnin_start_ref:burnin_years])
+
+  # Stock-recruitment prediction from last year's eggs (vectorised), before
+  # the floor of 1, depensation, the pattern and the lognormal deviation.
+  # The Beverton-Holt line is the expression used before sr_model existed.
+  sr_ricker_b <- if (sr_model == "ricker") log(5 * steepness) / 0.8 else NA_real_
+  sr_fun <- if (sr_model == "ricker") {
+    function(E) (Ro / SSB0_ref) * E * exp(sr_ricker_b * (1 - E / SSB0_ref))
+  } else {
+    function(E) (4 * steepness * Ro * E) /
+      (SSB0_ref * (1 - steepness) + (5 * steepness - 1) * E)
+  }
 
   # --- Per-simulation output storage -----------------------------------------
   sim_df <- data.frame(
@@ -668,7 +827,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     Ro                 = rep(Ro, nsim)
   )
   extra_cols <- c("PSDP", "PSDT", "RSDX", "PSD_SQ", "PSD_QP", "PSD_PM", "PSD_MT",
-                  "PPR", "HPR", "CPR", "MCPR", "TCPR", "DPR",
+                  "BB0", "PPR", "HPR", "CPR", "MCPR", "TCPR", "DPR",
                   "Pmat", "Popt", "Pmega", "Pobj", "Lc_Lmat", "L25_Lmat",
                   "Lmax5_Linf", "Lmean_Lopt", "Lmean_LFM",
                   paste0("CV_", names(cv_keep)))
@@ -683,6 +842,8 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     all_MPR          <- matrix(NA_real_, Ymax, nsim)
     all_TPR          <- matrix(NA_real_, Ymax, nsim)
     all_EggProd      <- matrix(NA_real_, Ymax, nsim)
+    all_BB0          <- matrix(NA_real_, Ymax, nsim)
+    all_Recruit      <- matrix(NA_real_, Ymax, nsim)
     all_Abundance    <- matrix(NA_real_, L_bins, nsim)
     all_AgeAbundance <- matrix(NA_real_, Amax,   nsim)
   }
@@ -718,10 +879,14 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                         stock     = stockvul_bins,
                         harv_n    = harvest_number_bins,
                         catch_n   = catch_number_bins,
-                        harv_len  = harvest_number_bins * bin_midpoints)
-    R <- if (rec_cv == 0) matrix(Ro, Ymax, nsim) else
+                        harv_len  = harvest_number_bins * bin_midpoints,
+                        biomass   = Wt_bins)
+    R <- if (rec_cv == 0) matrix(Ro, Ymax, nsim) else if (!autocorr)
       matrix(Ro * rlnorm(Ymax * nsim, meanlog = -0.5 * sigmaR^2, sd = sigmaR),
-             Ymax, nsim)
+             Ymax, nsim) else
+      Ro * ar_rows(matrix(rlnorm(Ymax * nsim, meanlog = -0.5 * sigmaR^2, sd = sigmaR),
+                          Ymax, nsim))
+    if (has_pattern) R <- R * rec_mult
     yrs  <- last_50_start_v:Ymax
     wsum <- function(col) {
       out <- matrix(0, length(yrs), nsim)
@@ -753,6 +918,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     sim_df$PSDP     <- if (has_pref) colSums(pref / stk1) / n50 else NA_real_
     sim_df$PSDT     <- if (has_tpr) colSums(tro / stk1) / n50 else NA_real_
     sim_df$RSDX     <- if (has_rsd) colSums(rsdw / stk1) / n50 else NA_real_
+    sim_df$BB0      <- colSums(wsum("biomass")) / (B0_ref * n50)
     # Year-to-year CVs over the final years (yearly series in rows)
     series <- list(YPR = yld, SPR = eggs, PSD = qual / stk1, PSDP = pref / stk1,
                    PSDM = mem / stk1, PSDT = tro / stk1, RSDX = rsdw / stk1,
@@ -790,11 +956,13 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       nrng <- if (dd_recruit) length(years) else Ymax
       draws <- if (rec_cv == 0) matrix(1, nrng, nc) else
         matrix(rlnorm(nrng * nc, meanlog = -0.5 * sigmaR^2, sd = sigmaR), nrng, nc)
+      draws <- ar_rows(draws)
       # Rows are replicates within age; columns are length bins.
       state <- matrix(rep(burnin_age_len, each = nc), nc * Amax, L_bins)
       d <- matrix(1, nc, Amax)
       eggs_prev <- rep(eggs_prev_ref, nc)
       accum <- matrix(0, nc, 12L)
+      acc_bio <- numeric(nc)
       pool <- matrix(0, nc, L_bins)
       series <- array(NA_real_, c(n50, nc, length(cv_keep)))
       harv_n <- integer(nc)
@@ -802,14 +970,17 @@ run_population_simulation <- function(bin_midpoints, length_bins,
         i <- years[t]
         if (dd_recruit) {
           eggs_prev <- pmax(0, eggs_prev)
-          Rnew <- pmax(1, (4 * steepness * Ro * eggs_prev) /
-                         (SSB0_ref * (1 - steepness) + (5 * steepness - 1) * eggs_prev))
+          Rnew <- pmax(1, sr_fun(eggs_prev))
           if (isTRUE(enable_depensation)) {
             low <- eggs_prev < 0.2 * SSB0_ref
             Rnew[low] <- Rnew[low] * (eggs_prev[low] / (0.2 * SSB0_ref)) ^ 2
           }
+          if (has_pattern) Rnew <- Rnew * rec_mult[i]
           Rnew <- pmax(1, Rnew * draws[t, ])
-        } else Rnew <- Ro * draws[i, ]
+        } else {
+          Rnew <- Ro * draws[i, ]
+          if (has_pattern) Rnew <- Rnew * rec_mult[i]
+        }
         if (dd_growth) {
           totals <- rowSums(matrix(rowSums(state), nc, Amax))
           m <- ddg_tau / (1 + ddg_eta * totals)
@@ -850,6 +1021,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                   qual, mem, tro, Rnew, pref / stk, tro / stk,
                                   rsd / stk, ifelse(hn > 0, hl / pmax(hn, .Machine$double.xmin), 0))
           harv_n <- harv_n + (hn > 0)
+          acc_bio <- acc_bio + wt(Wt_bins)
           pool <- pool + N
           series[i - last_start + 1L, , ] <- cbind(yld, eggs, qual / stk, pref / stk,
             mem / stk, tro / stk, rsd / stk, qual, pref, mem, tro, hn, cn)
@@ -868,6 +1040,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       if (has_pref) sim_df$PSDP[cols] <- accum[, 9] / n50
       if (has_tpr) sim_df$PSDT[cols] <- accum[, 10] / n50
       if (has_rsd) sim_df$RSDX[cols] <- accum[, 11] / n50
+      sim_df$BB0[cols] <- acc_bio / (B0_ref * n50)
       for (k in seq_len(nc)) {
         yr <- matrix(series[, k, ], nrow = n50, dimnames = list(NULL, names(cv_keep)))
         cv_all[cols[k], ] <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
@@ -901,15 +1074,18 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       } else if (rec_cv == 0) {
         Rcapacity <- rep(Ro, Ymax)
       } else {
-        Rcapacity <- Ro * rlnorm(Ymax, meanlog = -0.5 * sigmaR^2, sd = sigmaR)
+        dev       <- rlnorm(Ymax, meanlog = -0.5 * sigmaR^2, sd = sigmaR)
+        Rcapacity <- Ro * (if (autocorr) as.vector(ar_rows(dev)) else dev)
       }
+      if (has_pattern && !isTRUE(enable_ddr)) Rcapacity <- Rcapacity * rec_mult
+      ar_e <- NA_real_
 
       start_year    <- min(burnin_years + 1L, Ymax)
       last_50_start <- max(start_year, Ymax - 49L)
       n50           <- Ymax - last_50_start + 1L
 
       SPR_acc <- Yield_acc <- PSD_acc <- PSDM_acc <- Qual_acc <- Mem_acc <- Tro_acc <- Recruit_acc <- 0.0
-      PSDP_acc <- PSDT_acc <- RSDX_acc <- 0.0
+      PSDP_acc <- PSDT_acc <- RSDX_acc <- Bio_acc <- 0.0
       harv_len_sum <- 0.0
       harv_len_n   <- 0L
       eggs_prev    <- eggs_prev_ref
@@ -921,13 +1097,18 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       for (i in start_year:Ymax) {
         if (isTRUE(enable_ddr)) {
           eggs_prev <- max(0, eggs_prev)
-          R_BH      <- (4 * steepness * Ro * eggs_prev) /
-                       (SSB0 * (1 - steepness) + (5 * steepness - 1) * eggs_prev)
-          R_BH      <- max(1, R_BH)
+          R_BH      <- max(1, sr_fun(eggs_prev))
           if (isTRUE(enable_depensation) && eggs_prev < 0.2 * SSB0)
             R_BH    <- R_BH * (eggs_prev / (0.2 * SSB0)) ^ 2
-          Rcapacity[i] <- if (rec_cv == 0) max(1, R_BH) else
-            max(1, R_BH * rlnorm(1, meanlog = -0.5 * sigmaR^2, sd = sigmaR))
+          if (has_pattern) R_BH <- R_BH * rec_mult[i]
+          Rcapacity[i] <- if (rec_cv == 0) max(1, R_BH) else {
+            dev <- rlnorm(1, meanlog = -0.5 * sigmaR^2, sd = sigmaR)
+            if (autocorr) {
+              ar_e <- ar_next(dev, ar_e)
+              dev  <- exp(ar_e - 0.5 * sigmaR^2)
+            }
+            max(1, R_BH * dev)
+          }
         }
 
         if (dd_growth) {
@@ -960,6 +1141,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
           PSDP_acc    <- PSDP_acc    + pref_i / stk_i
           PSDT_acc    <- PSDT_acc    + tro_i / stk_i
           RSDX_acc    <- RSDX_acc    + rsd_i / stk_i
+          Bio_acc     <- Bio_acc     + sum(Wt_bins * N_cur)
           Recruit_acc <- Recruit_acc + Rcapacity[i]
           Npool       <- Npool + N_cur
           hb_tot      <- sum(harvest_number_bins * N_cur)
@@ -997,6 +1179,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       sim_df$PSDP[k]     <- if (has_pref) PSDP_acc / n50 else NA_real_
       sim_df$PSDT[k]     <- if (has_tpr) PSDT_acc / n50 else NA_real_
       sim_df$RSDX[k]     <- if (has_rsd) RSDX_acc / n50 else NA_real_
+      sim_df$BB0[k]      <- Bio_acc / (B0_ref * n50)
       cv_all[k, ]    <- ifelse(cv_keep, cv_by_column(yr), NA_real_)
       Npool_all[, k] <- Npool
       Rsum_all[k]    <- Ro * n50
@@ -1030,6 +1213,8 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     d_len                      <- rep(1, Amax)
     SPR_denom                  <- SPR_denom_ref
     SSB0                       <- SSB0_ref
+    Bio                        <- rep(NA_real_, Ymax)
+    if (has_change) list2env(reg1, envir = sim_env)   # each replicate starts under the first
 
     # --- Stochastic recruitment capacity for the fished period ---------------
     if (isTRUE(enable_ddr)) {
@@ -1037,8 +1222,11 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     } else if (rec_cv == 0) {
       Rcapacity <- rep(Ro, Ymax)
     } else {
-      Rcapacity <- Ro * rlnorm(Ymax, meanlog = -0.5 * sigmaR^2, sd = sigmaR)
+      dev       <- rlnorm(Ymax, meanlog = -0.5 * sigmaR^2, sd = sigmaR)
+      Rcapacity <- Ro * (if (autocorr) as.vector(ar_rows(dev)) else dev)
     }
+    if (has_pattern && !isTRUE(enable_ddr)) Rcapacity <- Rcapacity * rec_mult
+    ar_e <- NA_real_
 
     # --- Annotate burn-in years (U = 0, no harvest) -------------------------
     for (yr in seq_len(burnin_years)) {
@@ -1054,6 +1242,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       MPR[yr]    <- 100 * Mem[yr] / max(1, Ro)   # burn-in recruitment is Ro every year
       Tro[yr]    <- sum(trophy_bins * N[yr, ])
       TPR[yr]    <- 100 * Tro[yr] / max(1, Ro)
+      Bio[yr]    <- sum(Wt_bins * N[yr, ])
     }
 
     # --- Fished simulation years ---------------------------------------------
@@ -1061,14 +1250,19 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     for (i in start_year:Ymax) {
       if (isTRUE(enable_ddr)) {
         eggs_prev <- max(0, sum(N[i - 1, ] * Fec_bins))
-        R_BH  <- (4 * steepness * Ro * eggs_prev) /
-                 (SSB0 * (1 - steepness) + (5 * steepness - 1) * eggs_prev)
-        R_BH  <- max(1, R_BH)
+        R_BH  <- max(1, sr_fun(eggs_prev))
         if (isTRUE(enable_depensation) && eggs_prev < 0.2 * SSB0) {
           R_BH <- R_BH * (eggs_prev / (0.2 * SSB0)) ^ 2
         }
-        Rcapacity[i] <- if (rec_cv == 0) max(1, R_BH) else
-          max(1, R_BH * rlnorm(1, meanlog = -0.5 * sigmaR^2, sd = sigmaR))
+        if (has_pattern) R_BH <- R_BH * rec_mult[i]
+        Rcapacity[i] <- if (rec_cv == 0) max(1, R_BH) else {
+          dev <- rlnorm(1, meanlog = -0.5 * sigmaR^2, sd = sigmaR)
+          if (autocorr) {
+            ar_e <- ar_next(dev, ar_e)
+            dev  <- exp(ar_e - 0.5 * sigmaR^2)
+          }
+          max(1, R_BH * dev)
+        }
       }
 
       if (dd_growth) {
@@ -1081,6 +1275,10 @@ run_population_simulation <- function(bin_midpoints, length_bins,
         new_age_len[1, ]      <- Rcapacity[i] * recruit_dist
         age_len               <- new_age_len
       }
+      # The second regulation sets this year's harvest and, in the next
+      # iteration, the survival from this year to the next. Survival into this
+      # year (just applied) was last year's regulation.
+      if (has_change && i == change_at) list2env(reg2, envir = sim_env)
       N[i, ]                <- colSums(age_len)
       Yield[i]              <- sum(harvest_weight_bins * N[i, ])
       eggs_t[i]        <- sum(N[i, ] * Fec_bins)
@@ -1096,6 +1294,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       Pref[i]          <- sum(preferred_bins * N[i, ])
       Rsdv[i]          <- sum(rsd_bins * N[i, ])
       Stk[i]           <- max(1, sum(stockvul_bins * N[i, ]))
+      Bio[i]           <- sum(Wt_bins * N[i, ])
     }
 
     # --- Summarise last 50 fished years into sim_df row ----------------------
@@ -1136,6 +1335,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     sim_df$PSDP[k]     <- if (has_pref) mean(Pref[idx] / Stk[idx]) else NA_real_
     sim_df$PSDT[k]     <- if (has_tpr) mean(Tro[idx] / Stk[idx]) else NA_real_
     sim_df$RSDX[k]     <- if (has_rsd) mean(Rsdv[idx] / Stk[idx]) else NA_real_
+    sim_df$BB0[k]      <- mean(Bio[idx] / B0_ref)
     yr <- cbind(YPR = Yield[idx], SPR = eggs_t[idx], PSD = PSDq[idx],
                 PSDP = Pref[idx] / Stk[idx], PSDM = PSDM[idx], PSDT = Tro[idx] / Stk[idx],
                 RSDX = Rsdv[idx] / Stk[idx], QPR = Qual[idx], PPR = Pref[idx],
@@ -1155,11 +1355,18 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       all_MPR[, k]          <- MPR
       all_TPR[, k]          <- TPR
       all_EggProd[, k]      <- eggs_t
+      all_BB0[, k]          <- Bio / B0_ref
+      all_Recruit[, k]      <- c(rep(Ro, start_year - 1L), Rcapacity[start_year:Ymax])
       all_Abundance[, k]    <- N[Ymax, ]
       all_AgeAbundance[, k] <- rowSums(age_len)
     }
   }
 
+  # Catch and discard outputs of the final years use the regulation in force
+  # at the end of the run
+  if (has_change) {
+    Vulcap_bins <- Vulcap2; Vulharv_bins <- Vulharv2; U <- U2; DisMort <- DisMort2
+  }
   sim_df <- fill_pooled(sim_df, seq_len(nsim), Npool_all, Rsum_all)
   sim_df <- add_incremental(sim_df)
   sim_df[paste0("CV_", names(cv_keep))] <- as.data.frame(cv_all)
@@ -1175,8 +1382,22 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     out$all_MPR          <- all_MPR
     if (has_tpr) out$all_TPR <- all_TPR
     out$all_EggProd      <- all_EggProd
+    out$all_BB0          <- all_BB0
+    out$all_Recruit      <- all_Recruit
     out$all_Abundance    <- all_Abundance
     out$all_AgeAbundance <- all_AgeAbundance
   }
   out
+}
+
+# Share of each length bin's legal catch released voluntarily: release_legal
+# for every bin, or only for the share of each bin at or above release_length
+# (bins are equal width, as make_length_bins() makes them).
+release_share <- function(bin_midpoints, release_legal, release_length = NULL) {
+  if (is.null(release_length)) return(release_legal)
+  if (!is.numeric(release_length) || length(release_length) != 1 || is.na(release_length) ||
+      release_length < 0)
+    stop("release_length must be NULL or a single length (mm).")
+  w <- if (length(bin_midpoints) > 1) bin_midpoints[2] - bin_midpoints[1] else 1
+  release_legal * pmin(1, pmax(0, (bin_midpoints + w / 2 - release_length) / w))
 }

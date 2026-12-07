@@ -94,6 +94,15 @@ reference points for data-limited situations: applications and
 restrictions. Marine and Coastal Fisheries 1:169-186.
 Why: the Pobj indicator (Pmat + Popt + Pmega) and its reference values.
 
+**Doll and Ogle 2026.** Doll, J.C., and D.H. Ogle. 2026. rFAMS: Fisheries
+Analysis and Modeling Simulator. R package version 0.0.5.
+https://CRAN.R-project.org/package=rFAMS
+Why: regSim builds on rFAMS rather than redoing it: natural mortality
+estimates (est_natmort), FAMS mortality conversions and type-1 and type-2
+exploitation (seeMorts), strong year classes (genRecruits), and the FAMS
+yield-per-recruit benchmark (yprBH_MinLL). The complement figures follow the
+rFAMS articles.
+
 **Dotson et al. 2009.** Dotson, J.R., M.S. Allen, W.E. Johnson, and J.
 Benton. 2009. Impacts of commercial gill-net bycatch and recreational
 fishing on a Florida black crappie population. North American Journal of
@@ -123,7 +132,8 @@ maturity records.
 system to assess fish stocks. North American Journal of Fisheries Management
 4:273-285.
 Why: stock, quality, preferred, memorable and trophy lengths for every
-species preset (Table 2, metric lengths).
+species preset, taken from FSA's PSDlit table, which gives Gabelhouse
+(1984) as the source for every preset species.
 
 **Gabelhouse and Willis 1986.** Gabelhouse, D.W., Jr., and D.W. Willis. 1986.
 Biases and utility of angler catch data for assessing size structure and
@@ -136,11 +146,6 @@ A.L. Thompson, and A.W. Hafs. 2023. Comparisons of Walleye fecundity before,
 during, and after rehabilitation of the Red Lakes fishery. Journal of Fish
 and Wildlife Management 14:400-409.
 Why: Walleye fecundity exponent (Red Lakes, three study years).
-
-**Guy et al. 2007.** Guy, C.S., R.M. Neumann, D.W. Willis, and R.O.
-Anderson. 2007. Proportional size distribution (PSD): a further refinement
-of population size structure index terminology. Fisheries 32:348.
-Why: PSD and PSD-X terminology (PSD, PSD-M).
 
 **Haglund et al. 2016.** Haglund, J.M., D.A. Isermann, and G.G. Sass. 2016.
 Walleye population and fishery responses after elimination of legal harvest
@@ -211,7 +216,8 @@ of size-structure indices as a measure of stability.
 **Jensen 1996.** Jensen, A.L. 1996. Beverton and Holt life history
 invariants result from optimal trade-off of reproduction and survival.
 Canadian Journal of Fisheries and Aquatic Sciences 53:820-822.
-Why: M = 1.5K for Walleye and the catfishes.
+Why: the M/K ratio of 1.5, which the black bass notes compare with Idaho
+catch-curve M/K ratios. It set Walleye and catfish M before regSim 0.4.0.
 
 **Kelley 1962.** Kelley, J.W. 1962. Sexual maturity and fecundity of the
 largemouth bass in Maine. Transactions of the American Fisheries Society
@@ -291,13 +297,31 @@ Why: Blue Catfish eggs per kg.
 Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L.
 Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition.
 American Fisheries Society, Bethesda, Maryland.
-Why: PSD and PSD-X terminology and formula, with Guy et al. (2007).
+Why: PSD and PSD-X terminology and formula.
 
 **Newby et al. 2000.** Newby, J.R., M.J. Hansen, S.P. Newman, and C.J.
 Edwards. 2000. Catchability of walleyes to angling in Escanaba Lake,
 Wisconsin, 1980-1995. North American Journal of Fisheries Management
 20:873-881.
 Why: the alternative Walleye dome (560-620 mm) in the sensitivity runs.
+
+**Ogle 2023.** Ogle, D. 2023. FSAdata: Data to Support Fish Stock
+Assessment ('FSA') Package. R package version 0.4.1.
+https://CRAN.R-project.org/package=FSAdata
+Why: the Lake Erie Walleye data (WalleyeErie2, location 3 in 2010, as in the
+rFAMS growth article) for the growth and weight-length complement figures and
+the app's example growth file. FSAdata gives the source as unpublished Ohio
+Department of Natural Resources data, not for use beyond education without
+permission, so the data are built at run time and not stored in regSim.
+
+**Ogle et al. 2026.** Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno.
+2026. FSA: Simple Fisheries Stock Assessment Methods. R package version
+0.10.2. https://CRAN.R-project.org/package=FSA
+Why: the Gabelhouse length categories for every species preset (PSDlit,
+psdVal), natural mortality estimators (metaM), including the PaulyLNoT
+equation behind the crappie, Walleye and catfish default M, von Bertalanffy fits to
+uploaded age and length data (findGrowthStarts, makeGrowthFun) and the
+weight-length bias correction (logbtcf).
 
 **Pauly 1980.** Pauly, D. 1980. On the interrelationships between natural
 mortality, growth parameters, and mean environmental temperature in 175 fish
@@ -362,6 +386,13 @@ Why: Walleye discard mortality (0.10) in the case-study script.
 walleye population. Master's thesis. Lakehead University.
 Why: Walleye fecundity exponent (three study years).
 
+**Ricker 1975.** Ricker, W.E. 1975. Computation and interpretation of
+biological statistics of fish populations. Bulletin of the Fisheries
+Research Board of Canada 191.
+Why: type-1 and type-2 fisheries, as rFAMS::seeMorts() defines them, for
+comparing regSim's U with rFAMS and FAMS exploitation. regSim harvests at the
+start of each year, before natural deaths.
+
 **Rochet 2000.** Rochet, M.-J. 2000. Does the concept of spawning per recruit
 make sense? ICES Journal of Marine Science 57:1160-1174.
 Why: with density-dependent growth on, SPR is spawning relative to the
@@ -384,9 +415,20 @@ Allen. 2025. Live-imaging sonar use in Texas crappie fisheries: examining
 population-level responses due to potential increases in exploitation.
 Fisheries 50:151-162.
 Why: the model regSim was first built for; White Crappie fast growth (Texas
-reservoirs); crappie M = K (Supplement 1: the mean of several M estimators
-was roughly K); White Crappie weight-length; maturity SD of 20 mm; crappie
+reservoirs); White Crappie weight-length; maturity SD of 20 mm; crappie
 recruitment CV of 0.8; the 30% SPR reference line.
+
+**Then et al. 2015.** Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt.
+2015. Evaluating the predictive performance of empirical estimators of
+natural mortality rate using information on over 200 fish species. ICES
+Journal of Marine Science 72:82-92.
+Why: the default natural mortality for crappie, Walleye and catfish, their modified
+Pauly length equation without temperature (PaulyLNoT in FSA::metaM(),
+M = 4.118 K^0.73 Linf^-0.33 with Linf in cm), which FSA's documentation gives
+as their preferred method when maximum age is not known; regSim's maximum age
+is a model setting, not an observed age. The natural mortality figure
+(scripts/m_estimates.R) also marks HoenigNLS, their preferred method when
+maximum age is known.
 
 **Walters and Post 1993.** Walters, C.J., and J.R. Post. 1993.
 Density-dependent growth and competitive asymmetries in size-structured fish

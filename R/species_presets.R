@@ -10,7 +10,9 @@
 #'
 #' Stock, quality, preferred, memorable and trophy lengths (\code{stock_size},
 #' \code{quality_size}, \code{preferred_size}, \code{memorable_size},
-#' \code{trophy_size}) are the Gabelhouse (1984) metric lengths.
+#' \code{trophy_size}) come from FSA's PSDlit table through
+#' \code{\link{psd_lengths}} (\code{FSA::psdVal()}); for every preset species
+#' PSDlit gives the Gabelhouse (1984) metric lengths.
 #'
 #' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 #' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
@@ -30,9 +32,10 @@
 get_species_preset <- function(species) {
   presets <- list(
     white_crappie = list(
-      wl_a = 2.40991e-6, wl_b = 3.38, mat_size = 180, memorable_size = 300, stock_size = 130, quality_size = 200, preferred_size = 250, trophy_size = 380,
-      # nat_mort = vbk (M = K) for crappie
-      linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.374,
+      wl_a = 2.40991e-6, wl_b = 3.38, mat_size = 180,
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
+      linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.620,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       # Fecundity = 0.048 L^4.30 (L in cm; Bunnell et al. 2005, TAFS
       # 134:607-619): 4.30 / 3.38 = 1.27, and 0.048 L^4.30 / W^1.27 is about
@@ -50,10 +53,11 @@ get_species_preset <- function(species) {
       label = "Loaded White Crappie parameters (Smith et al. 2025)"
     ),
     black_crappie = list(
-      wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180, memorable_size = 300, stock_size = 130, quality_size = 200, preferred_size = 250, trophy_size = 380,
-      # nat_mort = vbk (M = K) for crappie
+      wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180,
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
-      linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.243,
+      linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.441,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       # Exponent kept at the White Crappie value. Baker and Heidinger (1994,
       # Trans. Ill. State Acad. Sci. 87:145-150; 11 females) fit 1.46 on weight
@@ -68,12 +72,13 @@ get_species_preset <- function(species) {
       label = "Loaded Black Crappie parameters (FishBase median)"
     ),
     walleye = list(
-      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 451, memorable_size = 630, stock_size = 250, quality_size = 380, preferred_size = 510, trophy_size = 760,
+      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 451,
       harvlim = 356,
-      # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of 44 FishBase
       # records and the 74 Quist et al. 2003 Table A.1 populations)
-      linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.262 * 1.5,
+      linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.382,
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
       # (0.947) over 9 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985
@@ -92,10 +97,10 @@ get_species_preset <- function(species) {
       label = "Loaded Walleye parameters (FishBase and Quist et al. 2003 median)"
     ),
     lmb_north = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
+      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N could not
+      # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
       # rate (M estimates for 40 largemouth bass populations), and M from
       # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
@@ -121,10 +126,10 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (North) parameters (northern growth pool median)"
     ),
     lmb_south = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230, memorable_size = 510, stock_size = 200, quality_size = 300, preferred_size = 380, trophy_size = 630,
+      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.42), NOT the Jensen M = 1.5 K default. B&N could not
+      # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
       # rate (M estimates for 40 largemouth bass populations), and M from
       # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
@@ -147,10 +152,10 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (South) parameters (southern growth pool median)"
     ),
     smb = list(
-      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294, memorable_size = 430, stock_size = 180, quality_size = 280, preferred_size = 350, trophy_size = 510,
+      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
-      # mean; median 0.39), NOT the Jensen M = 1.5 K default. B&N could not
+      # mean; median 0.39), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
       # rate (M estimates for 29 smallmouth bass populations), and M from
       # Pauly's (1980) regression ran 23-35% below their averages, so Jensen's
@@ -172,11 +177,12 @@ get_species_preset <- function(species) {
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
     ),
     channel_catfish = list(
-      wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356, memorable_size = 710, stock_size = 280, quality_size = 410, preferred_size = 610, trophy_size = 910,
+      wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356,
       harvlim = 305,
-      # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
-      linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.167 * 1.5,
+      linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.288,
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
       # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb and 12,637
@@ -192,11 +198,12 @@ get_species_preset <- function(species) {
       label = "Loaded Channel Catfish parameters (FishBase median)"
     ),
     blue_catfish = list(
-      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490, memorable_size = 890, stock_size = 300, quality_size = 510, preferred_size = 760, trophy_size = 1140,
+      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490,
       harvlim = 305,
-      # nat_mort = vbk * 1.5 per Jensen (1996, CJFAS 53:820-822)
+      # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
+      # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
-      linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.079 * 1.5,
+      linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.130,
       rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
@@ -211,5 +218,16 @@ get_species_preset <- function(species) {
       label = "Loaded Blue Catfish parameters (FishBase median)"
     )
   )
-  presets[[species]]
+  p <- presets[[species]]
+  if (is.null(p)) return(NULL)
+  # Length categories from FSA's PSDlit table
+  p[c("stock_size", "quality_size", "preferred_size", "memorable_size", "trophy_size")] <-
+    as.list(psd_lengths(psd_name[[species]]))
+  p
 }
+
+# Species name in FSA::PSDlit for each preset
+psd_name <- c(white_crappie = "White Crappie", black_crappie = "Black Crappie",
+              walleye = "Walleye", lmb_north = "Largemouth Bass", lmb_south = "Largemouth Bass",
+              smb = "Smallmouth Bass", channel_catfish = "Channel Catfish",
+              blue_catfish = "Blue Catfish")

@@ -1,0 +1,31 @@
+citHeader("To cite regSim in publications, please use:")
+
+bibentry(
+  bibtype = "Manual",
+  title   = "regSim: YPR and SPR Interactive Shiny App for Fisheries Management",
+  author  = person("David R.", "Smith"),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://github.com/dsmi313/regSim",
+  textVersion = paste0("Smith, D.R. 2026. regSim: YPR and SPR interactive Shiny app for ",
+                       "fisheries management. R package version ", meta$Version,
+                       ". https://github.com/dsmi313/regSim")
+)
+
+bibentry(
+  bibtype = "Article",
+  title   = paste("Live-imaging sonar use in Texas crappie fisheries: Examining",
+                  "population-level responses due to potential increases in exploitation"),
+  author  = c(person("D. R.", "Smith"), person("D. L.", "Bennett"),
+              person("J. D.", "Norman"), person("M. S.", "Allen")),
+  journal = "Fisheries",
+  year    = "2025",
+  volume  = "50",
+  pages   = "151--162",
+  doi     = "10.1093/fshmag/vuae015",
+  textVersion = paste("Smith, D.R., D.L. Bennett, J.D. Norman, and M.S. Allen. 2025.",
+                      "Live-imaging sonar use in Texas crappie fisheries: Examining",
+                      "population-level responses due to potential increases in",
+                      "exploitation. Fisheries 50:151-162.",
+                      "https://doi.org/10.1093/fshmag/vuae015")
+)

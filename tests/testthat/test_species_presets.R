@@ -8,14 +8,14 @@ test_that("white crappie preset has correct biological parameters", {
   expect_equal(p$linf,     353)
   expect_equal(p$vbk,      0.374)
   expect_equal(p$t0,       0.197)
-  expect_equal(p$nat_mort, 0.374)   # M = K
+  expect_equal(p$nat_mort, 0.620)   # PaulyLNoT (FSA::metaM) from Linf and K
   expect_equal(p$amax,     8)
   expect_equal(p$rec_cv,   0.8)
   expect_equal(p$fec_exp,  1.27)
 })
 
 test_that("black bass use fixed species-median M (Beamesderfer & North 1995)", {
-  # Not the Jensen M = 1.5 * K default; M is independent of K for these species.
+  # Not the growth-based PaulyLNoT M of the other species; M is independent of K here.
   expect_equal(get_species_preset("lmb_north")$nat_mort, 0.46)
   expect_equal(get_species_preset("lmb_south")$nat_mort, 0.46)
   expect_equal(get_species_preset("smb")$nat_mort, 0.43)
@@ -116,4 +116,18 @@ test_that("dome defaults are on for crappie and Walleye only and are ordered", {
                list(dome_start = 300, dome_half = 360))
   expect_equal(get_species_preset("walleye")[c("dome_start", "dome_half")],
                list(dome_start = 430, dome_half = 600))
+})
+
+test_that("preset length categories come from FSA's PSDlit", {
+  names_psd <- c(white_crappie = "White Crappie", black_crappie = "Black Crappie",
+                 walleye = "Walleye", lmb_north = "Largemouth Bass", lmb_south = "Largemouth Bass",
+                 smb = "Smallmouth Bass", channel_catfish = "Channel Catfish",
+                 blue_catfish = "Blue Catfish")
+  for (k in names(names_psd)) {
+    v <- FSA::psdVal(names_psd[[k]], units = "mm", incl.zero = FALSE)
+    p <- get_species_preset(k)
+    expect_equal(unname(unlist(p[c("stock_size", "quality_size", "preferred_size",
+                                   "memorable_size", "trophy_size")])),
+                 unname(v[c("stock", "quality", "preferred", "memorable", "trophy")]), info = k)
+  }
 })
