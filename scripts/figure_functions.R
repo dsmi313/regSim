@@ -973,12 +973,13 @@ sens_setting_labels <- c(
 # SPR against yield per recruit at moderate growth, U 0 to 100%, one row per
 # species and one column per setting in `settings` (main settings first). Grey curves in every panel are the main
 # settings; points mark the middle exploitation rate (species_figs$target_U).
-# Curves running side by side are nudged apart as in Figure 2.
+# Curves running side by side are nudged apart as in Figure 2 (gap in
+# inches; 0 turns the nudge off), and stop where the stock collapses.
 # Largemouth Bass have no "No dome" panel curves of their own (sigmoid
 # capture is already their main setting), so that panel shows only the grey
 # main curves.
 fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
-                                   growth = "moderate") {
+                                   growth = "moderate", nudge_gap = 0.03) {
   settings <- union("Main", settings)
   det <- dplyr::filter(det, growth_preset == growth, setting %in% settings)
   lv  <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
@@ -991,10 +992,16 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
   rows <- lapply(fig_species, function(sk) {
     lv   <- species_figs[[sk]]$scen_levels
     # Curves nudged apart as in Figure 2 (panels about 1.1 x 1.45 in. on the page)
+    # Curves stop where the stock has collapsed (recruitment below 10% of
+    # unfished, possible only with DD recruitment): yield per recruit means
+    # nothing once there are almost no recruits. Curves running side by side
+    # are nudged apart as in Figure 2, with a smaller gap for these small panels.
     d    <- dplyr::filter(det, species == sk) |> arrange(U) |>
+      group_by(setting, scenario, growth_preset) |>
+      dplyr::filter(Recruit >= 0.1 * first(Recruit)) |> ungroup() |>
       transmute(scenario = factor(scenario, lv), setting, U, YPR, SPR,
                 panel = setting, scen = scenario) |>
-      nudge_curves(W = 1.1, H = 1.45, yspan = 1.02 * 1.1)
+      nudge_curves(W = 1.1, H = 1.45, yspan = 1.02 * 1.1, gap = nudge_gap)
     main <- dplyr::filter(d, setting == sens_setting_labels[["Main"]]) |> dplyr::select(-setting)
     pts  <- dplyr::filter(d, abs(U - species_figs[[sk]]$target_U[2]) < 1e-9)
     ggplot(d, aes(YPR, SPR, group = scenario)) +
