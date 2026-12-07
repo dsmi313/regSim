@@ -1,3 +1,42 @@
+# regSim 0.4.0
+
+* Builds on rFAMS and FSA, now imported (FSAdata suggested):
+  `natural_mortality_estimates()` (`rFAMS::est_natmort()`, `FSA::metaM()`),
+  `fams_mortality()` (`rFAMS::seeMorts()`), `make_rec_pattern()`
+  (`rFAMS::genRecruits()`), `fit_growth()` (`FSA::findGrowthStarts()`,
+  `FSA::makeGrowthFun()`, plus the growth CV), `fit_weight_length()`, and
+  `psd_lengths()` and `psd_species()` (`FSA::psdVal()`, `FSA::PSDlit`).
+* `run_population_simulation()` options, all off by default with results and
+  random draws unchanged: `release_legal` (share of legal fish released by
+  choice; they die at `DisMort`), `sr_model = "ricker"` (Ricker
+  stock-recruitment in steepness form), `rec_rho` (autocorrelated log
+  recruitment deviations from the same draws), `rec_pattern` (recruitment
+  multipliers for the fished years), and `change_year` with `regulation2`
+  (a new U, discard mortality, vulnerability or release share part way
+  through a run). `sim_df` gains `BB0`, biomass of all fish relative to
+  unfished; full output gains `all_BB0` and `all_Recruit`.
+* New helpers: `preset_inputs()` (run arguments from the presets),
+  `per_recruit_profile()` (per-recruit numbers, biomass, harvest and yield by
+  age and length), `length_reach()` (fish per recruit reaching lengths of
+  interest), `length_limit_grid()` (outputs over minimum length and U), and
+  `transition_years()` (years to a new level after a change).
+* Fix: `run_yield_curve()` total yield is YPR x Ro. Since 0.3.0 YPR is per
+  unfished recruit, so YPR x Recruit counted lost recruitment twice in the
+  MSY plot.
+* App (both copies): length categories from FSA's PSDlit, natural mortality
+  estimates from rFAMS and FSA, growth and weight-length fits from an
+  uploaded CSV, recruitment patterns, Ricker stock-recruitment, voluntary
+  release, a regulation change with years to the new level, B/B0 and
+  recruits on the Results and Time Series tabs, and two new tabs: Per
+  Recruit (profiles by age and length, fish reaching lengths of interest,
+  FAMS mortality conversions) and Length Limits (a grid over minimum length
+  and U).
+* `scripts/rfams_complements.R` draws a regSim figure for each figure in the
+  rFAMS articles plus the new options; `scripts/benchmark_rfams.R` compares
+  regSim yield per recruit with `rFAMS::yprBH_MinLL()`.
+* Help pages (`man/`), a pkgdown configuration with an article on building on
+  rFAMS and FSA, and `inst/CITATION`.
+
 # regSim 0.3.0
 
 * Per-recruit outputs are now per unfished recruit: YPR, QPR, MPR, TPR and the

@@ -1,0 +1,55 @@
+url: ~
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+- title: Run the model
+  contents:
+  - run_population_simulation
+  - run_yield_curve
+  - compute_msy
+  - run_uncertainty_simulation
+  - metric_info
+  - run_app
+- title: Build the inputs
+  contents:
+  - preset_inputs
+  - get_species_preset
+  - get_growth_preset
+  - make_length_bins
+  - make_growth_matrix
+  - make_vulnerability_curves
+  - calibrate_mort_ref
+- title: Per recruit, length limits and regulation changes
+  contents:
+  - per_recruit_profile
+  - length_reach
+  - length_limit_grid
+  - transition_years
+- title: Building on rFAMS and FSA
+  desc: Helpers that call rFAMS and FSA instead of re-implementing them.
+  contents:
+  - make_rec_pattern
+  - fams_mortality
+  - natural_mortality_estimates
+  - psd_lengths
+  - fit_growth
+  - fit_weight_length
+- title: Summaries and uncertainty
+  contents:
+  - starts_with("summarize_")
+  - run_model_checks
+  - get_uncertainty_cv
+  - sample_growth_parameters
+  - sample_mortality_parameters
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - articles/rfams

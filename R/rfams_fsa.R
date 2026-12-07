@@ -105,22 +105,34 @@ natural_mortality_estimates <- function(Linf = NULL, K = NULL, t0 = NULL, tmax =
 #' in \code{FSA::PSDlit}, from \code{FSA::psdVal()}, named as
 #' \code{\link{make_vulnerability_curves}} expects them.
 #'
-#' @param species A species name as in \code{FSA::PSDlit} (see
-#'   \code{psd_species()}), for example \code{"Walleye"}.
+#' @param species A species name as in \code{FSA::PSDlit}, for example
+#'   \code{"Walleye"}, or a label from \code{psd_species()} such as
+#'   \code{"Brown Trout (lotic)"} for species listed by group.
+#' @param group Optional group (for example \code{"lotic"}); taken from the
+#'   label when not given.
 #' @return A named numeric vector: \code{stock_size}, \code{quality_size},
 #'   \code{preferred_size}, \code{memorable_size}, \code{trophy_size}.
 #' @export
-psd_lengths <- function(species) {
-  v <- FSA::psdVal(species, units = "mm", incl.zero = FALSE)
+psd_lengths <- function(species, group = NULL) {
+  m <- regmatches(species, regexec("^(.*) \\(([^()]*)\\)$", species))[[1]]
+  if (is.null(group) && length(m) == 3 &&
+      any(FSA::PSDlit$species == m[2] & FSA::PSDlit$group %in% m[3])) {
+    species <- m[2]; group <- m[3]
+  }
+  v <- FSA::psdVal(species, group = group, units = "mm", incl.zero = FALSE)
   out <- v[c("stock", "quality", "preferred", "memorable", "trophy")]
   stats::setNames(as.numeric(out), paste0(names(out), "_size"))
 }
 
 #' @rdname psd_lengths
-#' @return \code{psd_species()}: the species in \code{FSA::PSDlit}.
+#' @return \code{psd_species()}: the species in \code{FSA::PSDlit}, with the
+#'   group in parentheses for species listed by group.
 #' @export
 psd_species <- function() {
-  sort(unique(as.character(FSA::PSDlit$species)))
+  d <- FSA::PSDlit
+  lab <- ifelse(is.na(d$group), as.character(d$species),
+                paste0(d$species, " (", d$group, ")"))
+  sort(unique(lab))
 }
 
 #' Fit von Bertalanffy growth with FSA
