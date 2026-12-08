@@ -33,17 +33,18 @@
 #   fig_spr_risk_settings(), fig_sensitivity_overview()
 #                          sensitivity figures (supplement)
 
-library(regSim)
-library(dplyr)
-library(ggplot2)
-library(cowplot)
+# Stop with the install command if a package the figures use is missing
 local({
-  need <- c("ggrepel", "tidyr", "scales")
+  need <- c("ggplot2", "cowplot", "dplyr", "tidyr", "scales", "ggrepel")
   miss <- need[!vapply(need, requireNamespace, logical(1), quietly = TRUE)]
   if (length(miss))
     stop("The figures need ", paste(miss, collapse = ", "), ". Install with install.packages(c(",
          paste0('"', miss, '"', collapse = ", "), ")).")
 })
+library(regSim)
+library(dplyr)
+library(ggplot2)
+library(cowplot)
 
 # cowplot measures text with its own "null" graphics device when it lines
 # panels up. Measure with the device ggsave() writes PNG files with (ragg
@@ -412,7 +413,23 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) + xlim +
       labs(x = NULL, y = "Percent of fish\nper 10-mm class") + th +
       theme(legend.position = "none")
-    plot_grid(a, bb, cc, dd, nrow = 1, align = "h", axis = "tb", rel_widths = c(1, 1, 1, 1.12))
+    # Lengths open to harvest under each regulation, right under the length
+    # distribution and on its length axis: one row per regulation, the same
+    # row spacing for every species (fewer regulations leave the lower rows
+    # empty)
+    bars <- harvest_bars(k, 2000) + xlim +
+      labs(x = NULL, y = NULL) + th +
+      theme(panel.border = element_blank(), panel.grid = element_blank(),
+            axis.text.x = element_blank(), axis.ticks = element_blank(),
+            axis.text.y = element_text(size = 6.5, colour = "black"),
+            plot.margin = margin(0, 5.5, 2, 5.5))
+    # Panel tops and bottoms line up across the row; the bars line up with
+    # the length distribution's panel; the other columns leave that space empty
+    row <- align_plots(a, bb, cc, dd, align = "h", axis = "tb")
+    col4 <- align_plots(row[[4]], bars, align = "v", axis = "lr")
+    stack <- function(top, bottom = NULL) plot_grid(top, bottom, ncol = 1, rel_heights = c(1, 0.3))
+    plot_grid(stack(row[[1]]), stack(row[[2]]), stack(row[[3]]), stack(col4[[1]], col4[[2]]),
+              nrow = 1, rel_widths = c(1, 1, 1, 1.3))
   }
   key <- legend_of(
     ggplot(data.frame(g = factor(rep(names(growth_colors), each = 2), names(growth_colors)),
@@ -420,39 +437,144 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
            aes(x, y, colour = g)) + geom_line(linewidth = 0.7) +
       scale_colour_manual(values = growth_colors, name = "Unfished length distribution:") +
       th + theme(legend.position = "bottom"))
-  # Lengths open to harvest: one panel per species on that species' length
-  # axis from 0, the same row spacing in every panel
-  bars <- lapply(species, function(k)
-    harvest_bars(k, xmax[[k]]) +
-      scale_x_continuous(limits = c(0, xmax[[k]]), expand = expansion(mult = c(0.01, 0.03))) +
-      labs(title = species_name[[k]], x = "Total length (mm)", y = NULL) +
-      theme_fig(base_size = 9) +
-      theme(panel.border = element_blank(), panel.grid.minor = element_blank(),
-            panel.grid.major.y = element_blank(), axis.line.x = element_line(colour = "grey30"),
-            axis.ticks.y = element_blank(), axis.text.y = element_text(colour = "black"),
-            plot.title = element_text(size = 10, hjust = 0.5),
-            plot.margin = margin(4, 12, 4, 4)))
   p <- plot_grid(plotlist = lapply(species, row_plots), ncol = 1)
   plot_grid(p, ggdraw() + draw_label("Total length (mm)", size = 10), key,
-            block_title("Lengths open to harvest under each regulation", 10),
-            plot_grid(plotlist = bars, nrow = 1),
-            ncol = 1, rel_heights = c(1, 0.035, 0.04, 0.035, 0.22))
+            ncol = 1, rel_heights = c(1, 0.035, 0.04))
 }
 
 
-# Curves running side by side on the page (Figure 2) keep their exact model
-# coordinates; this adds the x span used to draw tick marks across them.
-# `d` has columns panel, scen, U, YPR and SPR.
-nudge_curves <- function(d, W, H, yspan, gap = 0) {
-  d |> group_by(panel) |>
-    mutate(xspan = 1.06 * max(YPR), shift = 0) |> ungroup()
+# Curves running side by side on the page are nudged apart (used by Figure 2
+# and the sensitivity curve figures). `d` has columns panel, scen, U, YPR and
+# SPR; W and H are the panel width and height in inches and yspan the SPR
+# axis span. Returns `d` with YPR and SPR moved and the move in `shift`.
+# Where curves run on top of each other, nudge them apart on the page, like
+# parallel lines on a transit map. Along the line at right angles to a curve
+# through each of its points, curves closer than `gap` inches are spread to
+# that gap by the smallest moves that do it (least squares, so a bundle stays
+# centered on its true position), and curves already `gap` or more apart are
+# not moved. Only curves running side by side are spread: a curve that meets
+# another at more than 30 degrees (one hooking back across the others) is
+# left out, and between 10 and 30 degrees it counts in part, so it crosses
+# cleanly instead of shoving the others aside. Curves keep their order at
+# 50% SPR, so a curve that hooks back ends up on the inside and does not
+# have to cross the others, and curves that run together do not braid. A
+# curve that truly crosses its neighbor by more than a gap swaps order, and
+# the two orders are blended near the swap so the curves cross smoothly. The
+# gap opens over the first `fan` inches of each curve, so every curve still
+# starts at SPR 100% and the bundle fans out from there. The nudge is full
+# where SPR is 50% or more and fades to nothing at 30% SPR, so curves sit at
+# their true values where they cross 30% SPR and below.
+nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, spr_zero = 0.3,
+                         side_by_side = 10, crossing = 30) {
+  # Signed distance from each point (X, Y) along its normal (nx, ny) to the
+  # nearest crossing of curve (bx, by) (row 1), and the cosine of the angle
+  # between the two curves there (row 2); NA where the line misses that curve
+  offsets <- function(X, Y, nx, ny, bx, by) {
+    x1 <- head(bx, -1); y1 <- head(by, -1); dx <- diff(bx); dy <- diff(by)
+    vapply(seq_along(X), function(p) {
+      det <- ny[p] * dx - nx[p] * dy
+      rx <- x1 - X[p]; ry <- y1 - Y[p]
+      lam <- (ry * dx - rx * dy) / det
+      mu  <- (nx[p] * ry - ny[p] * rx) / det
+      j <- which(is.finite(lam) & mu >= 0 & mu <= 1 & abs(lam) < 1)
+      if (!length(j)) return(c(NA_real_, NA_real_))
+      j <- j[which.min(abs(lam[j]))]
+      c(lam[j], abs(det[j]) / sqrt(dx[j]^2 + dy[j]^2))
+    }, numeric(2))
+  }
+  c_in <- cos(side_by_side * pi / 180); c_out <- cos(crossing * pi / 180)
+  # Running mean over 9 points; the window narrows near the ends so the first
+  # point (U = 0) keeps no shift
+  smooth9 <- function(x) {
+    n <- length(x)
+    vapply(seq_len(n), function(i) { h <- min(4, i - 1, n - i); mean(x[(i - h):(i + h)]) }, 0)
+  }
+  # Positions moved to at least `gp` apart with the least total squared move,
+  # keeping the curves in order `o`
+  spread_in <- function(pos, o, gp) {
+    s <- gp * (seq_along(o) - 1)
+    q <- numeric(length(o)); q[o] <- (if (length(o) > 1) isoreg(pos[o] - s)$yf else pos[o]) + s
+    q
+  }
+  # Shift of the first curve among curves at offsets `pos` with ranks `k`.
+  # Curves keep their rank order until one has crossed a gap past its
+  # neighbor; near that point the two orders are blended, so the curves
+  # cross smoothly instead of jumping
+  shift1 <- function(pos, k, gp) {
+    key <- pos + gap * k; o <- order(key); q0 <- spread_in(pos, o, gp)[1]; q <- q0
+    dk  <- diff(key[o])
+    for (m in which(dk < 0.5 * gap)) {
+      om <- o; om[m:(m + 1)] <- o[(m + 1):m]
+      w  <- 1 - dk[m] / (0.5 * gap); w <- 0.5 * w^2 * (3 - 2 * w)
+      q  <- q + w * (spread_in(pos, om, gp)[1] - q0)
+    }
+    q
+  }
+  d <- d |> group_by(panel) |> mutate(xspan = 1.06 * max(YPR)) |> ungroup() |>
+    mutate(X = YPR / xspan * W, Y = SPR / yspan * H)
+  sc <- d |> group_by(panel, scen) |>
+    summarise(score = approx(SPR, YPR, xout = spr_full, rule = 2, ties = mean)$y,
+              .groups = "drop") |>
+    group_by(panel) |> mutate(k = rank(score, ties.method = "first") - (n() + 1) / 2) |>
+    ungroup()
+  d <- left_join(d, select(sc, panel, scen, k), by = c("panel", "scen")) |>
+    group_by(panel, scen) |> arrange(U, .by_group = TRUE) |>
+    mutate(tx = lead(X, default = last(X)) - lag(X, default = first(X)),
+           ty = lead(Y, default = last(Y)) - lag(Y, default = first(Y)),
+           nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
+           r = pmin(1, c(0, cumsum(sqrt(diff(X)^2 + diff(Y)^2))) / fan), r = r * (2 - r)) |>
+    ungroup()
+  d$q <- 0
+  for (gr in unique(d$panel)) {
+    i  <- which(d$panel == gr)
+    cv <- split(i, droplevels(d$scen[i]))
+    kk <- vapply(cv, function(j) d$k[j[1]], 0)
+    for (a in seq_along(cv)) {
+      ia  <- cv[[a]]
+      o   <- lapply(cv[-a], function(ib) offsets(d$X[ia], d$Y[ia], d$nx[ia], d$ny[ia],
+                                                 d$X[ib], d$Y[ib]))
+      lam <- vapply(o, function(m) m[1, ], numeric(length(ia)))
+      wt  <- pmin(pmax((vapply(o, function(m) m[2, ], numeric(length(ia))) - c_out) /
+                         (c_in - c_out), 0), 1)   # matrix first, so it keeps its dims
+      wt  <- wt^2 * (3 - 2 * wt)
+      ko  <- kk[-a]
+      d$q[ia] <- vapply(seq_along(ia), function(p) {
+        gp   <- gap * d$r[ia[p]]
+        ok   <- !is.na(lam[p, ]) & wt[p, ] > 0
+        full <- ok & wt[p, ] >= 1
+        q0   <- shift1(c(0, lam[p, full]), c(kk[a], ko[full]), gp)
+        q    <- q0
+        for (j in which(ok & !full)) {   # curves partly side by side count in part
+          inc <- full | seq_along(ko) == j
+          q <- q + wt[p, j] * (shift1(c(0, lam[p, inc]), c(kk[a], ko[inc]), gp) - q0)
+        }
+        q
+      }, 0)
+    }
+  }
+  # Where a neighboring curve ends first (curves that stop above 30% SPR, as
+  # at 90% release), keep the last nudge to the end of the curve instead of
+  # dropping it, so the curve does not kink back
+  hold_tail <- function(q) {
+    nz <- which(q != 0)
+    if (length(nz) && max(nz) < length(q)) q[(max(nz) + 1):length(q)] <- q[max(nz)]
+    q
+  }
+  d |> group_by(panel, scen) |>
+    mutate(q = smooth9(hold_tail(q)),
+           g = pmin(1, pmax(0, (SPR - spr_zero) / (spr_full - spr_zero))),
+           shift = q * g^2 * (3 - 2 * g),
+           YPR = (X + shift * nx) * xspan / W, SPR = (Y + shift * ny) * yspan / H) |>
+    ungroup() |> select(-X, -Y, -tx, -ty, -nx, -ny, -r, -q, -g)
 }
 
 # ── Figure 2: SPR against yield per recruit ──────────────────────────────────
 # One block per row of fig_blocks and one column per growth rate; each curve
 # runs from Ueff = 0 (SPR 100%, no yield) to the largest effective rate (all
 # fully vulnerable fish caught). Tick marks cross every curve at the effective
-# rates of the stochastic runs. `res` is the results table from
+# rates of the stochastic runs. Curves running on top of each other are
+# nudged apart on the page (nudge_curves()), fully at 50% SPR and above and
+# not at all at 30% SPR and below. `res` is the results table from
 # scripts/deterministic_grid.rds. Made for a 9 x 15 in. page.
 fig_tradeoff <- function(res, blocks = blocks_in(res)) {
   W <- 2.6; H <- 2.0; yspan <- 1.02 * 1.1   # panel size on the page (in.) and SPR axis span
@@ -465,6 +587,8 @@ fig_tradeoff <- function(res, blocks = blocks_in(res)) {
       transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U, YPR, SPR,
                 panel = growth_f) |>
       nudge_curves(W, H, yspan) |> mutate(spn = species_name[[sp]])
+    message(sprintf("Figure 2, %s: curves nudged by at most %.2f SPR percentage points",
+                    b$title, 100 * max(abs(d$shift)) / H * yspan))
     # Tick marks perpendicular to each curve on the page
     half  <- 0.045
     xspan <- distinct(d, growth_f, xspan)
@@ -1047,12 +1171,12 @@ sens_label <- function(x) unname(ifelse(x %in% names(sens_setting_labels), sens_
 # SPR against yield per recruit at moderate growth, Ueff 0 to its largest
 # value, for one block (species and release share), one panel per setting in
 # `settings` (main settings first). Grey curves in every panel are the main
-# settings; points mark the middle exploitation rate. Curves keep their exact
-# model coordinates. Largemouth Bass have no "No dome" curves of their own
+# settings; points mark the middle exploitation rate. Curves running side by
+# side are nudged apart as in Figure 2. Largemouth Bass have no "No dome" curves of their own
 # (sigmoid capture is already their main setting), so that panel shows only
 # the grey main curves.
 fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
-                                   growth = "moderate", species = "white_crappie",
+                                   growth = "moderate", nudge_gap = 0.06, species = "white_crappie",
                                    release = fig_blocks$release[fig_blocks$species == species][1]) {
   settings <- union("Main", settings)
   lv_set <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
@@ -1061,10 +1185,13 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
   # Two-line strip titles and legend labels so the panels fit on a page
   strip_lab <- function(x) sub("^(Main|M|Growth CV|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
   wrap_lab  <- function(x) sub("(mm), ", "\\1,\n", sub("^(Protected slot|Harvest slot) ", "\\1\n", x))
+  # Curves running side by side are nudged apart as in Figure 2 (panels about
+  # 2.1 x 2.2 in. on the page)
   d <- block_rows(det, species, release) |>
     dplyr::filter(growth_preset == growth, setting %in% settings) |> arrange(U) |>
     transmute(scenario = factor(scenario, lv), setting = factor(sens_label(setting), lv_set),
-              U, YPR, SPR)
+              U, YPR, SPR, panel = setting, scen = scenario) |>
+    nudge_curves(W = 2.1, H = 2.2, yspan = 1.02 * 1.1, gap = nudge_gap)
   main <- dplyr::filter(d, setting == sens_setting_labels[["Main"]]) |> dplyr::select(-setting)
   pts  <- dplyr::filter(d, abs(U - block_targets(species, release)[2]) < 1e-9)
   ggplot(d, aes(YPR, SPR, group = scenario)) +

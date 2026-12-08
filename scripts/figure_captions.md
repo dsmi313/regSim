@@ -40,9 +40,10 @@ slow, moderate and fast growth, from recruits followed through growth
 the dotted line marks L50 and the dashed lines memorable and trophy length.
 Age-1 fish stand out more than in survey length frequencies because the
 panel shows the whole population, not a gear sample biased by catchability.
-Bottom: the lengths each regulation leaves open to harvest (colored bars),
-one row per regulation; the Largemouth Bass protected slot leaves fish below
-305 mm and above 508 mm open to harvest.
+The colored bars under each length distribution, on the same length axis,
+are the lengths each regulation leaves open to harvest, one row per
+regulation; the Largemouth Bass protected slot leaves fish below 305 mm and
+above 508 mm open to harvest.
 
 **Figure 2.** [Fig2.png] Spawning potential ratio (SPR) against yield per
 recruit (YPR, kg) for each regulation as Ueff rises from 0 to its largest
@@ -54,7 +55,10 @@ expectations. Tick marks cross every curve at the three exploitation rates of
 the stochastic runs, light to dark from low to high Ueff, with each rate
 labeled once. Largemouth Bass regulations are shown at discard mortality (D)
 0.05 (solid) and 0.30 (dashed). The dashed horizontal line marks 30% SPR.
-Curves are at their model values; none are shifted.
+Where curves would lie on top of each other they are spread apart, by at
+most about 5 percentage points of SPR, so every curve stays visible. The
+spread fades out between 50% and 30% SPR, so curves are at their true values
+at 30% SPR and below.
 
 **Figure 3.** [Fig3.png] Walleye egg production under each regulation at
 slow, moderate and fast growth. (A) Eggs per recruit in each 10-mm length
