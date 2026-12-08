@@ -10,7 +10,11 @@
   them under panel A. `sim_everything.R` builds Figures 1 to 7 and the
   main-result violins before the sensitivity runs and skips them on resume
   when they are current; `scripts/plot_main_saved.R` remakes them from saved
-  results without simulating. Plots preserve model curve coordinates and
+  results without simulating. On resume `sim_everything.R` reads the whole of
+  `worker.log`, prints which simulations it skips and which it runs, and
+  skips any the log shows finished with the same replicate count (delete an
+  `.rds` file to rerun that script); a failed figure step is logged and the
+  simulations go on. Plots preserve model curve coordinates and
   include an overview of sensitivity in regulation benefits. Resume checks
   and sensitivity checkpoints distinguish replicate counts.
 
