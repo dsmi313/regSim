@@ -309,6 +309,22 @@ growth_labels <- c(slow = "Slow", moderate = "Moderate", fast = "Fast")
 growth_factor <- function(x)
   factor(x, growth_levels, paste(growth_labels[growth_levels], "growth"))
 
+# Axis breaks from 0 whose last labeled tick sits at the end of the data: of
+# the pretty() sets with at most 5 breaks whose top is no more than 8% below
+# `hi`, the one with its top closest to `hi` (fewer breaks on a tie).
+# end_axis() makes a per-panel x axis that runs to that tick (or to the data,
+# if the tick is just inside it), so every panel's axis ends on a label.
+nice_set <- function(hi) {
+  sets <- unlist(lapply(c(hi, 0.92 * hi), function(h) lapply(2:5, function(n) pretty(c(0, h), n))),
+                 recursive = FALSE)
+  sets <- Filter(function(b) length(b) <= 5 && max(b) >= 0.92 * hi * (1 - 1e-9), sets)
+  sets[[order(abs(vapply(sets, max, 0) - hi), lengths(sets))[1]]]
+}
+end_axis <- function(mult = 0.05)
+  scale_x_continuous(limits = function(l) c(0, max(l[2], nice_set(l[2]))),
+                     breaks = function(l) nice_set(l[2] / (1 + mult)),
+                     expand = expansion(mult = c(0.03, mult)))
+
 # Exploitation-rate colors in the line figures: light to dark with Ueff, one
 # purple ramp that no regulation uses (all pass 3:1 contrast on white)
 u_colors <- function(targets)
@@ -615,7 +631,7 @@ fig_tradeoff <- function(res, blocks = blocks_in(res), nudge = FALSE) {
       scale_colour_manual(values = reg_colors[lv], labels = wrap_lab, name = NULL) +
       scale_fill_manual(values = reg_colors[lv], guide = "none") +
       scale_linetype_manual(values = reg_linetypes(lv), labels = wrap_lab, name = NULL) +
-      scale_x_continuous(n.breaks = 3, expand = expansion(mult = c(0.03, 0.05))) +
+      end_axis() +
       scale_y_continuous(labels = scales::percent, breaks = c(0, 0.3, 0.5, 1)) +
       coord_cartesian(ylim = c(0, 1.02)) +
       labs(x = if (bottom) "Yield per recruit (kg)" else NULL, y = "SPR") +
@@ -1202,7 +1218,7 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
     scale_colour_manual(values = reg_colors[lv], labels = wrap_lab, name = ttl, drop = FALSE) +
     scale_fill_manual(values = reg_colors[lv], labels = wrap_lab, name = ttl, drop = FALSE) +
     scale_linetype_manual(values = reg_linetypes(lv), labels = wrap_lab, name = ttl, drop = FALSE) +
-    scale_x_continuous(n.breaks = 3) +
+    end_axis() +
     scale_y_continuous(labels = scales::percent, limits = c(0, 1.02), breaks = c(0, 0.3, 0.5, 1)) +
     facet_wrap(~setting, ncol = 4, drop = FALSE, labeller = as_labeller(strip_lab)) +
     labs(x = "Yield per recruit (kg)", y = "SPR") +
