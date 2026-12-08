@@ -154,6 +154,8 @@ if (make_main) {
   save_fig(fig_change(res),                  "Fig4.png",  9, 11)
   save_fig(fig_lmb_discard(res),             "Fig5.png",  9, 13.5)
   save_fig(fig_exposure(res, grid$exposure), "Fig6.png",  9, 6.9)
+  # Every species and Largemouth Bass release share, middle Ueff of each
+  save_fig(fig_exposure_all(res, grid$exposure), "FigS21.png", 8, 10)
 
   # Every deterministic run (catch rate U and its Ueff) and the years open to
   # harvest before memorable and trophy length

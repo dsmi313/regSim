@@ -96,15 +96,16 @@ higher. Vertical lines mark the effective rates of the stochastic runs and the
 largest Ueff (every fully vulnerable fish caught).
 
 **Figure 6.** [Fig6.png] White Crappie memorable-size (top) and trophy-size
-(bottom) fish left in the population, as a share of unfished, against the
+(bottom) fish left in the population, as a percentage of the number with no
+fishing, against the
 years a fish is vulnerable to harvest before it reaches that length, at
 Ueff = 30, 50 and 70% (columns). Years vulnerable is the mean, over the fish
 that reach the length with natural mortality only, of the years spent at
 harvestable lengths, each year weighted by harvest vulnerability. Colors are
 regulations and shapes growth rates. The vertical axis is on a log scale, so
-the dashed exponential fit through every regulation and growth rate is a
-straight line; r is the correlation between years vulnerable and the log of
-the share left.
+the exponential fit through every regulation and growth rate is a straight
+line, drawn over the range of the points; r is the correlation between years
+vulnerable and the log of the percentage left.
 
 **Figure 7.** [Fig7.png] Probability that SPR falls below 30%: the share of
 stochastic replicates whose SPR (mean over the final 50 simulated years) is
@@ -162,6 +163,16 @@ same settings.
 **Figures S18 to S20.** [FigS18.png to FigS20.png] Probability that SPR falls
 below 30% under the main settings and each sensitivity setting, at slow (S18),
 moderate (S19) and fast (S20) growth.
+
+**Figure S21.** [FigS21.png] As Figure 6, for every species and Largemouth
+Bass release share (rows) at the middle effective exploitation rate of each:
+Largemouth Bass at 55% (Ueff = 11.3%) and 90% release (Ueff = 2.5%), Walleye
+(Ueff = 30%) and White Crappie (Ueff = 50%). Memorable (left) and trophy
+(right) lengths are given in each panel. For Largemouth Bass, runs with
+discard mortality D = 0.05 (darker colors, solid line) and D = 0.30 (lighter
+colors, dotted line) are fitted separately, since discard deaths are not
+counted in years vulnerable to harvest; no regulation was run at D = 0.05
+only. All rows share both axes.
 
 **Sensitivity overview.** [sensitivity_overview.png] Change in each
 regulation's benefit under each sensitivity setting, from its benefit under

@@ -60,7 +60,7 @@ sim_scripts <- c(
 )
 figure_dir  <- getOption("regsim.figure_dir", file.path("figures", "manuscript"))
 figure_code <- c("scripts/ms_figures.R", "scripts/figure_functions.R")
-main_figures <- file.path(figure_dir, c(paste0("Fig", 1:7, ".png"), paste0("FigS", 1:6, ".png")))
+main_figures <- file.path(figure_dir, c(paste0("Fig", 1:7, ".png"), paste0("FigS", c(1:6, 21), ".png")))
 
 source("scripts/sim_setup.R")   # log_line()
 started <- Sys.time()

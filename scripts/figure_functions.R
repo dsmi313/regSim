@@ -25,7 +25,8 @@
 #   fig_change()           Figure 4  change from no regulation
 #   fig_lmb_discard()      Figure 5  Largemouth Bass gains over no regulation
 #                                    at discard mortality 0.05 and 0.30
-#   fig_exposure()         Figure 6  White Crappie memorable and trophy fish
+#   fig_exposure()         Figure 6  White Crappie memorable and trophy fish;
+#   fig_exposure_all()     Figure S21 every block at its middle Ueff
 #                                    against years open to harvest
 #   fig_spr_risk()         Figure 7  probability SPR < 30% (stochastic runs)
 #   make_violin_figure()   Figures S1 to S6, violins from the stochastic runs
@@ -886,62 +887,138 @@ fig_lmb_discard <- function(res, releases = fig_blocks$release[fig_blocks$specie
 
 
 # ── Figure 6: White Crappie exposure to harvest before memorable size ────────
-# Memorable (top) and trophy (bottom) fish as a share of unfished against the
-# years a fish is open to harvest before it reaches that length, at the three
-# effective exploitation rates of the stochastic runs, for every regulation
-# (color) and growth rate (shape). Log y axis, so the dashed exponential fit
-# through all points is a straight line; r is the correlation on that log
-# scale.
-fig_exposure <- function(res, exposure, species_key = "white_crappie") {
-  cfg <- species_figs[[species_key]]; sp <- get_species_preset(species_key)
-  rel <- fig_blocks$release[fig_blocks$species == species_key][1]
-  targets <- block_targets(species_key, rel)
+# Memorable and trophy fish left, as a percentage of the number with no
+# fishing, against the years a fish is open to harvest before it reaches that
+# length, for every regulation (color) and growth rate (shape). Log y axis, so
+# the exponential fit is a straight line, drawn over the range of the points;
+# r is the correlation on that log scale. Largemouth Bass runs differ in
+# discard mortality (D), which kills released fish whatever their exposure to
+# harvest, so each D gets its own fit and r.
+exposure_data <- function(res, exposure, species_key, release, targets) {
+  sp <- get_species_preset(species_key); cfg <- species_figs[[species_key]]
   lab_m <- sprintf("Memorable fish (%d mm)", sp$memorable_size)
   lab_t <- sprintf("Trophy fish (%d mm)", sp$trophy_size)
-  ulab  <- paste0("Ueff = ", u_percent(targets))
-  ex <- block_rows(exposure, species_key, rel)
-  d <- block_rows(res, species_key, rel) |> group_by(scenario, growth_preset) |>
+  ex <- block_rows(exposure, species_key, release)
+  d <- block_rows(res, species_key, release) |> group_by(scenario, growth_preset) |>
     mutate(MPR = MPR / MPR[U == 0], TPR = TPR / TPR[U == 0]) |> ungroup() |>
     dplyr::filter(U %in% targets) |>
     left_join(select(ex, scenario, growth_preset, memorable_years, trophy_years),
               by = c("scenario", "growth_preset"))
+  d$Dgrp <- if ("DisMort" %in% names(d) && length(unique(d$DisMort)) > 1)
+    ifelse(d$DisMort > 0.1, "D = 0.30", "D = 0.05") else "D = 0.05"
   long <- bind_rows(
-    transmute(d, scenario, growth_preset, U, years = memorable_years, value = MPR, metric = lab_m),
-    transmute(d, scenario, growth_preset, U, years = trophy_years, value = TPR, metric = lab_t)) |>
+    transmute(d, scenario, growth_preset, U, Dgrp, years = memorable_years, value = MPR, metric = lab_m),
+    transmute(d, scenario, growth_preset, U, Dgrp, years = trophy_years, value = TPR, metric = lab_t)) |>
     mutate(metric = factor(metric, c(lab_m, lab_t)), reg = factor(scenario, cfg$scen_levels),
            growth_f = growth_factor(growth_preset),
-           Ulab = factor(paste0("Ueff = ", u_percent(U)), ulab))
-  fits <- long |> group_by(metric, Ulab) |>
+           Ulab = factor(paste0("Ueff = ", u_percent(U)), paste0("Ueff = ", u_percent(targets))))
+  fits <- long |> group_by(metric, Ulab, Dgrp) |>
     group_modify(~ {
       m  <- lm(log(value) ~ years, data = .x)
-      xs <- seq(0, max(long$years[long$metric == .y$metric]) * 1.05, length.out = 100)
+      xs <- seq(min(.x$years), max(.x$years), length.out = 50)
       data.frame(years = xs, value = exp(predict(m, data.frame(years = xs))),
                  r = cor(.x$years, log(.x$value)))
     }) |> ungroup()
-  rlab <- fits |> group_by(metric, Ulab) |> summarise(r = first(r), .groups = "drop") |>
-    mutate(text = sprintf("r = %.3f", r))
-  ggplot(long, aes(years, value)) +
-    geom_line(data = fits, linetype = 2, colour = "grey55") +
-    geom_point(aes(fill = reg, shape = growth_f), size = 2.6, stroke = 0.35, colour = "grey15") +
-    geom_text(data = rlab, aes(x = Inf, y = Inf, label = text), hjust = 1.05, vjust = 1.6, size = 2.4,
-              colour = "grey35") +
+  two <- length(unique(long$Dgrp)) > 1
+  rlab <- fits |> group_by(metric, Ulab, Dgrp) |> summarise(r = first(r), .groups = "drop") |>
+    group_by(metric, Ulab) |>
+    summarise(text = paste(if (two) sprintf("%s: r = %.3f", Dgrp, r) else sprintf("r = %.3f", r),
+                           collapse = "\n"), .groups = "drop")
+  list(long = long, fits = fits, rlab = rlab, cfg = cfg)
+}
+
+exposure_fit_lty <- c("D = 0.05" = "solid", "D = 0.30" = "22")
+exposure_y_title <- "Fish left, % of the number with no fishing (log scale)"
+exposure_x_title <- "Years vulnerable to harvest before reaching the size (mean over fish that reach it)"
+
+exposure_layers <- function(e, y_lim, x_max = NA) list(
+  geom_line(data = e$fits, aes(linetype = Dgrp), colour = "grey55"),
+  geom_point(aes(fill = reg, shape = growth_f), size = 2.6, stroke = 0.35, colour = "grey15"),
+  geom_text(data = e$rlab, aes(x = -Inf, y = y_lim[1] * 1.05, label = text), hjust = -0.08,
+            vjust = 0, size = 2.4, colour = "grey35", lineheight = 0.95),
+  scale_fill_manual(values = scenario_colors(e$cfg$scen_levels), name = NULL),
+  scale_shape_manual(values = c(21, 24, 22), name = NULL),
+  scale_linetype_manual(values = exposure_fit_lty, name = NULL,
+                        labels = c("D = 0.05" = "Fit (Largemouth Bass: D = 0.05)",
+                                   "D = 0.30" = "Fit, Largemouth Bass D = 0.30")),
+  scale_y_log10(labels = scales::percent, breaks = e_ticks, limits = y_lim),
+  scale_x_continuous(limits = c(0, x_max), expand = expansion(mult = c(0.02, 0.05))))
+
+fig_exposure <- function(res, exposure, species_key = "white_crappie", release = NULL) {
+  rel <- if (is.null(release)) fig_blocks$release[fig_blocks$species == species_key][1] else release
+  e <- exposure_data(res, exposure, species_key, rel, block_targets(species_key, rel))
+  y_lim <- bracket_ticks(e_ticks)(c(min(e$long$value, 0.04), 1))
+  ggplot(e$long, aes(years, value)) + exposure_layers(e, y_lim) +
     facet_grid(metric ~ Ulab, switch = "y") +
-    scale_fill_manual(values = reg_colors[cfg$scen_levels], name = NULL) +
-    scale_shape_manual(values = c(21, 24, 22), name = NULL) +
-    scale_y_log10(labels = scales::percent, breaks = e_ticks,
-                  limits = function(l) bracket_ticks(e_ticks)(c(min(l[1], 0.04), 1))) +
-    scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0.02, 0.05))) +
     guides(fill = guide_legend(override.aes = list(shape = 21, size = 3), nrow = 2, byrow = TRUE,
                                order = 1),
-           shape = guide_legend(order = 2)) +
-    labs(x = "Years vulnerable to harvest before reaching the size (mean over fish that reach it)",
-         y = "Share of unfished fish left (log scale)") +
+           shape = guide_legend(order = 2), linetype = "none") +
+    labs(x = exposure_x_title, y = exposure_y_title) +
     theme_fig(base_size = 10) +
     theme(panel.grid.minor = element_blank(), legend.position = "bottom", legend.box = "vertical",
           legend.spacing.y = unit(0, "lines"), strip.placement = "outside",
           strip.text.y.left = element_text(angle = 90))
 }
 
+# Every species and Largemouth Bass release share in one figure, at the
+# middle effective exploitation rate of each: one row per block, memorable and
+# trophy fish in the columns, one regulation key per row (regulations differ
+# by species) and the growth and fit keys at the bottom. All rows share the
+# y axis.
+fig_exposure_all <- function(res, exposure, blocks = fig_blocks) {
+  es <- lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]; u <- block_targets(b$species, b$release)[2]
+    e <- exposure_data(res, exposure, b$species, b$release, u)
+    e$long$metric <- factor(sub(" \\(", "\n(", e$long$metric),
+                            sub(" \\(", "\n(", levels(e$long$metric)))
+    e$long$metric_col <- factor(ifelse(grepl("^Memorable", e$long$metric), "Memorable fish", "Trophy fish"))
+    for (k in c("fits", "rlab")) {
+      e[[k]]$metric_col <- factor(ifelse(grepl("^Memorable", e[[k]]$metric), "Memorable fish",
+                                         "Trophy fish"))
+    }
+    sp_name <- sub("\n.*", "", b$strip)
+    rel_txt <- if (grepl("\n", b$strip)) paste0(sub(".*\n", "", b$strip), ", ") else ""
+    e$row <- sprintf("%s\n%sUeff = %s", sp_name, rel_txt, u_percent(u))
+    e$sizes <- setNames(levels(e$long$metric), c("Memorable fish", "Trophy fish"))
+    e
+  })
+  y_lim <- bracket_ticks(e_ticks)(c(min(unlist(lapply(es, \(e) e$long$value))), 1))
+  x_max <- max(unlist(lapply(es, \(e) e$long$years)))
+  rows <- lapply(seq_along(es), function(i) {
+    e <- es[[i]]
+    for (k in c("long", "fits", "rlab")) e[[k]]$row <- e$row
+    size_lab <- e$long |> distinct(metric_col, metric) |>
+      mutate(text = sub("^[A-Za-z]+ fish\n", "", metric))
+    ggplot(e$long, aes(years, value)) + exposure_layers(e, y_lim, x_max) +
+      geom_text(data = size_lab, aes(x = Inf, y = Inf, label = text), hjust = 1.08, vjust = 1.5,
+                size = 2.6, colour = "grey35") +
+      facet_grid(row ~ metric_col, switch = "y") +
+      guides(fill = guide_legend(override.aes = list(shape = 21, size = 3), ncol = 1),
+             shape = "none", linetype = "none") +
+      labs(x = if (i == length(es)) exposure_x_title else NULL, y = NULL) +
+      theme_fig(base_size = 10) +
+      theme(panel.grid.minor = element_blank(), legend.position = "right",
+            legend.justification = "left", legend.key.height = unit(0.9, "lines"),
+            legend.text = element_text(size = 8), strip.placement = "outside",
+            panel.spacing.x = unit(1.2, "lines"),
+            strip.text.y.left = element_text(angle = 90),
+            strip.text.x = if (i == 1) element_text() else element_blank(),
+            strip.background.x = if (i == 1) element_rect() else element_blank())
+  })
+  key_plot <- ggplot(bind_rows(lapply(es, \(e) e$long)), aes(years, value)) +
+    geom_point(aes(shape = growth_f), size = 2.6) +
+    geom_line(aes(linetype = Dgrp), colour = "grey55") +
+    scale_shape_manual(values = c(21, 24, 22), name = NULL) +
+    scale_linetype_manual(values = exposure_fit_lty, name = NULL,
+                          labels = c("D = 0.05" = "Fit (Largemouth Bass: D = 0.05)",
+                                     "D = 0.30" = "Fit, Largemouth Bass D = 0.30")) +
+    theme_fig(base_size = 10) + theme(legend.position = "bottom")
+  key <- suppressWarnings(cowplot::get_legend(key_plot))
+  body <- patchwork::wrap_plots(rows, ncol = 1)
+  plot_grid(ggdraw() + draw_label(exposure_y_title, angle = 90, size = 10),
+            plot_grid(body, key, ncol = 1, rel_heights = c(1, 0.05)),
+            nrow = 1, rel_widths = c(0.03, 1))
+}
 
 # ── Violin figures (stochastic runs) ─────────────────────────────────────────
 # Log10 y-axis for QPR, MPR, TPR and YPR (species_figs), from the lowest to
