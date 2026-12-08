@@ -24,3 +24,8 @@ local({
 old <- options(regsim.figure_stage = "main")
 source("scripts/ms_figures.R", local = new.env())
 options(old)
+
+# Note in worker.log that the main figures are made, so sim_everything.R
+# skips them while they stay newer than the results and the figure code
+cat(format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  Finished ms_figures.R [main] (plot_main_saved.R)\n",
+    sep = "", file = getOption("regsim.log", "worker.log"), append = TRUE)

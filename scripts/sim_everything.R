@@ -15,10 +15,17 @@
 # Runs from the regSim folder; if R is somewhere else, the script moves to
 # Shiny/regSim in this computer's OneDrive folder.
 #
-# Resuming: rerun the script after an interruption and it skips every
-# simulation the log shows finished (output saved, nothing it depends on
-# changed since, same replicate count) and skips the main figures when they
-# are already made from the current results and figure code.
+# Resuming: the script reads the whole of worker.log and skips every
+# simulation the log shows finished, with its output saved during that run
+# and, for the stochastic runs, the same number of replicates as now; it says
+# which it skips and which it runs before starting. Runs made one script at a
+# time or in earlier sessions count too, so after the main simulations it
+# goes straight to the sensitivity runs. sensitivity_runs.R also keeps each
+# finished run in scripts/.sensitivity_checkpoints, so an interrupted
+# sensitivity run picks up at the run it was on. To rerun a script anyway,
+# delete its .rds file. The main figures are skipped when they are newer than
+# the main results and the figure code. A figure step that fails is logged and
+# the simulations go on.
 #
 # Outputs: the .rds files written by each simulation script, then the
 # figures and tables written by scripts/ms_figures.R and
@@ -59,54 +66,92 @@ source("scripts/sim_setup.R")   # log_line()
 started <- Sys.time()
 
 
-# Resume only scripts confirmed complete in the latest logged run, with output present.
-log_path <- getOption("regsim.log")
-lines <- if (file.exists(log_path)) readLines(log_path, warn = FALSE) else character()
-starts <- grep("sim_everything.R started:", lines, fixed = TRUE)
-previous <- if (length(starts)) lines[seq.int(tail(starts, 1L), length(lines))] else character()
-run_start <- if (length(previous)) as.POSIXct(substr(previous[1], 1, 19),
-                                               format = "%Y-%m-%d %H:%M:%S") else as.POSIXct(NA)
-origin_line <- grep("Resume origin: ", previous, fixed = TRUE, value = TRUE)
-if (length(origin_line)) run_start <- as.POSIXct(sub(".*Resume origin: ", "", tail(origin_line, 1L)), format = "%Y-%m-%d %H:%M:%S")
-replicate_marker <- paste0("Replicates per combination: ", getOption("regsim.nsim"))
-same_replicates <- any(endsWith(previous, replicate_marker))
 outputs <- c("scripts/deterministic_grid.rds",
              "scripts/crappie_sim_results_dome.rds",
              "scripts/walleye_sim_results_dome.rds", "scripts/lmb_sim_results.rds",
              "scripts/deterministic_sensitivity.rds",
              "scripts/crappie_sim_results.rds", "scripts/walleye_sim_results.rds",
              "scripts/sensitivity_results.rds")
-log_line("sim_everything.R started: ", length(sim_scripts), " simulation scripts on ",
-         getOption("regsim.workers"), " workers")
-if (is.na(run_start)) run_start <- Sys.time()
-log_line(replicate_marker)
-log_line("Resume origin: ", format(run_start, "%Y-%m-%d %H:%M:%S"))
+nsim_now <- as.integer(getOption("regsim.nsim"))
+
+# ── Where the last runs left off, from the whole log ─────────────────────────
+log_path  <- getOption("regsim.log")
+log_lines <- if (file.exists(log_path)) readLines(log_path, warn = FALSE) else character()
+log_time  <- function(x) as.POSIXct(substr(x, 1, 19), format = "%Y-%m-%d %H:%M:%S")
+# The last time the log shows `script` finished and saved `output`: the start
+# and finish times and the replicates it ran (NA for deterministic runs).
+# NULL if the log never shows it finished or the output is gone.
+last_finish <- function(script, output) {
+  s   <- basename(script)
+  fin <- grep(paste0("  Finished ", s, " -> ", output), log_lines, fixed = TRUE)
+  if (!length(fin) || !file.exists(output)) return(NULL)
+  f  <- max(fin)
+  st <- grep(if (s == "sensitivity_runs.R") "  Started sensitivity run " else paste0("  Started ", s, ":"),
+             log_lines[seq_len(f)], fixed = TRUE)
+  if (!length(st)) return(NULL)
+  st   <- max(st)
+  reps <- regmatches(log_lines[st], regexpr("x [0-9]+ replicates", log_lines[st]))
+  list(started = log_time(log_lines[st]), finished = log_time(log_lines[f]),
+       reps = if (length(reps)) as.integer(gsub("[^0-9]", "", reps)) else NA_integer_)
+}
+# Skip a script when the log shows it finished, its output was saved during
+# that run (not left from an earlier one), and it ran the replicates asked
+# for now
+plan <- lapply(seq_along(sim_scripts), function(i) {
+  lf <- last_finish(sim_scripts[i], outputs[i])
+  if (is.null(lf)) return(list(skip = FALSE, why = "not finished in worker.log"))
+  if (!is.na(lf$reps) && lf$reps != nsim_now)
+    return(list(skip = FALSE, why = sprintf("ran %d replicates, %d asked for", lf$reps, nsim_now)))
+  if (file.info(outputs[i])$mtime < lf$started - 60)
+    return(list(skip = FALSE, why = "output is older than its logged run"))
+  # Code changed since? Say so, but trust the log (delete the .rds to rerun)
+  code  <- c(sim_scripts[i], "scripts/sim_setup.R", list.files("R", pattern = "[.]R$", full.names = TRUE))
+  newer <- code[file.info(code)$mtime > file.info(outputs[i])$mtime]
+  list(skip = TRUE, why = paste0("finished ", format(lf$finished, "%Y-%m-%d %H:%M"),
+                                 if (!is.na(lf$reps)) sprintf(", %d replicates", lf$reps),
+                                 if (length(newer)) paste0("; note: changed since: ",
+                                                           paste(basename(newer), collapse = ", "))))
+})
+cat("\nsim_everything.R plan (from ", log_path, "):\n", sep = "")
+for (i in seq_along(sim_scripts))
+  cat(sprintf("  %-38s %s (%s)\n", sim_scripts[i], if (plan[[i]]$skip) "skip" else "RUN ",
+              plan[[i]]$why))
+cat("\n")
+
+log_line("sim_everything.R started: ", sum(!vapply(plan, `[[`, TRUE, "skip")), " of ",
+         length(sim_scripts), " simulation scripts to run on ", getOption("regsim.workers"), " workers")
+log_line("Replicates per combination: ", nsim_now)
+
 # One pass of scripts/ms_figures.R: "main" (Figures 1 to 7 and S1 to S6) or
-# "sensitivity" (Figures S7 on and the result tables)
+# "sensitivity" (Figures S7 on and the result tables). A failure is logged and
+# the run goes on, so a figure problem never stops the simulations.
 run_figures <- function(stage) {
   old <- options(regsim.figure_stage = stage)
   on.exit(options(old))
   log_line("Started ms_figures.R [", stage, "]")
-  source("scripts/ms_figures.R", local = new.env())
-  log_line("Finished ms_figures.R [", stage, "]")
+  ok <- tryCatch({ source("scripts/ms_figures.R", local = new.env()); TRUE },
+                 error = function(e) {
+                   log_line("ms_figures.R [", stage, "] failed: ", conditionMessage(e))
+                   message("\nThe ", stage, " figures failed: ", conditionMessage(e),
+                           "\nThe simulations go on; remake the figures later from the saved results.\n")
+                   FALSE
+                 })
+  if (ok) log_line("Finished ms_figures.R [", stage, "]")
 }
-# The main figures are up to date when the last run finished them, all 13
-# are there, and they are newer than the main results and the figure code
+# The main figures are up to date when the log shows them made and all 13 are
+# newer than the main results and the figure code
 main_figures_current <- function() {
   inputs <- c(outputs[1:4], figure_code)
-  any(grepl("Finished ms_figures.R [main]", previous, fixed = TRUE)) &&
-    all(file.exists(main_figures)) && all(file.exists(inputs)) &&
+  made <- grep("  Finished ms_figures.R [main]",
+               if (file.exists(log_path)) readLines(log_path, warn = FALSE) else character(),
+               fixed = TRUE)
+  length(made) > 0 && all(file.exists(main_figures)) && all(file.exists(inputs)) &&
     min(file.info(main_figures)$mtime) >= max(file.info(inputs)$mtime)
 }
 for (i in seq_along(sim_scripts)) {
-  marker <- paste0("Finished ", basename(sim_scripts[i]), " -> ", outputs[i])
-  dependencies <- c(sim_scripts[i], "scripts/sim_setup.R", list.files("R", pattern = "[.]R$", full.names = TRUE))
-  newest_dependency <- max(file.info(dependencies)$mtime, na.rm = TRUE)
-  output_is_current <- file.exists(outputs[i]) && !is.na(run_start) &&
-    file.info(outputs[i])$mtime >= run_start && file.info(outputs[i])$mtime >= newest_dependency
-  if (same_replicates && output_is_current && any(grepl(marker, previous, fixed = TRUE))) {
-    cat("Resuming: skipping completed", sim_scripts[i], "\n")
-    log_line(marker)
+  if (plan[[i]]$skip) {
+    cat("Resuming: skipping", sim_scripts[i], "\n")
+    log_line("Skipped ", basename(sim_scripts[i]), " (", plan[[i]]$why, ")")
   } else {
     source(sim_scripts[i], local = new.env())
   }
@@ -114,7 +159,6 @@ for (i in seq_along(sim_scripts)) {
   if (sim_scripts[i] == "scripts/lmb_sim.R") {
     if (main_figures_current()) {
       cat("Resuming: main figures in", figure_dir, "are up to date\n")
-      log_line("Finished ms_figures.R [main]")
     } else {
       run_figures("main")
     }
@@ -125,8 +169,13 @@ for (i in seq_along(sim_scripts)) {
 # sensitivity run (figures/manuscript/supplementary)
 run_figures("sensitivity")
 log_line("Started supplementary_figures.R")
-source("scripts/supplementary_figures.R", local = new.env())
-log_line("Finished supplementary_figures.R")
+tryCatch({
+  source("scripts/supplementary_figures.R", local = new.env())
+  log_line("Finished supplementary_figures.R")
+}, error = function(e) {
+  log_line("supplementary_figures.R failed: ", conditionMessage(e))
+  message("\nsupplementary_figures.R failed: ", conditionMessage(e))
+})
 
 log_line("sim_everything.R finished in ",
          round(as.numeric(difftime(Sys.time(), started, units = "hours")), 2), " h")
