@@ -1,11 +1,18 @@
 # regSim 0.4.0
 
-* `sim_everything.R` builds main manuscript Figures 1–7 and main-result
-  violins before deterministic and stochastic sensitivity runs. Figure outputs
-  are separated into `figures/bass_release_55` and `figures/bass_release_90`.
-  Plotting uses effective exploitation, preserves model curve coordinates,
-  and includes an overview of sensitivity in regulation benefits.
-  Resume checks and sensitivity checkpoints distinguish replicate counts.
+* Manuscript figures and tables all go to one folder, `figures/manuscript`.
+  Largemouth Bass at 55% and 90% voluntary release are blocks within each
+  figure (Figures 2, 4, 5 and 7, and side by side in the bass violin
+  figures), so Walleye and White Crappie appear once. Every block compares
+  regulations with no regulation at the same release share and catch rate,
+  and effective exploitation (Ueff) is labeled with one decimal. Figure 1
+  shows the lengths each regulation leaves open to harvest; Figure 3 has
+  them under panel A. `sim_everything.R` builds Figures 1 to 7 and the
+  main-result violins before the sensitivity runs and skips them on resume
+  when they are current; `scripts/plot_main_saved.R` remakes them from saved
+  results without simulating. Plots preserve model curve coordinates and
+  include an overview of sensitivity in regulation benefits. Resume checks
+  and sensitivity checkpoints distinguish replicate counts.
 
 * The app initializes voluntary release from each species preset and reports
   effective exploitation (`Ueff`). `U` is the annual catch probability for

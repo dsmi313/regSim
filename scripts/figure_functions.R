@@ -814,7 +814,7 @@ log_y_axis <- function(lo, hi) {
   steps <- if (span < 0.8) c(1, 1.5, 2, 3, 4, 5, 7)
            else if (span < 1.3) c(1, 1.5, 2, 3, 5, 7)
            else c(1, 2, 3, 5)
-  ticks <- sort(as.vector(outer(steps, 10^(-3:3))))
+  ticks <- sort(as.vector(outer(steps, 10^(-5:3))))
   # The axis runs from the tick at or below the lowest value to the tick at
   # or above the highest, so every value sits between two labelled ticks
   t_lo <- max(ticks[ticks <= lo * (1 + 1e-9)])
