@@ -1,26 +1,37 @@
 # scripts/figure_functions.R
 #
-# Figure functions for scripts/manuscript_figures.R and
-# scripts/supplementary_figures.R: one function per figure, plus the shared
-# helpers (reading results, regulation order, colors and shapes). Sourced by
-# both scripts; nothing here runs on its own. Figures carry no title text;
-# their captions are in scripts/figure_captions.md.
+# Figure functions for scripts/ms_figures.R and scripts/supplementary_figures.R:
+# one function per figure, plus the shared helpers (reading results,
+# regulation order, colors and shapes). Sourced by both scripts; nothing here
+# runs on its own. Figures carry no title text; their captions are in
+# scripts/figure_captions.md.
 #
-#   fig_inputs()          Figure 1  maturity, eggs per female, natural
-#                                   mortality and the unfished length
-#                                   distribution by length
-#   fig_tradeoff()        Figure 2  SPR against yield per recruit, U 0 to 100%
-#   fig_walleye_eggs()    Figure 3  Walleye eggs by length and mega-spawners
-#   fig_change()          Figure 4  change from each species' reference
-#                                   regulation
-#   fig_lmb_discard()     Figure 5  Largemouth Bass gains over no regulation
-#                                   at discard mortality 0.05 and 0.30
-#   fig_exposure()        Figure 6  White Crappie memorable and trophy fish
-#                                   against years open to harvest
-#   fig_exposure_supp()   Figures S1 and S2  the same for every species and
-#                                   growth rate
-#   make_violin_figure()  violin figures from the stochastic runs (main text
-#                         and every sensitivity run)
+# Largemouth Bass were simulated with 55% and with 90% of legal fish released
+# by choice; Walleye and White Crappie with 10%. Figures that show several
+# species have one block per row of fig_blocks: Largemouth Bass at 55%
+# release, Largemouth Bass at 90% release, Walleye, then White Crappie. Each
+# block compares its regulations with no regulation at the same release share
+# and catch rate, so the two bass blocks are matched by catch rate (U 10, 25
+# and 50%) and each is labeled with its own effective exploitation rate (Ueff,
+# fish harvested over the legal fish anglers could catch). The result tables
+# keep the catch rate U as well.
+#
+#   fig_inputs()           Figure 1  maturity, eggs per female, natural
+#                                    mortality and the unfished length
+#                                    distribution by length, and the lengths
+#                                    each regulation leaves open to harvest
+#   fig_tradeoff()         Figure 2  SPR against yield per recruit
+#   fig_walleye_eggs()     Figure 3  Walleye eggs by length and mega-spawners
+#   fig_change()           Figure 4  change from no regulation
+#   fig_lmb_discard()      Figure 5  Largemouth Bass gains over no regulation
+#                                    at discard mortality 0.05 and 0.30
+#   fig_exposure()         Figure 6  White Crappie memorable and trophy fish
+#                                    against years open to harvest
+#   fig_spr_risk()         Figure 7  probability SPR < 30% (stochastic runs)
+#   make_violin_figure()   Figures S1 to S6, violins from the stochastic runs
+#   fig_sensitivity_curves(), fig_sensitivity_change(),
+#   fig_spr_risk_settings(), fig_sensitivity_overview()
+#                          sensitivity figures (supplement)
 
 library(regSim)
 library(dplyr)
@@ -34,6 +45,14 @@ local({
          paste0('"', miss, '"', collapse = ", "), ")).")
 })
 
+# cowplot measures text with its own "null" graphics device when it lines
+# panels up. Measure with the device ggsave() writes PNG files with (ragg
+# when installed), so labels are not cut off when the fonts differ.
+cowplot::set_null_device(if (requireNamespace("ragg", quietly = TRUE)) "agg" else "png")
+
+# Every figure and table goes to one folder
+figure_dir <- getOption("regsim.figure_dir", file.path("figures", "manuscript"))
+
 # Older result files include a Walleye minimum length removed from the study.
 # Match the two saved labels exactly so the 356-457 mm harvest slot is retained.
 drop_retired_walleye <- function(df, species = df$species) {
@@ -43,12 +62,6 @@ drop_retired_walleye <- function(df, species = df$species) {
   df
 }
 
-# Stochastic results (Ro = 10000 in every simulation script), per unfished
-# recruit. Results saved before the PSD-M rename have a "Prop" column; read either.
-# Results saved before regSim reported MPR, TPR, QPR and PSD (memorable,
-# trophy and quality fish per 100 recruits, and quality-size fish as a
-# proportion of stock-size fish) cannot make the figures and tables, so stop
-# with a message. [[ ]] matches names exactly ($ would match PSD to PSDM).
 # Per-recruit outputs per unfished recruit. regSim 0.3.0 divides yield and the
 # per-recruit counts by unfished recruitment (Ro); results saved by earlier
 # versions divided by the recruits each replicate produced and have no Ro
@@ -64,35 +77,11 @@ to_per_R0 <- function(df, Ro) {
   df
 }
 
-# Every figure pass selects one bass release rate before aggregation or joins.
-figure_release <- getOption("regsim.figure_release", 0.55)
-stopifnot(figure_release %in% c(0.55, 0.90))
-figure_dir <- getOption("regsim.figure_dir", file.path("figures", sprintf("bass_release_%02d", round(100 * figure_release))))
-u_percent <- function(x) paste0(formatC(100 * x + 1e-9, format = "f", digits = 1), "%")
-select_figure_release <- function(df) {
-  if (!is.data.frame(df) || !"species" %in% names(df)) return(df)
-  if (!"release_legal" %in% names(df)) {
-    if ("U" %in% names(df)) stop("Old results lack release_legal; rerun simulations.")
-    return(df)
-  }
-  df[df$species != "lmb_south" | abs(df$release_legal - figure_release) < 1e-9, , drop = FALSE]
-}
-# Plotting copies only: U remains the catch-rate input in result tables.
-plot_effective_U <- function(x) {
-  if (is.data.frame(x)) {
-    axis_values <- x
-    x <- select_figure_release(x)
-    attr(x, "axis_values") <- axis_values
-    if ("U" %in% names(x)) {
-      if (!"Ueff" %in% names(x)) stop("Old plotting results lack Ueff; rerun simulations.")
-      x$U <- round(x$Ueff, 10)
-    }
-    return(x)
-  }
-  if (is.list(x)) return(lapply(x, plot_effective_U))
-  x
-}
-
+# Stochastic results (Ro = 10000 in every simulation script), per unfished
+# recruit. Results saved before the PSD-M rename have a "Prop" column; read
+# either. Results without MPR, TPR, QPR and PSD, or without the effective
+# exploitation rate (Ueff), cannot make the figures and tables, so stop with
+# a message. [[ ]] matches names exactly ($ would match PSD to PSDM).
 read_results <- function(path, Ro = 10000) {
   df <- to_per_R0(drop_retired_walleye(readRDS(path)), Ro)
   if (!"Ueff" %in% names(df)) stop(path, " lacks Ueff; rerun simulations.")
@@ -121,10 +110,12 @@ short_scenario <- function(x) {
 species_name <- c(white_crappie = "White Crappie", walleye = "Walleye",
                   lmb_south = "Largemouth Bass")
 
-# Regulations in figure order, the exploitation rates marked in the line
-# figures and used in the stochastic runs, whether YPR in the violin figures
-# is on a log10 axis (otherwise fitted to the data), and the regulation each
-# species is compared with in Figure 4.
+# Regulations in figure order, the catch rates (U, share of fully vulnerable
+# fish caught each year) of the stochastic runs, whether YPR in the violin
+# figures is on a log10 axis (otherwise fitted to the data), and the
+# regulation each species is compared with in Figure 4. Walleye and White
+# Crappie catch rates are set so that, with 10% of legal fish released, the
+# effective rates are 15, 30 and 50% and 30, 50 and 70%.
 # Regulations run from least to most restrictive, no regulation first: ranked
 # by SPR at the middle exploitation rate, averaged over the three growth
 # rates, in the deterministic runs (Largemouth Bass: each regulation at
@@ -134,21 +125,74 @@ species_figs <- list(
     tag = "crappie",
     scen_levels = c("No regulation", "Max. 305 mm", "Min. 254 mm",
                     "Harvest slot 254-356 mm", "Min. 279 mm"),
-    target_U = c(0.30, 0.50, 0.70), ypr_log = FALSE, reference = "No regulation"),
+    catch_U = c(0.30, 0.50, 0.70) / 0.9, ypr_log = FALSE, reference = "No regulation"),
   walleye = list(
     tag = "walleye",
     scen_levels = c("No regulation", "Harvest slot 406-559 mm", "Min. 457 mm",
                     "Min. 508 mm", "Harvest slot 356-457 mm"),
-    target_U = c(0.15, 0.30, 0.50), ypr_log = TRUE, reference = "No regulation"),
+    catch_U = c(0.15, 0.30, 0.50) / 0.9, ypr_log = TRUE, reference = "No regulation"),
   lmb_south = list(
     tag = "lmb",
     scen_levels = c("No regulation", "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30",
                     "Protected slot 305-508 mm, D = 0.05",
                     "Protected slot 305-508 mm, D = 0.30"),
-    target_U = c(0.10, 0.25, 0.50), ypr_log = TRUE, reference = "No regulation")
+    catch_U = c(0.10, 0.25, 0.50), ypr_log = TRUE, reference = "No regulation")
 )
-# Row order in the multispecies figures (the manuscript's questions 1 to 3)
+# Species order in the multispecies figures (the manuscript's questions 1 to 3)
 fig_species <- c("lmb_south", "walleye", "white_crappie")
+
+# Blocks of the multispecies figures, in figure order. `release` is the share
+# of legal fish released by choice in the simulations.
+fig_blocks <- data.frame(
+  species = c("lmb_south", "lmb_south", "walleye", "white_crappie"),
+  release = c(0.55, 0.90, 0.10, 0.10),
+  title   = c("Largemouth Bass, 55% release", "Largemouth Bass, 90% release",
+              "Walleye", "White Crappie"),
+  strip   = c("Largemouth Bass\n55% release", "Largemouth Bass\n90% release",
+              "Walleye", "White Crappie"),
+  tag     = c("lmb55", "lmb90", "walleye", "crappie"),
+  stringsAsFactors = FALSE)
+
+# Exploitation rates as percentages with one decimal (11.25% shows as 11.3%)
+u_percent <- function(x) paste0(formatC(100 * x + 1e-9, format = "f", digits = 1), "%")
+
+# Effective exploitation rates marked in the figures: the species' catch
+# rates times the share of legal fish kept
+block_targets <- function(species_key, release)
+  round(species_figs[[species_key]]$catch_U * (1 - release), 10)
+
+# One block's rows: that species and, where the results have it, that release
+# share. U becomes the effective exploitation rate (Ueff) for plotting; the
+# catch rate is kept as U_catch.
+block_rows <- function(df, species_key, release) {
+  d <- df[df$species == species_key, , drop = FALSE]
+  if ("release_legal" %in% names(d)) {
+    d <- d[abs(d$release_legal - release) < 1e-9, , drop = FALSE]
+  } else if (species_key == "lmb_south") {
+    stop("Largemouth Bass results lack release_legal; rerun the simulations.")
+  }
+  if ("U" %in% names(d)) {
+    if (!"Ueff" %in% names(d)) stop("Results lack Ueff; rerun the simulations.")
+    d$U_catch <- d$U
+    d$U <- round(d$Ueff, 10)
+  }
+  d
+}
+
+# The blocks that have results in `df`, in figure order
+blocks_in <- function(df) {
+  has <- vapply(seq_len(nrow(fig_blocks)), function(i) {
+    s <- df$species == fig_blocks$species[i]
+    if (!any(s)) return(FALSE)
+    if (!"release_legal" %in% names(df)) return(TRUE)
+    any(abs(df$release_legal[s] - fig_blocks$release[i]) < 1e-9)
+  }, logical(1))
+  fig_blocks[has, , drop = FALSE]
+}
+
+# Bold block title, left-aligned
+block_title <- function(text, size = 11)
+  ggdraw() + draw_label(text, fontface = "bold", size = size, x = 0.01, hjust = 0)
 
 # Each regulation keeps one color in every figure (Okabe-Ito colors); no
 # regulation is gray. A Largemouth Bass regulation has the same color at both
@@ -192,6 +236,44 @@ scenario_colors <- function(scen_levels) {
 scenario_shapes <- function(scen_levels)
   setNames(c(21, 24, 22, 23, 25)[seq_along(scen_levels)], scen_levels)
 
+# Lengths each regulation leaves open to harvest (mm; Inf: no upper limit),
+# for the bars in Figure 1 and under Figure 3A, first regulation at the top.
+# Largemouth Bass regulations are the same at both discard mortalities.
+# Colors follow reg_colors.
+harvest_ranges <- list(
+  lmb_south = data.frame(
+    label    = c("Min. 305", "Protected 305-508", "Protected 305-508"),
+    scenario = c("Min. 305 mm, D = 0.05", rep("Protected slot 305-508 mm, D = 0.05", 2)),
+    lo = c(305, 0, 508), hi = c(Inf, 305, Inf)),
+  walleye = data.frame(
+    label    = c("Min. 457", "Min. 508", "Harvest 356-457", "Harvest 406-559"),
+    scenario = c("Min. 457 mm", "Min. 508 mm", "Harvest slot 356-457 mm",
+                 "Harvest slot 406-559 mm"),
+    lo = c(457, 508, 356, 406), hi = c(Inf, Inf, 457, 559)),
+  white_crappie = data.frame(
+    label    = c("Max. 305", "Min. 254", "Min. 279", "Harvest 254-356"),
+    scenario = c("Max. 305 mm", "Min. 254 mm", "Min. 279 mm", "Harvest slot 254-356 mm"),
+    lo = c(0, 254, 279, 254), hi = c(305, Inf, Inf, 356)))
+harvest_rows <- max(vapply(harvest_ranges, function(r) length(unique(r$label)), integer(1)))
+
+# Bars over the lengths open to harvest, one row per regulation stacked from
+# the top. Every species uses the same row spacing (harvest_rows rows), so a
+# species with fewer regulations leaves the bottom rows empty. `xmax` caps
+# the open-ended limits; `growth_f` repeats the bars in each growth panel.
+harvest_bars <- function(species_key, xmax, growth_f = NULL) {
+  r <- harvest_ranges[[species_key]]
+  r$hi <- pmin(r$hi, xmax)
+  labs <- unique(r$label)
+  r$y  <- harvest_rows + 1 - match(r$label, labs)
+  if (!is.null(growth_f)) r <- merge(r, data.frame(growth_f = growth_f))
+  ggplot(r) +
+    geom_segment(aes(x = lo, xend = hi, y = y, yend = y, colour = scenario),
+                 linewidth = 2.3) +
+    scale_colour_manual(values = reg_colors, guide = "none") +
+    scale_y_continuous(breaks = harvest_rows + 1 - seq_along(labs), labels = labs,
+                       limits = c(0.5, harvest_rows + 0.5), expand = expansion(add = 0))
+}
+
 # Figure text with the variables D and U in italics: plotmath labels for
 # legends ("Min. 305 mm, D = 0.30") and the exploitation-rate axis title.
 italicize_DU <- function(x) {
@@ -226,11 +308,10 @@ growth_labels <- c(slow = "Slow", moderate = "Moderate", fast = "Fast")
 growth_factor <- function(x)
   factor(x, growth_levels, paste(growth_labels[growth_levels], "growth"))
 
-# Exploitation-rate colors in the line figures: light to dark with U, one
+# Exploitation-rate colors in the line figures: light to dark with Ueff, one
 # purple ramp that no regulation uses (all pass 3:1 contrast on white)
-u_colors <- function(species_key)
-  setNames(c("#8073AC", "#542788", "#2D004B"),
-           paste0("Ueff = ", u_percent(species_figs[[species_key]]$target_U)))
+u_colors <- function(targets)
+  setNames(c("#8073AC", "#542788", "#2D004B"), paste0("Ueff = ", u_percent(targets)))
 
 # Regulation names without "mm", discard mortality or "Harvest"/"Protected",
 # for labels inside panels
@@ -256,9 +337,9 @@ theme_line <- function()
 # Maturity, eggs per female and Lorenzen natural mortality by length for each
 # species at one growth rate (moderate by default; mortality on a log axis),
 # and the unfished length distribution (percent of fish in each 10-mm class)
-# at all three growth rates. Every panel
-# in a row shares one length axis running just past trophy length (Walleye to
-# 800 mm), so the marked lengths line up.
+# at all three growth rates. Every panel in a row shares one length axis
+# running just past trophy length, so the marked lengths line up. Below, the
+# lengths each regulation leaves open to harvest, one panel per species.
 growth_colors <- c(Slow = "#d4a106", Moderate = "#5e9fcf", Fast = "#2c4f8f")
 
 # Unfished numbers at length per 1,000 recruits: recruits followed through the
@@ -318,8 +399,7 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       cbind(unfished_lengths(k, gr), growth = growth_labels[[gr]]))) |>
       group_by(growth) |> mutate(N = 100 * N / sum(N)) |> ungroup() |>   # percent of fish
       dplyr::filter(L <= xmax[[k]] + 20) |>
-      mutate(growth = factor(growth, names(growth_colors)),
-             spn = sub(" \\([0-9]+% release\\)$", "", species_name[[k]]))
+      mutate(growth = factor(growth, names(growth_colors)), spn = species_name[[k]])
     marks <- data.frame(x = c(p$mat_size, p$memorable_size, p$trophy_size),
                         label = c("L50", "Memorable", "Trophy"))
     dd <- ggplot(ld, aes(L, N, colour = growth)) +
@@ -332,28 +412,7 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
       scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) + xlim +
       labs(x = NULL, y = "Percent of fish\nper 10-mm class") + th +
       theme(legend.position = "none")
-    # Colored segments mark legal harvest ranges, not the distribution of catch.
-    ranges <- switch(k,
-      lmb_south = data.frame(reg = c("Min. 305", "Protected slot"),
-        lo = c(305, 50), hi = c(xmax[[k]], 305), col = c("#009e73", "#0072b2")),
-      walleye = data.frame(reg = c("Min. 457", "Min. 508", "Slot 406–559", "Slot 356–457"),
-        lo = c(457, 508, 406, 356), hi = c(xmax[[k]], xmax[[k]], 559, 457),
-        col = c("#009e73", "#cc79a7", "#e69f00", "#d55e00")),
-      white_crappie = data.frame(reg = c("Max. 305", "Min. 254", "Slot 254–356", "Min. 279"),
-        lo = c(50, 254, 254, 279), hi = c(305, xmax[[k]], 356, xmax[[k]]),
-        col = c("#d55e00", "#0072b2", "#e69f00", "#009e73")))
-    if (k == "lmb_south") ranges <- rbind(ranges,
-      data.frame(reg = "Protected slot", lo = 508, hi = xmax[[k]], col = "#0072b2"))
-    ranges$y <- match(ranges$reg, rev(unique(ranges$reg)))
-    strip <- ggplot(ranges) +
-      geom_segment(aes(x = lo, xend = hi, y = y, yend = y, colour = col), linewidth = 1.5) +
-      scale_colour_identity() + scale_x_continuous(limits = c(50, xmax[[k]]), expand = c(0, 0)) +
-      scale_y_continuous(breaks = seq_along(unique(ranges$y)), labels = rev(unique(ranges$reg))) +
-      labs(x = NULL, y = NULL, subtitle = "Legal harvest (mm)") +
-      theme_void(base_size = 8) + theme(plot.background = element_rect(fill = "white", colour = NA), axis.text.y = element_text(size = 7, hjust = 1),
-        plot.subtitle = element_text(size = 7, face = "bold"), plot.margin = margin(0, 20, 0, 5))
-    distribution <- plot_grid(dd, strip, ncol = 1, align = "v", axis = "lr", rel_heights = c(1, 0.40))
-    plot_grid(a, bb, cc, distribution, nrow = 1, rel_widths = c(1, 1, 1, 1.25))
+    plot_grid(a, bb, cc, dd, nrow = 1, align = "h", axis = "tb", rel_widths = c(1, 1, 1, 1.12))
   }
   key <- legend_of(
     ggplot(data.frame(g = factor(rep(names(growth_colors), each = 2), names(growth_colors)),
@@ -361,33 +420,48 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
            aes(x, y, colour = g)) + geom_line(linewidth = 0.7) +
       scale_colour_manual(values = growth_colors, name = "Unfished length distribution:") +
       th + theme(legend.position = "bottom"))
+  # Lengths open to harvest: one panel per species on that species' length
+  # axis from 0, the same row spacing in every panel
+  bars <- lapply(species, function(k)
+    harvest_bars(k, xmax[[k]]) +
+      scale_x_continuous(limits = c(0, xmax[[k]]), expand = expansion(mult = c(0.01, 0.03))) +
+      labs(title = species_name[[k]], x = "Total length (mm)", y = NULL) +
+      theme_fig(base_size = 9) +
+      theme(panel.border = element_blank(), panel.grid.minor = element_blank(),
+            panel.grid.major.y = element_blank(), axis.line.x = element_line(colour = "grey30"),
+            axis.ticks.y = element_blank(), axis.text.y = element_text(colour = "black"),
+            plot.title = element_text(size = 10, hjust = 0.5),
+            plot.margin = margin(4, 12, 4, 4)))
   p <- plot_grid(plotlist = lapply(species, row_plots), ncol = 1)
-  plot_grid(p, ggdraw() + draw_label("Total length (mm)", size = 10), key, ncol = 1,
-            rel_heights = c(1, 0.035, 0.04))
+  plot_grid(p, ggdraw() + draw_label("Total length (mm)", size = 10), key,
+            block_title("Lengths open to harvest under each regulation", 10),
+            plot_grid(plotlist = bars, nrow = 1),
+            ncol = 1, rel_heights = c(1, 0.035, 0.04, 0.035, 0.22))
 }
 
 
-# Curves running side by side on the page are nudged apart (used by Figure 2
-# and the sensitivity curve figures). `d` has columns panel, scen, U, YPR and
-# SPR; W and H are the panel width and height in inches and yspan the SPR
-# axis span. Coordinates are preserved; xspan is used to draw tick marks.
+# Curves running side by side on the page (Figure 2) keep their exact model
+# coordinates; this adds the x span used to draw tick marks across them.
+# `d` has columns panel, scen, U, YPR and SPR.
 nudge_curves <- function(d, W, H, yspan, gap = 0) {
-  # Never move model coordinates to separate overlapping curves.
   d |> group_by(panel) |>
     mutate(xspan = 1.06 * max(YPR), shift = 0) |> ungroup()
 }
 
 # ── Figure 2: SPR against yield per recruit ──────────────────────────────────
-# One row per species and one column per growth rate; each curve runs from
-# Ueff = 0 (SPR 100%, no yield) to Ueff = 100%. Tick marks cross every curve at the
-# exploitation rates used in the stochastic runs. `res` is the results table
-# from scripts/deterministic_grid.rds. Made for a 9 x 12 in. page.
-fig_tradeoff <- function(res) {
+# One block per row of fig_blocks and one column per growth rate; each curve
+# runs from Ueff = 0 (SPR 100%, no yield) to the largest effective rate (all
+# fully vulnerable fish caught). Tick marks cross every curve at the effective
+# rates of the stochastic runs. `res` is the results table from
+# scripts/deterministic_grid.rds. Made for a 9 x 15 in. page.
+fig_tradeoff <- function(res, blocks = blocks_in(res)) {
   W <- 2.6; H <- 2.0; yspan <- 1.02 * 1.1   # panel size on the page (in.) and SPR axis span
   th <- theme_line()
-  rows <- lapply(fig_species, function(sp) {
-    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels; tc <- u_colors(sp)
-    d <- res |> dplyr::filter(species == sp) |> arrange(U) |>
+  rows <- lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]; sp <- b$species
+    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
+    targets <- block_targets(sp, b$release); tc <- u_colors(targets)
+    d <- block_rows(res, sp, b$release) |> arrange(U) |>
       transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U, YPR, SPR,
                 panel = growth_f) |>
       nudge_curves(W, H, yspan) |> mutate(spn = species_name[[sp]])
@@ -396,7 +470,7 @@ fig_tradeoff <- function(res) {
     xspan <- distinct(d, growth_f, xspan)
     tk <- d |> group_by(growth_f, scen) |>
       mutate(tx = (lead(YPR) - lag(YPR)) / xspan * W, ty = (lead(SPR) - lag(SPR)) / yspan * H) |>
-      ungroup() |> dplyr::filter(round(U, 10) %in% round(cfg$target_U, 10)) |>
+      ungroup() |> dplyr::filter(U %in% targets) |>
       mutate(nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
              x = YPR - half * nx / W * xspan, xend = YPR + half * nx / W * xspan,
              y = SPR - half * ny / H * yspan, yend = SPR + half * ny / H * yspan,
@@ -409,7 +483,9 @@ fig_tradeoff <- function(res) {
                 text = paste0("Ueff = ", u_percent(U)))
     lab <- bind_rows(lab, transmute(d, growth_f, x = YPR, y = SPR, text = ""),
                      xspan |> group_by(growth_f) |>
-                       reframe(x = xspan * c(0.01, 0.05, 0.09, 0.13), y = 0.33, text = ""))
+                       reframe(expand.grid(x = xspan * seq(0, 0.24, by = 0.02),
+                                           y = c(0.27, 0.30, 0.33, 0.36))) |>
+                       mutate(text = ""))
     p <- ggplot(d, aes(YPR, SPR)) +
       geom_hline(yintercept = 0.3, linetype = 2, colour = "grey60") +
       annotate("text", x = -Inf, y = 0.3, label = "30% SPR", hjust = -0.15, vjust = -0.5,
@@ -436,66 +512,86 @@ fig_tradeoff <- function(res) {
         geom_segment(aes(xend = 1, yend = 0), linewidth = 1.2) +
         scale_colour_manual(values = tc, name = "Tick marks") + th +
         theme(legend.key.width = unit(1.2, "lines")))
-    plot_grid(p, key, ncol = 1, rel_heights = c(1, 0.06))
+    plot_grid(block_title(b$title), p, key, ncol = 1, rel_heights = c(0.07, 1, 0.06))
   })
   plot_grid(plotlist = rows, ncol = 1)
 }
 
 
 # ── Figure 3: Walleye eggs and mega-spawners ─────────────────────────────────
-# (A) Eggs per recruit by 10-mm length class unfished (gray) and at Ueff = 30%
-# for each regulation, with L50 and the mega-spawner lengths (at least 1.1
-# times Lopt, Froese 2004) marked. (B) Mega-spawner eggs as a share of
-# unfished, and (C) mega-spawners as a share of stock-length fish, against U.
-# `grid` is the list in scripts/deterministic_grid.rds.
+# (A) Eggs per recruit by 10-mm length class unfished (gray) and at
+# Ueff = 30% for each regulation, with L50 and the mega-spawner lengths (at
+# least 1.1 times Lopt, Froese 2004) marked; the bars beneath, on the same
+# length axis, are the lengths each regulation leaves open to harvest. (B)
+# Mega-spawner eggs as a share of unfished, and (C) mega-spawners as a share
+# of stock-length fish, against Ueff. `grid` is the list in
+# scripts/deterministic_grid.rds.
 fig_walleye_eggs <- function(grid) {
-  cfg <- species_figs$walleye; wl <- cfg$scen_levels; wU <- cfg$target_U
+  cfg <- species_figs$walleye; wl <- cfg$scen_levels
+  wU  <- block_targets("walleye", fig_blocks$release[fig_blocks$species == "walleye"])
   L50 <- get_species_preset("walleye")$mat_size
   th  <- theme_line() + theme(legend.position = "none")
-  ws <- grid$walleye |>
+  ueff <- function(d) {
+    if (!"Ueff" %in% names(d)) stop("deterministic_grid.rds lacks Ueff; rerun deterministic_grid.R.")
+    d$U <- round(d$Ueff, 10)
+    d
+  }
+  ws <- ueff(grid$walleye) |>
     mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset)) |>
     group_by(growth_f, reg) |> mutate(mega_kept = mega_eggs / mega_eggs[U == 0]) |> ungroup()
-  pr  <- grid$profile |> mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset))
-  unf <- dplyr::filter(pr, U == 0, reg == wl[1]); fis <- dplyr::filter(pr, abs(U - 0.3) < 1e-8)
+  pr  <- ueff(grid$profile) |> mutate(reg = factor(scenario, wl), growth_f = growth_factor(growth_preset))
+  unf <- dplyr::filter(pr, U == 0, reg == wl[1]); fis <- dplyr::filter(pr, abs(U - wU[2]) < 1e-8)
   band <- distinct(unf, growth_f, Lopt)
+  xl <- coord_cartesian(xlim = c(200, 800))
   pa <- ggplot() +
     geom_rect(data = band, aes(xmin = 1.1 * Lopt, xmax = Inf, ymin = -Inf, ymax = Inf), fill = "#f1eaf4") +
-    geom_text(data = band, aes(x = 1.1 * Lopt, y = Inf, label = "Mega-spawners"), hjust = -0.08,
-              vjust = 1.6, size = 2.5, colour = "grey30") +
     geom_vline(xintercept = L50, linetype = 3, colour = "grey45") +
     geom_text(data = data.frame(x = L50), aes(x, Inf, label = paste("L50", L50, "mm")), angle = 90,
               hjust = 1.1, vjust = -0.5, size = 2.4, colour = "grey35") +
     geom_area(data = unf, aes(L, eggs / 1000, fill = "Unfished"), colour = NA) +
     geom_line(data = fis, aes(L, eggs / 1000, colour = reg), linewidth = 0.7) +
+    geom_text(data = band, aes(x = 1.1 * Lopt, y = Inf, label = "Mega-spawners"), hjust = -0.08,
+              vjust = 1.6, size = 2.5, colour = "grey20") +
     facet_wrap(~growth_f, nrow = 1) +
     scale_colour_manual(values = reg_colors[wl], name = NULL) +
     scale_fill_manual(values = c(Unfished = "grey82"), name = NULL) +
     scale_y_continuous(limits = c(0, 3.25), breaks = 0:3, expand = expansion(mult = c(0.02, 0))) +
-    coord_cartesian(xlim = c(200, 800)) +
-    labs(x = "Total length (mm)", y = "Eggs per recruit by 10-mm\nlength class (thousands)") + th
+    xl + labs(x = NULL, y = "Eggs per recruit by 10-mm\nlength class (thousands)") + th +
+    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+  # Lengths open to harvest, on panel A's length axis
+  bars <- harvest_bars("walleye", 2000, levels(unf$growth_f)) +
+    facet_wrap(~growth_f, nrow = 1) + xl +
+    labs(x = "Total length (mm)", y = NULL) + th +
+    theme(strip.text = element_blank(), strip.background = element_blank(),
+          panel.grid = element_blank(), axis.ticks.y = element_blank(),
+          axis.text.y = element_text(size = 7, colour = "black"))
   uline <- function(y, ylab, xlab = NULL, extra = NULL, ylim = c(0, 1)) {
     ggplot(ws, aes(U, .data[[y]], colour = reg)) + extra + geom_line(linewidth = 0.75) +
       facet_wrap(~growth_f, nrow = 1) +
       scale_colour_manual(values = reg_colors[wl]) +
-      scale_x_continuous(breaks = c(0, wU, 1), labels = scales::percent) +
+      scale_x_continuous(breaks = c(0, wU, max(ws$U)), labels = u_percent) +
       scale_y_continuous(labels = scales::percent, limits = ylim) +
       labs(x = xlab, y = ylab) + th +
       theme(strip.text = element_blank(), strip.background = element_blank(),
             panel.grid.major.x = element_line(colour = "grey70", linewidth = 0.4))
   }
+  # Froese (2004) gave 30-40% mega-spawners as a healthy age structure, and
+  # below 20% as a concern, for the catch when it mirrors the stock's size
+  # structure; here they are a reference for the population.
   froese <- list(annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0.3, ymax = 0.4, fill = "grey90"),
                  geom_hline(yintercept = 0.2, linetype = 2, colour = "grey55"),
-                 annotate("text", x = 1, y = 0.35, label = "Froese (2004): 30-40% healthy", hjust = 1,
-                          size = 2.3, colour = "grey35"),
+                 annotate("text", x = Inf, y = 0.35, label = "Froese (2004) catch benchmark: 30-40%",
+                          hjust = 1.03, size = 2.2, colour = "grey35"),
                  annotate("text", x = 0.01, y = 0.2, label = "below 20%: concern", hjust = 0,
-                          vjust = 1.5, size = 2.3, colour = "grey35"))
+                          vjust = 1.5, size = 2.2, colour = "grey35"))
   pb <- uline("mega_kept", "Mega-spawner eggs\n(% of unfished)")
   pc <- uline("pop_mega", "Mega-spawners in the\npopulation (% of stock-\nlength fish)",
-              xlab = "Effective exploitation rate (Ueff)", extra = froese,
+              xlab = u_axis_title, extra = froese,
               ylim = c(0, max(0.45, max(ws$pop_mega))))
   leg <- legend_of(pa + theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2)))
-  plot_grid(plot_grid(pa, pb, pc, ncol = 1, align = "v", axis = "lr", rel_heights = c(1.15, 1, 1),
-                      labels = c("A", "B", "C"), label_size = 11),
+  plot_grid(plot_grid(pa, bars, pb, pc, ncol = 1, align = "v", axis = "lr",
+                      rel_heights = c(1.05, 0.42, 1, 1), labels = c("A", "", "B", "C"),
+                      label_size = 11),
             leg, ncol = 1, rel_heights = c(1, 0.07))
 }
 
@@ -530,47 +626,66 @@ ratio_breaks <- function(lims) {
   sort(unique(out))
 }
 
-# ── Figure 4: change from each species' reference regulation ─────────────────
-# SPR, YPR, memorable fish (MPR) and trophy fish (TPR) per recruit under each
-# regulation relative to the species' reference regulation (species_figs), at
-# the middle exploitation rate, on a log axis so a halving and a doubling are
-# the same distance from 0%. Points are growth rates.
-fig_change <- function(res) {
-  ref  <- vapply(fig_species, function(s) species_figs[[s]]$reference, character(1))
-  midU <- vapply(fig_species, function(s) species_figs[[s]]$target_U[2], numeric(1))
-  ch <- res |> dplyr::filter(species %in% fig_species, abs(U - midU[species]) < 1e-8) |>
-    select(species, scenario, growth_preset, SPR, YPR, MPR, TPR) |>
+# SPR, YPR, MPR and TPR of each regulation relative to no regulation at the
+# middle exploitation rate, for one block (Figure 4 and the sensitivity
+# figures). `d` is block_rows() output, so U is the effective rate; `extra`
+# names columns (such as setting) that keep their own no-regulation value.
+change_rows <- function(d, species_key, release, extra = character()) {
+  midU <- block_targets(species_key, release)[2]
+  ref  <- species_figs[[species_key]]$reference
+  d |> dplyr::filter(abs(U - midU) < 1e-8) |>
+    dplyr::select(all_of(c(extra, "scenario", "growth_preset", "SPR", "YPR", "MPR", "TPR"))) |>
     tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
-    group_by(species, growth_preset, metric) |>
-    mutate(ratio = value / value[scenario == ref[first(species)]]) |> ungroup() |>
-    dplyr::filter(scenario != ref[species])
-  ch$ord <- mapply(function(s, g) match(g, species_figs[[s]]$scen_levels), ch$species, ch$scenario)
-  ch$scen <- factor(ch$scenario,
-                    rev(unique(ch$scenario[order(match(ch$species, fig_species), ch$ord)])))
-  # Every species compared with no regulation: species names on the strips and
-  # the reference in the axis title; otherwise each strip names its reference
-  same_ref <- all(ref == "No regulation")
-  vs <- ifelse(ref == "No regulation", "no regulation", ref)
-  ch$species  <- factor(ch$species, fig_species,
-                        if (same_ref) species_name[fig_species]
-                        else paste0(species_name[fig_species], "\nvs. ", vs))
-  ch$metric   <- factor(ch$metric, c("SPR", "YPR", "MPR", "TPR"))
-  ch$growth_f <- growth_factor(ch$growth_preset)
-  ch$y <- as.numeric(ch$scen) + c(0.22, 0, -0.22)[as.integer(ch$growth_f)]
-  regs <- levels(ch$scen)
-  ggplot(ch, aes(ratio, y)) + geom_vline(xintercept = 1, colour = "grey50") +
-    geom_segment(aes(x = 1, xend = ratio, yend = y), colour = "grey75", linewidth = 0.3) +
-    geom_point(aes(shape = growth_f, fill = growth_f), size = 2.1) +
-    scale_y_continuous(breaks = seq_along(regs), labels = regs, expand = expansion(add = 0.4)) +
-    scale_x_continuous(trans = "log2", limits = ratio_limits, breaks = ratio_breaks,
-                       labels = pct_lab) +
-    scale_shape_manual(values = c(21, 24, 22), name = NULL) +
-    scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL) +
-    facet_grid(species ~ metric, scales = "free", space = "free_y") +
-    labs(x = if (same_ref) "Change from no regulation (log scale)"
-             else "Change from the reference regulation (log scale)", y = NULL) +
-    theme_line() + theme(panel.grid.major.y = element_blank(),
-                         panel.spacing.x = unit(1.8, "lines"))
+    group_by(across(all_of(c(extra, "growth_preset", "metric")))) |>
+    mutate(ratio = value / value[scenario == ref]) |> ungroup() |>
+    dplyr::filter(scenario != ref)
+}
+
+# ── Figure 4: change from no regulation ──────────────────────────────────────
+# SPR, YPR, memorable fish (MPR) and trophy fish (TPR) per recruit under each
+# regulation relative to no regulation at the same release share and catch
+# rate, at the middle exploitation rate, on a log axis so a halving and a
+# doubling are the same distance from 0%. One block per row of fig_blocks;
+# each output's axis is the same in every block. Points are growth rates.
+fig_change <- function(res, blocks = blocks_in(res)) {
+  ch <- bind_rows(lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]
+    change_rows(block_rows(res, b$species, b$release), b$species, b$release) |>
+      mutate(block = i)
+  })) |>
+    mutate(metric = factor(metric, c("SPR", "YPR", "MPR", "TPR")),
+           growth_f = growth_factor(growth_preset))
+  # The smallest and largest change of each output over all blocks, drawn
+  # invisibly in every block so the axes match
+  ext <- ch |> group_by(metric) |>
+    reframe(ratio = c(min(ratio, na.rm = TRUE), max(ratio, na.rm = TRUE)))
+  plots <- lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]; lv <- species_figs[[b$species]]$scen_levels
+    regs <- rev(setdiff(lv, species_figs[[b$species]]$reference))
+    d <- dplyr::filter(ch, block == i) |>
+      mutate(scen = factor(scenario, regs), spn = species_name[[b$species]])
+    d$y <- as.numeric(d$scen) + c(0.22, 0, -0.22)[as.integer(d$growth_f)]
+    ggplot(d, aes(ratio, y)) + geom_vline(xintercept = 1, colour = "grey50") +
+      geom_blank(data = ext, aes(x = ratio, y = 1), inherit.aes = FALSE) +
+      geom_segment(aes(x = 1, xend = ratio, yend = y), colour = "grey75", linewidth = 0.3) +
+      geom_point(aes(shape = growth_f, fill = growth_f), size = 2.1) +
+      scale_y_continuous(breaks = seq_along(regs), labels = regs,
+                         limits = c(0.6, length(regs) + 0.4), expand = expansion(add = 0)) +
+      scale_x_continuous(trans = "log2", limits = ratio_limits, breaks = ratio_breaks,
+                         labels = pct_lab) +
+      scale_shape_manual(values = c(21, 24, 22), name = NULL, drop = FALSE) +
+      scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL, drop = FALSE) +
+      facet_grid(spn ~ metric, scales = "free_x") +
+      labs(x = if (i == nrow(blocks)) "Change from no regulation (log scale)" else NULL, y = NULL) +
+      theme_line() + theme(panel.grid.major.y = element_blank(), legend.position = "none",
+                           panel.spacing.x = unit(1.8, "lines"))
+  })
+  key <- legend_of(plots[[1]] + theme(legend.position = "bottom"))
+  al <- align_plots(plotlist = plots, align = "v", axis = "lr")
+  parts <- unlist(lapply(seq_along(al), function(i)
+    list(block_title(blocks$title[i]), ggdraw(al[[i]]))), recursive = FALSE)
+  heights <- unlist(lapply(seq_along(al), function(i) c(0.13, if (i == length(al)) 1.12 else 1)))
+  plot_grid(plotlist = c(parts, list(key)), ncol = 1, rel_heights = c(heights, 0.12))
 }
 
 
@@ -578,53 +693,78 @@ fig_change <- function(res) {
 # Memorable fish per 100 recruits, SPR (percentage points) and yield per
 # recruit (kg) gained over no regulation by the 305-mm minimum and the
 # 305-508 mm protected slot, at discard mortality 0.05 (solid) and 0.30
-# (dashed), against U. A gain below 0 is a loss.
-fig_lmb_discard <- function(res) {
+# (dashed), against Ueff: one block at 55% release and one at 90%, each
+# compared with no regulation at the same release share and catch rate. Each
+# output has the same vertical scale in both blocks. A gain below 0 is a loss.
+fig_lmb_discard <- function(res, releases = fig_blocks$release[fig_blocks$species == "lmb_south"]) {
   cfg <- species_figs$lmb_south; lv <- cfg$scen_levels
   rows <- c(dMPR = "Memorable fish gained over\nno regulation (per 100 recruits)",
             dSPR = "SPR gain over\nno regulation (points)",
             dYPR = "YPR gain over\nno regulation (kg)")
-  d   <- dplyr::filter(res, species == "lmb_south")
-  nr  <- d |> dplyr::filter(scenario == "No regulation") |>
-    select(growth_preset, U, SPR0 = SPR, MPR0 = MPR, YPR0 = YPR)
-  dd  <- d |> dplyr::filter(scenario != "No regulation", U > 0) |>
-    left_join(nr, by = c("growth_preset", "U")) |>
-    transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U,
-              dMPR = MPR - MPR0, dSPR = 100 * (SPR - SPR0), dYPR = YPR - YPR0) |>
+  dd <- bind_rows(lapply(releases, function(r) {
+    d  <- block_rows(res, "lmb_south", r)
+    nr <- d |> dplyr::filter(scenario == "No regulation") |>
+      select(growth_preset, U, SPR0 = SPR, MPR0 = MPR, YPR0 = YPR)
+    d |> dplyr::filter(scenario != "No regulation", U > 0) |>
+      left_join(nr, by = c("growth_preset", "U")) |>
+      transmute(release = r, scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U,
+                dMPR = MPR - MPR0, dSPR = 100 * (SPR - SPR0), dYPR = YPR - YPR0)
+  })) |>
     tidyr::pivot_longer(c(dMPR, dSPR, dYPR), names_to = "metric") |>
     mutate(metric = factor(rows[metric], rows))
-  ggplot(dd, aes(U, value, colour = scen, linetype = scen)) +
-    geom_hline(yintercept = 0, colour = "grey50") + geom_line(linewidth = 0.75) +
-    facet_grid(metric ~ growth_f, scales = "free_y", switch = "y") +
-    scale_colour_manual(values = reg_colors[lv], name = NULL) +
-    scale_linetype_manual(values = reg_linetypes(lv), name = NULL) +
-    scale_x_continuous(breaks = scales::breaks_pretty(n = 4), labels = u_percent) +
-    guides(colour = guide_legend(nrow = 2, byrow = TRUE),
-           linetype = guide_legend(nrow = 2, byrow = TRUE)) +
-    labs(x = "Effective exploitation rate (Ueff)", y = NULL) +
-    theme_line() +
-    theme(strip.placement = "outside", strip.background.y = element_blank(),
-          legend.key.width = unit(2.2, "lines"), legend.text = element_text(margin = margin(r = 10)),
-          panel.grid.major.x = element_line(colour = "grey70", linewidth = 0.4))
+  # Each output's lowest and highest value over both blocks, drawn invisibly
+  # in each block so the vertical scales match
+  yext <- dd |> group_by(metric) |>
+    reframe(value = c(min(0, value, na.rm = TRUE), max(0, value, na.rm = TRUE)))
+  plots <- lapply(releases, function(r) {
+    targets <- block_targets("lmb_south", r)
+    d <- dplyr::filter(dd, release == r)
+    ggplot(d, aes(U, value, colour = scen, linetype = scen)) +
+      geom_blank(data = yext, aes(x = 0, y = value), inherit.aes = FALSE) +
+      geom_hline(yintercept = 0, colour = "grey50") + geom_line(linewidth = 0.75) +
+      facet_grid(metric ~ growth_f, scales = "free_y", switch = "y") +
+      scale_colour_manual(values = reg_colors[lv], name = NULL) +
+      scale_linetype_manual(values = reg_linetypes(lv), name = NULL) +
+      scale_x_continuous(breaks = c(targets, max(d$U)), labels = u_percent,
+                         expand = expansion(mult = c(0.02, 0.03))) +
+      guides(colour = guide_legend(nrow = 2, byrow = TRUE),
+             linetype = guide_legend(nrow = 2, byrow = TRUE)) +
+      labs(x = u_axis_title, y = NULL) +
+      theme_line() +
+      theme(strip.placement = "outside", strip.background.y = element_blank(),
+            legend.key.width = unit(2.2, "lines"), legend.text = element_text(margin = margin(r = 10)),
+            panel.grid.major.x = element_line(colour = "grey70", linewidth = 0.4))
+  })
+  key <- legend_of(plots[[1]])
+  plots <- lapply(plots, function(p) p + theme(legend.position = "none"))
+  titles <- paste0(LETTERS[seq_along(releases)], "   ", round(100 * releases),
+                   "% voluntary release")
+  parts <- unlist(lapply(seq_along(plots), function(i)
+    list(block_title(titles[i]), plots[[i]])), recursive = FALSE)
+  plot_grid(plotlist = c(parts, list(key)), ncol = 1,
+            rel_heights = c(rep(c(0.05, 1), length(plots)), 0.08))
 }
 
 
 # ── Figure 6: White Crappie exposure to harvest before memorable size ────────
 # Memorable (top) and trophy (bottom) fish as a share of unfished against the
 # years a fish is open to harvest before it reaches that length, at the three
-# exploitation rates of the stochastic runs, for every regulation (color) and
-# growth rate (shape). Log y axis, so the dashed exponential fit through all
-# points is a straight line; r is the correlation on that log scale.
+# effective exploitation rates of the stochastic runs, for every regulation
+# (color) and growth rate (shape). Log y axis, so the dashed exponential fit
+# through all points is a straight line; r is the correlation on that log
+# scale.
 fig_exposure <- function(res, exposure, species_key = "white_crappie") {
   cfg <- species_figs[[species_key]]; sp <- get_species_preset(species_key)
+  rel <- fig_blocks$release[fig_blocks$species == species_key][1]
+  targets <- block_targets(species_key, rel)
   lab_m <- sprintf("Memorable fish (%d mm)", sp$memorable_size)
   lab_t <- sprintf("Trophy fish (%d mm)", sp$trophy_size)
-  ulab  <- paste0("Ueff = ", u_percent(cfg$target_U))
-  d <- res |> dplyr::filter(species == species_key) |> group_by(scenario, growth_preset) |>
+  ulab  <- paste0("Ueff = ", u_percent(targets))
+  ex <- block_rows(exposure, species_key, rel)
+  d <- block_rows(res, species_key, rel) |> group_by(scenario, growth_preset) |>
     mutate(MPR = MPR / MPR[U == 0], TPR = TPR / TPR[U == 0]) |> ungroup() |>
-    dplyr::filter(round(U, 10) %in% round(cfg$target_U, 10)) |>
-    left_join(dplyr::filter(exposure, species == species_key) |>
-                select(scenario, growth_preset, memorable_years, trophy_years),
+    dplyr::filter(U %in% targets) |>
+    left_join(select(ex, scenario, growth_preset, memorable_years, trophy_years),
               by = c("scenario", "growth_preset"))
   long <- bind_rows(
     transmute(d, scenario, growth_preset, U, years = memorable_years, value = MPR, metric = lab_m),
@@ -664,60 +804,6 @@ fig_exposure <- function(res, exposure, species_key = "white_crappie") {
 }
 
 
-# ── Figures S1 and S2: exposure for every species and growth rate ────────────
-# Memorable (metric = "MPR", Figure S1) or trophy (metric = "TPR", Figure S2)
-# fish per 100 recruits against years open to harvest before that length, one
-# row per species and one column per growth rate. Each regulation is a column
-# of three points, the exploitation rates of the stochastic runs; Largemouth
-# Bass at discard mortality 0.05. Log y axis.
-fig_exposure_supp <- function(res, exposure, metric = c("MPR", "TPR")) {
-  metric <- match.arg(metric)
-  yrs <- if (metric == "MPR") "memorable_years" else "trophy_years"
-  th  <- theme_fig(base_size = 10) +
-    theme(panel.grid.minor = element_blank(), legend.position = "bottom",
-          panel.spacing.x = unit(1, "lines"))
-  row_plot <- function(sp) {
-    cfg  <- species_figs[[sp]]
-    size <- unique(exposure[[if (metric == "MPR") "memorable_size" else "trophy_size"]][exposure$species == sp])
-    e <- exposure |> dplyr::filter(species == sp, !grepl("D = 0.30", scenario)) |>
-      transmute(scenario, growth_preset, years = .data[[yrs]])
-    # Within a panel, regulations within 3% of the axis of each other are
-    # moved sideways so both show
-    e <- e |> group_by(growth_preset) |> mutate(tol = 0.03 * max(years)) |>
-      arrange(growth_preset, years) |>
-      mutate(grp = cumsum(c(TRUE, diff(years) > first(tol)))) |> group_by(growth_preset, grp) |>
-      mutate(years = mean(years) + (rank(years, ties.method = "first") - (n() + 1) / 2) * 4 / 3 * tol) |>
-      ungroup() |> select(scenario, growth_preset, years)
-    d <- res |> dplyr::filter(species == sp, !grepl("D = 0.30", scenario),
-                       round(U, 10) %in% round(cfg$target_U, 10)) |>
-      transmute(scenario, growth_preset, U, value = .data[[metric]]) |>
-      left_join(e, by = c("scenario", "growth_preset")) |>
-      mutate(lev = factor(paste0("Ueff = ", u_percent(U)), names(u_colors(sp))),
-             growth_f = growth_factor(growth_preset), spn = species_name[[sp]])
-    lab <- bind_rows(d |> group_by(growth_preset, scenario) |>
-                       slice_max(value, n = 1, with_ties = FALSE) |> ungroup() |>
-                       mutate(text = short_label(scenario)),
-                     mutate(d, text = ""))
-    ggplot(d, aes(years, value)) +
-      geom_line(aes(group = scenario), colour = "grey70", linewidth = 0.5) +
-      geom_point(aes(fill = lev), shape = 21, size = 2.5, stroke = 0.3, colour = "grey20") +
-      ggrepel::geom_text_repel(data = lab, aes(label = text), size = 2.3, colour = "grey20",
-        nudge_y = 0.12, min.segment.length = Inf, box.padding = 0.15, max.overlaps = Inf,
-        seed = 1) +
-      facet_grid(spn ~ growth_f, scales = "free_x") +
-      scale_fill_manual(values = u_colors(sp), name = NULL) +
-      scale_y_log10(breaks = c(0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30),
-                    labels = function(b) format(b, drop0trailing = TRUE),
-                    expand = expansion(mult = c(0.05, 0.15))) +
-      scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0.03, 0.12))) +
-      labs(x = sprintf("Years vulnerable to harvest before %d mm", size),
-           y = sprintf("%s fish per 100 recruits (log scale)",
-                       if (metric == "MPR") "Memorable" else "Trophy")) + th
-  }
-  plot_grid(plotlist = lapply(fig_species, row_plot), ncol = 1)
-}
-
-
 # ── Violin figures (stochastic runs) ─────────────────────────────────────────
 # Log10 y-axis for QPR, MPR, TPR and YPR (species_figs), from the lowest to
 # the highest value shown (lo, hi), stretched to the labelled ticks on either
@@ -739,11 +825,12 @@ log_y_axis <- function(lo, hi) {
 }
 
 # Axis title and y-axis for each output, from all the values a figure shows
-# so the growth rows share one scale. SPR runs from 0 (with the 30%
-# reference line) and PSD is fitted to the data and labeled 0 to 100. QPR,
-# MPR and TPR, and YPR where species_figs says so, use log10
-# axes so the regulations stay readable where values are small (equal
-# vertical gaps are equal ratios); other YPR axes are fitted to the data.
+# so the growth rows (and both Largemouth Bass release shares) share one
+# scale. SPR runs from 0 (with the 30% reference line) and PSD is fitted to
+# the data and labeled 0 to 100. QPR, MPR and TPR, and YPR where species_figs
+# says so, use log10 axes so the regulations stay readable where values are
+# small (equal vertical gaps are equal ratios); other YPR axes are fitted to
+# the data.
 metric_title <- c(SPR = "SPR", YPR = "YPR (kg)", PSD = "PSD", QPR = "QPR", MPR = "MPR", TPR = "TPR")
 metric_y_axis <- function(metric, values, ypr_log = FALSE) {
   if (metric == "SPR")
@@ -762,37 +849,45 @@ metric_y_axis <- function(metric, values, ypr_log = FALSE) {
 
 # Violin figure for one species: one row per growth rate (slow, moderate,
 # fast; those present in `df`) and one column per output in `metrics` (e.g.
-# c("SPR", "YPR") or c("PSD", "MPR", "TPR")), with violins for each regulation side
-# by side at each exploitation rate in species_figs. Each column has one
-# y-axis scale for all growth rows, so growth rates compare directly. `df` is
-# that species' per-replicate results with short scenario labels. Points are
-# means, with one shape per regulation, and bars the 2.5% and 97.5%
-# quantiles. Species names go in the figure captions, not on the figure.
+# c("SPR", "YPR") or c("PSD", "MPR", "TPR")), with violins for each
+# regulation side by side at each effective exploitation rate. Largemouth Bass
+# results with both release shares give two sets of panels side by side, 55%
+# release on the left, on the same y-axes, with one legend under both. Each
+# column has one y-axis scale for all growth rows, so growth rates compare
+# directly. `df` is that species' per-replicate results with short scenario
+# labels. Points are means, with one shape per regulation, and bars the 2.5%
+# and 97.5% quantiles. Species names go in the figure captions, not on the
+# figure.
 make_violin_figure <- function(df, species_key, metrics,
                                growths = c("slow", "moderate", "fast")) {
-  cfg <- species_figs[[species_key]]
-  d   <- df |>
-    dplyr::filter(U %in% cfg$target_U) |>
-    mutate(scenario = factor(scenario, levels = cfg$scen_levels),
-           # U as evenly spaced groups, regulations side by side
-           U_label  = factor(u_percent(U),
-                             levels = u_percent(sort(cfg$target_U))))
-  if (anyNA(d$scenario))
-    stop("Regulations not in species_figs$", species_key, "$scen_levels: ",
-         paste(unique(df$scenario[!df$scenario %in% cfg$scen_levels]), collapse = ", "))
-  growths <- intersect(growths, unique(d$growth_preset))
+  cfg  <- species_figs[[species_key]]
+  rels <- blocks_in(df)
+  rels <- rels$release[rels$species == species_key]
+  sets <- lapply(rels, function(r) {
+    targets <- block_targets(species_key, r)
+    d <- block_rows(df, species_key, r) |>
+      dplyr::filter(U %in% targets) |>
+      mutate(scenario = factor(scenario, levels = cfg$scen_levels),
+             U_label  = factor(u_percent(U), levels = u_percent(sort(targets))))
+    if (anyNA(d$scenario))
+      stop("Regulations not in species_figs$", species_key, "$scen_levels: ",
+           paste(unique(df$scenario[!df$scenario %in% cfg$scen_levels]), collapse = ", "))
+    d
+  })
+  growths <- intersect(growths, unique(unlist(lapply(sets, `[[`, "growth_preset"))))
   axes    <- lapply(setNames(metrics, metrics), function(m)
-    metric_y_axis(m, if (is.null(attr(df, "axis_values"))) d[[m]] else attr(df, "axis_values")[[m]],
-                  ypr_log = cfg$ypr_log))
+    metric_y_axis(m, unlist(lapply(sets, `[[`, m)), ypr_log = cfg$ypr_log))
   dodge   <- position_dodge(width = 0.85)
+  k       <- length(metrics)
+  wide    <- length(sets) > 1
 
-  panels <- list()
-  for (g in growths) for (m in metrics) {
-    p <- ggplot(dplyr::filter(d, growth_preset == g), aes(x = U_label, y = .data[[m]], fill = scenario))
+  panel <- function(d, g, m) {
+    p <- ggplot(dplyr::filter(d, growth_preset == g),
+                aes(x = U_label, y = .data[[m]], fill = scenario))
     if (m == "SPR")
       p <- p + geom_hline(yintercept = 0.30, linetype = "dashed",
                           colour = "grey40", linewidth = 0.5)
-    p <- p +
+    p +
       geom_violin(position = dodge, width = 0.8, scale = "width", alpha = 0.6,
                   colour = "grey50", linewidth = 0.3, trim = TRUE) +
       stat_summary(aes(group = scenario),
@@ -806,7 +901,7 @@ make_violin_figure <- function(df, species_key, metrics,
       scale_fill_manual(values = scenario_colors(cfg$scen_levels), guide = "none") +
       scale_shape_manual(values = scenario_shapes(cfg$scen_levels), limits = cfg$scen_levels,
                          labels = italicize_DU, name = NULL,
-                         guide = guide_legend(override.aes = list(
+                         guide = guide_legend(nrow = if (wide) 1 else NULL, override.aes = list(
                            fill = unname(scenario_colors(cfg$scen_levels)), size = 3))) +
       axes[[m]] +
       labs(x = NULL, y = metric_title[[m]]) +
@@ -814,36 +909,50 @@ make_violin_figure <- function(df, species_key, metrics,
       theme(legend.position    = "none",
             panel.grid.minor   = element_blank(),
             panel.grid.major.x = element_blank())
-    panels[[length(panels) + 1]] <- p
   }
+  # Growth rows of panels with one x-axis title under them, for one release
+  # share
+  grid_of <- function(d) {
+    panels <- list()
+    for (g in growths) for (m in metrics) panels[[length(panels) + 1]] <- panel(d, g, m)
+    al   <- align_plots(plotlist = panels, align = "hv", axis = "tblr")
+    rows <- lapply(seq_along(growths), function(i) {
+      label <- ggdraw() + draw_label(paste(growth_labels[[growths[i]]], "growth"),
+                                     fontface = "bold", size = 13, x = 0.01, hjust = 0)
+      body  <- plot_grid(plotlist = al[(i - 1) * k + seq_len(k)], nrow = 1)
+      plot_grid(label, body, ncol = 1, rel_heights = c(0.1, 1))
+    })
+    xlab <- ggdraw() + draw_label(u_axis_title, size = 12)
+    plot_grid(plotlist = c(rows, list(xlab)), ncol = 1,
+              rel_heights = c(rep(1, length(rows)), 0.08))
+  }
+  grids <- lapply(sets, grid_of)
   # One legend for the figure; plotmath labels are right-aligned unless told
-  # otherwise
-  legend <- legend_of(p + theme(legend.position = "right",
-                                legend.text = element_text(hjust = 0)))
-
-  k    <- length(metrics)
-  al   <- align_plots(plotlist = panels, align = "hv", axis = "tblr")
-  rows <- lapply(seq_along(growths), function(i) {
-    label <- ggdraw() + draw_label(paste(growth_labels[[growths[i]]], "growth"),
-                                   fontface = "bold", size = 13, x = 0.01, hjust = 0)
-    body  <- plot_grid(plotlist = al[(i - 1) * k + seq_len(k)], nrow = 1)
-    plot_grid(label, body, ncol = 1, rel_heights = c(0.1, 1))
-  })
-  # One x-axis title, under the panels
-  xlab  <- ggdraw() + draw_label(u_axis_title, size = 12)
-  grid  <- plot_grid(plotlist = c(rows, list(xlab)), ncol = 1,
-                     rel_heights = c(rep(1, length(rows)), 0.08))
-  # White background: the labels and legend have none of their own, and a
-  # transparent PNG shows seams between the pieces
-  # (the legend column widens for long regulation names)
-  plot_grid(grid, legend, nrow = 1,
-            rel_widths = c(k, 0.62 * max(1, max(nchar(cfg$scen_levels)) / 23))) +
-    theme(plot.background = element_rect(fill = "white", colour = NA))
+  # otherwise. White background: the labels and legend have none of their
+  # own, and a transparent PNG shows seams between the pieces.
+  white <- theme(plot.background = element_rect(fill = "white", colour = NA))
+  if (!wide) {
+    legend <- legend_of(panel(sets[[1]], growths[1], metrics[1]) +
+                          theme(legend.position = "right", legend.text = element_text(hjust = 0)))
+    # The legend column widens for long regulation names
+    return(plot_grid(grids[[1]], legend, nrow = 1,
+                     rel_widths = c(k, 0.62 * max(1, max(nchar(cfg$scen_levels)) / 23))) + white)
+  }
+  legend <- legend_of(panel(sets[[1]], growths[1], metrics[1]) +
+                        theme(legend.position = "bottom", legend.text = element_text(hjust = 0, size = 12)))
+  halves <- lapply(seq_along(sets), function(i)
+    plot_grid(ggdraw() + draw_label(paste0(round(100 * rels[i]), "% voluntary release"),
+                                    fontface = "bold", size = 14),
+              grids[[i]], ncol = 1, rel_heights = c(0.05, 1)))
+  plot_grid(plot_grid(plotlist = halves, nrow = 1), legend, ncol = 1,
+            rel_heights = c(1, 0.06)) + white
 }
 
-# Size (width, height in inches) of a violin figure with n growth rows and
-# k output columns.
-violin_size <- function(n, k = 2) c(4 * k + 1, 2.9 * n + 0.3)
+# Size (width, height in inches) of a violin figure with n growth rows, k
+# output columns and `sets` release shares side by side (one legend under
+# them, or beside a single set).
+violin_size <- function(n, k = 2, sets = 1)
+  if (sets > 1) c(4 * k * sets + 0.6, 2.9 * n + 1.3) else c(4 * k + 1, 2.9 * n + 0.3)
 
 # The two violin figures for each species: SPR and YPR, then size structure
 # (PSD, and memorable and trophy fish per 100 recruits). QPR and PSD-M are in
@@ -851,37 +960,38 @@ violin_size <- function(n, k = 2) c(4 * k + 1, 2.9 * n + 0.3)
 figure_sets <- list(c("SPR", "YPR"), c("PSD", "MPR", "TPR"))
 
 
-# ── Probability that SPR falls below 30% (stochastic runs) ───────────────────
-# One row per species and one column per growth rate, as in Figure 2. Each
-# cell is the share of replicates whose SPR (the mean over the final 50 years
-# of the run) is below 30%, at the exploitation rates marked in Figure 2.
-# `sims` has one row per replicate with species, scenario (short labels),
-# growth_preset, U and SPR; any subset of species and growth rates works
+# ── Figure 7: probability that SPR falls below 30% (stochastic runs) ─────────
+# One block per row of fig_blocks with results in `sims`, one column of
+# panels per growth rate. Each cell is the share of replicates whose SPR (the
+# mean over the final 50 years of the run) is below 30%, at the effective
+# exploitation rates marked in Figure 2. `sims` has one row per replicate
+# with species, scenario (short labels), growth_preset, U, Ueff,
+# release_legal and SPR; any subset of species and growth rates works
 # (sensitivity runs). Each regulation's line color and type from Figure 2 sit
 # left of the first column.
 spr_risk_prob <- function(sims)
   sims |> group_by(species, scenario, growth_preset, U, release_legal) |>
     summarise(Ueff = mean(Ueff), p = mean(SPR < 0.30), .groups = "drop")
 
-spr_risk_height <- function(sims) 0.9 + 2.15 * length(intersect(fig_species, unique(sims$species)))
+spr_risk_height <- function(sims) 0.9 + 2.45 * nrow(blocks_in(sims))
 
 fig_spr_risk <- function(sims) {
   prob <- spr_risk_prob(sims)
+  blocks <- blocks_in(prob)
   fmt_p <- function(p) ifelse(p == 0, "0", ifelse(p == 1, "1", ifelse(p < 0.01, "<0.01",
                        ifelse(p > 0.99, ">0.99", sprintf("%.2f", p)))))
   ramp <- c("#FFFFFF", "#D9D9D9", "#969696", "#525252", "#000000")
-  sps  <- intersect(fig_species, unique(prob$species))
-  rows <- lapply(sps, function(sp) {
-    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
-    d <- prob |> dplyr::filter(species == sp) |>
+  rows <- lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]; sp <- b$species; lv <- species_figs[[sp]]$scen_levels
+    d <- block_rows(prob, sp, b$release) |>
       mutate(scen = factor(scenario, rev(lv)), growth_f = growth_factor(growth_preset),
-             Uf = factor(u_percent(U), u_percent(cfg$target_U)),
+             Uf = factor(u_percent(U), u_percent(sort(unique(U)))),
              spn = species_name[[sp]])
     first_g <- levels(droplevels(d$growth_f))[1]
     key <- data.frame(scen = factor(lv, rev(lv)), col = unname(reg_colors[lv]),
                       lt = unname(reg_linetypes(lv)), spn = species_name[[sp]],
                       growth_f = factor(first_g, levels(d$growth_f)))
-    ggplot(d, aes(Uf, scen)) +
+    p <- ggplot(d, aes(Uf, scen)) +
       geom_tile(aes(fill = p), colour = "white", linewidth = 0.8) +
       geom_text(aes(label = fmt_p(p), colour = p > 0.55), size = 2.9) +
       geom_segment(data = key, aes(x = -0.32, xend = 0.22, y = scen, yend = scen),
@@ -900,6 +1010,7 @@ fig_spr_risk <- function(sims) {
             axis.text.x.top = element_text(colour = "black", size = 8.5),
             strip.placement = "outside", panel.spacing.x = unit(0.8, "lines"),
             plot.margin = margin(4, 4, 6, 40))
+    list(title = block_title(b$title), plot = p)
   })
   key <- legend_of(ggplot(data.frame(x = 1, y = 1, p = c(0, 1)), aes(x, y, fill = p)) + geom_tile() +
     scale_fill_gradientn(colours = ramp, limits = c(0, 1), name = "Probability SPR < 30%",
@@ -907,10 +1018,12 @@ fig_spr_risk <- function(sims) {
     theme_fig(base_size = 10) +
     theme(legend.position = "bottom", legend.key.width = unit(3, "lines"),
           legend.key.height = unit(0.7, "lines"), legend.title = element_text(vjust = 0.8)))
-  h <- spr_risk_height(prob)
+  al <- align_plots(plotlist = lapply(rows, `[[`, "plot"), align = "v", axis = "lr")
+  parts <- unlist(lapply(seq_along(rows), function(i)
+    list(rows[[i]]$title, ggdraw(al[[i]]))), recursive = FALSE)
   top <- ggdraw() + draw_label(u_axis_title, size = 10, x = 0.62)
-  plot_grid(top, plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr"), key,
-            ncol = 1, rel_heights = c(0.25, h - 0.6, 0.35))
+  plot_grid(plotlist = c(list(top), parts, list(key)), ncol = 1,
+            rel_heights = c(0.25, rep(c(0.3, 2.15), length(rows)), 0.35))
 }
 
 
@@ -929,87 +1042,74 @@ sens_setting_labels <- c(
   "No dome"                 = "No dome",
   "DD recruitment"          = "DD recruitment (h = 0.7)",
   "DD growth"               = "DD growth (tau = 1.11)")
+sens_label <- function(x) unname(ifelse(x %in% names(sens_setting_labels), sens_setting_labels[x], x))
 
-# SPR against yield per recruit at moderate growth, U 0 to 100%, one row per
-# species and one column per setting in `settings` (main settings first). Grey curves in every panel are the main
-# settings; points mark the middle exploitation rate (species_figs$target_U).
-# Curves retain their exact model coordinates.
-# Largemouth Bass have no "No dome" panel curves of their own (sigmoid
-# capture is already their main setting), so that panel shows only the grey
-# main curves.
+# SPR against yield per recruit at moderate growth, Ueff 0 to its largest
+# value, for one block (species and release share), one panel per setting in
+# `settings` (main settings first). Grey curves in every panel are the main
+# settings; points mark the middle exploitation rate. Curves keep their exact
+# model coordinates. Largemouth Bass have no "No dome" curves of their own
+# (sigmoid capture is already their main setting), so that panel shows only
+# the grey main curves.
 fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
-                                   growth = "moderate", nudge_gap = 0.03, species = fig_species) {
-  fig_species <- species
+                                   growth = "moderate", species = "white_crappie",
+                                   release = fig_blocks$release[fig_blocks$species == species][1]) {
   settings <- union("Main", settings)
-  det <- dplyr::filter(det, growth_preset == growth, setting %in% settings)
-  lv  <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
-  det$setting <- factor(sens_setting_labels[det$setting], lv)
-  # Two-line strip titles and legend labels so eight columns fit on a page
+  lv_set <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
+  lv  <- species_figs[[species]]$scen_levels
+  ttl <- fig_blocks$title[fig_blocks$species == species & abs(fig_blocks$release - release) < 1e-9]
+  # Two-line strip titles and legend labels so the panels fit on a page
   strip_lab <- function(x) sub("^(Main|M|Growth CV|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
   wrap_lab  <- function(x) sub("(mm), ", "\\1,\n", sub("^(Protected slot|Harvest slot) ", "\\1\n", x))
-  x_breaks  <- list(lmb_south = c(0, 0.08, 0.16), walleye = c(0, 0.1, 0.2),
-                    white_crappie = c(0, 0.03, 0.06))
-  rows <- lapply(fig_species, function(sk) {
-    lv   <- species_figs[[sk]]$scen_levels
-    # Keep model coordinates unchanged, including overlapping curves.
-    d    <- dplyr::filter(det, species == sk) |> arrange(U) |>
-      transmute(scenario = factor(scenario, lv), setting, U, YPR, SPR,
-                panel = setting, scen = scenario) |>
-      nudge_curves(W = 1.1, H = 1.45, yspan = 1.02 * 1.1, gap = nudge_gap)
-    main <- dplyr::filter(d, setting == sens_setting_labels[["Main"]]) |> dplyr::select(-setting)
-    pts  <- dplyr::filter(d, abs(U - species_figs[[sk]]$target_U[2]) < 1e-9)
-    ggplot(d, aes(YPR, SPR, group = scenario)) +
-      geom_hline(yintercept = 0.3, colour = "grey60", linetype = "dotted", linewidth = 0.3) +
-      geom_path(data = main, colour = "grey85", linewidth = 0.4) +
-      geom_path(aes(colour = scenario, linetype = scenario), linewidth = 0.45) +
-      geom_point(data = pts, aes(fill = scenario), shape = 21, size = 1.1, colour = "black",
-                 stroke = 0.2) +
-      scale_colour_manual(values = reg_colors[lv], labels = wrap_lab, name = species_name[[sk]],
-                          drop = FALSE) +
-      scale_fill_manual(values = reg_colors[lv], labels = wrap_lab, name = species_name[[sk]],
-                        drop = FALSE) +
-      scale_linetype_manual(values = reg_linetypes(lv), labels = wrap_lab,
-                            name = species_name[[sk]], drop = FALSE) +
-      scale_x_continuous(breaks = x_breaks[[sk]]) +
-      scale_y_continuous(labels = scales::percent, limits = c(0, 1.02), breaks = c(0, 0.3, 0.5, 1)) +
-      facet_wrap(~setting, ncol = 4, drop = FALSE, labeller = as_labeller(strip_lab)) +
-      labs(x = if (sk == tail(fig_species, 1)) "Yield per recruit (kg)" else NULL,
-           y = paste0(species_name[[sk]], "\nSPR")) +
-      theme_line() +
-      theme(text = element_text(size = 8), axis.text = element_text(size = 6.5),
-            strip.text = if (sk == fig_species[1]) element_text(size = 7.5) else element_blank(),
-            legend.title = element_text(size = 7.5, face = "bold"),
-            legend.text = element_text(size = 6.5), legend.key.width = unit(1.1, "lines"),
-            legend.key.height = unit(0.9, "lines"), legend.position = "right",
-            panel.spacing.x = unit(0.25, "lines"), plot.margin = margin(2, 2, 2, 2))
-  })
-  plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr", rel_heights = rep(1, length(rows)))
+  d <- block_rows(det, species, release) |>
+    dplyr::filter(growth_preset == growth, setting %in% settings) |> arrange(U) |>
+    transmute(scenario = factor(scenario, lv), setting = factor(sens_label(setting), lv_set),
+              U, YPR, SPR)
+  main <- dplyr::filter(d, setting == sens_setting_labels[["Main"]]) |> dplyr::select(-setting)
+  pts  <- dplyr::filter(d, abs(U - block_targets(species, release)[2]) < 1e-9)
+  ggplot(d, aes(YPR, SPR, group = scenario)) +
+    geom_hline(yintercept = 0.3, colour = "grey60", linetype = "dotted", linewidth = 0.3) +
+    geom_path(data = main, colour = "grey85", linewidth = 0.4) +
+    geom_path(aes(colour = scenario, linetype = scenario), linewidth = 0.45) +
+    geom_point(data = pts, aes(fill = scenario), shape = 21, size = 1.1, colour = "black",
+               stroke = 0.2) +
+    scale_colour_manual(values = reg_colors[lv], labels = wrap_lab, name = ttl, drop = FALSE) +
+    scale_fill_manual(values = reg_colors[lv], labels = wrap_lab, name = ttl, drop = FALSE) +
+    scale_linetype_manual(values = reg_linetypes(lv), labels = wrap_lab, name = ttl, drop = FALSE) +
+    scale_x_continuous(n.breaks = 3) +
+    scale_y_continuous(labels = scales::percent, limits = c(0, 1.02), breaks = c(0, 0.3, 0.5, 1)) +
+    facet_wrap(~setting, ncol = 4, drop = FALSE, labeller = as_labeller(strip_lab)) +
+    labs(x = "Yield per recruit (kg)", y = "SPR") +
+    theme_line() +
+    theme(text = element_text(size = 8), axis.text = element_text(size = 6.5),
+          strip.text = element_text(size = 7.5),
+          legend.title = element_text(size = 7.5, face = "bold"),
+          legend.text = element_text(size = 6.5), legend.key.width = unit(1.1, "lines"),
+          legend.key.height = unit(0.9, "lines"), legend.position = "right",
+          panel.spacing.x = unit(0.4, "lines"), plot.margin = margin(4, 4, 4, 4))
 }
 
 # Figure 4 layout for one sensitivity setting: each regulation's SPR, YPR, MPR
 # and TPR relative to no regulation at the middle exploitation rate, under
 # the main settings (open symbols) and under `setting` (filled), each
-# compared with no regulation under the same settings. Only species run under
-# that setting are shown.
+# compared with no regulation under the same settings, release share and
+# catch rate. Only blocks run under that setting are shown.
 fig_sensitivity_change <- function(det, setting) {
-  sp_in <- intersect(fig_species, unique(det$species[det$setting == setting]))
-  midU  <- vapply(fig_species, function(s) species_figs[[s]]$target_U[2], numeric(1))
-  ch <- det |>
-    dplyr::filter(.data$setting %in% c("Main", !!setting), species %in% sp_in,
-                  abs(U - midU[species]) < 1e-8) |>
-    dplyr::select(setting, species, scenario, growth_preset, SPR, YPR, MPR, TPR) |>
-    tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
-    group_by(setting, species, growth_preset, metric) |>
-    mutate(ratio = value / value[scenario == "No regulation"]) |> ungroup() |>
-    dplyr::filter(scenario != "No regulation")
-  ch$ord  <- mapply(function(s, g) match(g, species_figs[[s]]$scen_levels), ch$species, ch$scenario)
-  ch$scen <- factor(ch$scenario,
-                    rev(unique(ch$scenario[order(match(ch$species, fig_species), ch$ord)])))
-  ch$species  <- factor(ch$species, sp_in, species_name[sp_in])
+  blocks <- blocks_in(det[det$setting == setting, , drop = FALSE])
+  ch <- bind_rows(lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]
+    block_rows(det, b$species, b$release) |>
+      dplyr::filter(.data$setting %in% c("Main", !!setting)) |>
+      change_rows(b$species, b$release, extra = "setting") |>
+      mutate(block = b$strip, bi = i,
+             ord = match(scenario, species_figs[[b$species]]$scen_levels))
+  }))
+  ch$scen <- factor(ch$scenario, rev(unique(ch$scenario[order(ch$bi, ch$ord)])))
+  ch$block    <- factor(ch$block, blocks$strip)
   ch$metric   <- factor(ch$metric, c("SPR", "YPR", "MPR", "TPR"))
   ch$growth_f <- growth_factor(ch$growth_preset)
   ch$y <- as.numeric(ch$scen) + c(0.22, 0, -0.22)[as.integer(ch$growth_f)]
-  pairs <- tidyr::pivot_wider(ch, id_cols = c(species, scen, growth_f, metric, y),
+  pairs <- tidyr::pivot_wider(ch, id_cols = c(block, scen, growth_f, metric, y),
                               names_from = setting, values_from = ratio)
   names(pairs)[names(pairs) == setting] <- "sens"
   regs <- levels(ch$scen)
@@ -1025,31 +1125,35 @@ fig_sensitivity_change <- function(det, setting) {
                        labels = pct_lab) +
     scale_shape_manual(values = c(21, 24, 22), name = NULL) +
     scale_fill_manual(values = c("#fee090", "#91bfdb", "#4575b4"), name = NULL) +
-    facet_grid(species ~ metric, scales = "free", space = "free_y") +
+    facet_grid(block ~ metric, scales = "free", space = "free_y") +
     labs(x = "Change from no regulation (log scale)", y = NULL,
-         subtitle = "Open: main settings; filled: altered assumption") +
+         title = sens_label(setting),
+         subtitle = "Open symbols: main settings; filled symbols: altered assumption") +
     theme_line() + theme(panel.grid.major.y = element_blank(),
-                         panel.spacing.x = unit(1.8, "lines"))
+                         panel.spacing.x = unit(1.8, "lines"),
+                         plot.title = element_text(face = "bold"))
 }
 
 # Probability SPR < 30% under the main settings and each sensitivity setting,
 # from the stochastic runs, at one growth rate (moderate by default): one row
-# of panels per species, one column of panels per setting, exploitation rates
-# within each. `prob` is spr_risk_prob() output with a `setting` column
-# (labels as in sens_setting_labels). Largemouth Bass have no "No dome" run.
+# of panels per block, one column of panels per setting, effective
+# exploitation rates within each. `prob` is spr_risk_prob() output with a
+# `setting` column (names as in sens_setting_labels). Largemouth Bass have no
+# "No dome" run.
 fig_spr_risk_settings <- function(prob, growth = "moderate") {
   fmt_p <- function(p) ifelse(p == 0, "0", ifelse(p == 1, "1", ifelse(p < 0.01, "<.01",
                        ifelse(p > 0.99, ">.99", sub("^0", "", sprintf("%.2f", p))))))
   ramp <- c("#FFFFFF", "#D9D9D9", "#969696", "#525252", "#000000")
   prob <- dplyr::filter(prob, growth_preset == growth)
+  blocks <- blocks_in(prob)
   strip_lab <- function(x) sub("^(Main|M|Growth CV|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
-  rows <- lapply(fig_species, function(sp) {
-    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
-    d <- prob |> dplyr::filter(species == sp) |>
+  rows <- lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]; lv <- species_figs[[b$species]]$scen_levels
+    d <- block_rows(prob, b$species, b$release) |>
       mutate(scen = factor(scenario, rev(lv)),
-             setting = factor(sens_setting_labels[setting], sens_setting_labels),
-             Uf = factor(u_percent(U), u_percent(cfg$target_U)),
-             spn = species_name[[sp]])
+             setting = factor(sens_label(setting), sens_setting_labels),
+             Uf = factor(u_percent(U), u_percent(sort(unique(U)))),
+             spn = b$strip)
     ggplot(d, aes(Uf, scen)) +
       geom_tile(aes(fill = p), colour = "white", linewidth = 0.6) +
       geom_text(aes(label = fmt_p(p), colour = p > 0.55), size = 2.1) +
@@ -1064,7 +1168,7 @@ fig_spr_risk_settings <- function(prob, growth = "moderate") {
             axis.ticks = element_blank(), legend.position = "none",
             axis.text.y = element_text(colour = "black", size = 7),
             axis.text.x.top = element_text(colour = "black", size = 6),
-            strip.text.x = if (sp == fig_species[1]) element_text(size = 7) else element_blank(),
+            strip.text.x = if (i == 1) element_text(size = 7) else element_blank(),
             strip.placement = "outside", panel.spacing.x = unit(0.35, "lines"),
             plot.margin = margin(2, 2, 4, 12))
   })
@@ -1076,50 +1180,41 @@ fig_spr_risk_settings <- function(prob, growth = "moderate") {
           legend.key.height = unit(0.6, "lines"), legend.title = element_text(vjust = 0.8)))
   top <- ggdraw() + draw_label(u_axis_title, size = 8, x = 0.6)
   plot_grid(top, plot_grid(plotlist = rows, ncol = 1, align = "v", axis = "lr",
-                           rel_heights = c(1.25, 1, 1)), key,
-            ncol = 1, rel_heights = c(0.25, 6, 0.45))
+                           rel_heights = c(1.25, rep(1, length(rows) - 1))), key,
+            ncol = 1, rel_heights = c(0.25, 1.5 * length(rows), 0.45))
 }
 
-# Plot entry points receive isolated copies; summaries retain catch U and Ueff.
-species_figs$lmb_south$target_U <- round(c(0.10, 0.25, 0.50) * (1 - figure_release), 10)
-species_name["lmb_south"] <- paste0("Largemouth Bass (", round(100 * figure_release), "% release)")
-for (.figure_name in c("fig_tradeoff", "fig_walleye_eggs", "fig_change",
-                       "fig_lmb_discard", "fig_exposure", "fig_exposure_supp",
-                       "make_violin_figure", "fig_spr_risk", "fig_sensitivity_curves",
-                       "fig_sensitivity_change", "fig_spr_risk_settings")) {
-  local({
-    original <- get(.figure_name)
-    assign(.figure_name, function(...) {
-      args <- lapply(list(...), plot_effective_U)
-      do.call(original, args)
-    }, envir = parent.env(environment()))
-  })
-}
-rm(.figure_name)
-
-# Change in regulation benefit, comparing each assumption with its own
-# no-regulation reference. Values are percentage-point changes in that benefit.
+# Change in each regulation's benefit under each sensitivity setting, from
+# its benefit under the main settings, at the middle exploitation rate. For
+# each output, benefit is 100 x (regulated / no regulation - 1) with no
+# regulation under the same settings, release share and catch rate; the
+# change is in percentage points. One row of panels per block.
 fig_sensitivity_overview <- function(det) {
-  d <- plot_effective_U(det)
-  mid <- vapply(species_figs, function(x) x$target_U[2], numeric(1))
-  d <- d |> filter(abs(U - mid[species]) < 1e-8) |>
-    select(setting, species, release_legal, growth_preset, scenario, SPR, YPR, MPR, TPR) |>
-    tidyr::pivot_longer(c(SPR, YPR, MPR, TPR), names_to = "metric") |>
-    group_by(setting, species, release_legal, growth_preset, metric) |>
-    mutate(benefit = 100 * (value / value[scenario == "No regulation"] - 1)) |>
-    ungroup() |> filter(scenario != "No regulation")
-  base <- d |> filter(setting == "Main") |>
-    select(-setting, -value) |> rename(main_benefit = benefit)
-  d <- d |> filter(setting != "Main") |>
-    left_join(base, by = c("species", "release_legal", "growth_preset", "metric", "scenario")) |>
+  blocks <- blocks_in(det)
+  d <- bind_rows(lapply(seq_len(nrow(blocks)), function(i) {
+    b <- blocks[i, ]
+    block_rows(det, b$species, b$release) |>
+      change_rows(b$species, b$release, extra = "setting") |>
+      mutate(benefit = 100 * (ratio - 1), block = b$strip)
+  }))
+  base <- d |> dplyr::filter(setting == "Main") |>
+    select(block, growth_preset, metric, scenario, main_benefit = benefit)
+  d <- d |> dplyr::filter(setting != "Main") |>
+    left_join(base, by = c("block", "growth_preset", "metric", "scenario")) |>
     mutate(change = benefit - main_benefit,
-           species = factor(species, fig_species, species_name[fig_species]),
-           metric = factor(metric, c("SPR", "YPR", "MPR", "TPR")))
-  ggplot(d, aes(change, setting, colour = scenario, shape = growth_preset)) +
+           block = factor(block, blocks$strip),
+           metric = factor(metric, c("SPR", "YPR", "MPR", "TPR")),
+           setting = factor(sens_label(setting), unique(c(sens_setting_labels, sens_label(setting)))),
+           growth_f = growth_factor(growth_preset))
+  regs <- unique(unlist(lapply(unique(blocks$species), function(s) species_figs[[s]]$scen_levels)))
+  regs <- setdiff(regs, "No regulation")
+  ggplot(d, aes(change, setting, colour = scenario, shape = growth_f)) +
     geom_vline(xintercept = 0, colour = "grey60") +
     geom_point(position = position_dodge(width = 0.65), size = 1.7) +
-    facet_grid(species ~ metric, scales = "free_x") +
-    scale_colour_manual(values = reg_colors) +
+    facet_grid(block ~ metric, scales = "free_x") +
+    scale_colour_manual(values = scenario_colors(regs), breaks = regs) +
+    scale_y_discrete(limits = rev) +
     labs(x = "Change in regulation benefit from main settings (percentage points)",
-         y = NULL, colour = "Regulation", shape = "Growth") + theme_line()
+         y = NULL, colour = "Regulation", shape = NULL) +
+    theme_line() + theme(legend.box = "vertical")
 }

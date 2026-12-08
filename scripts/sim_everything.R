@@ -1,7 +1,11 @@
 # scripts/sim_everything.R
 #
 # Reruns every simulation the manuscript uses, one script after another, on
-# four workers, then rebuilds the manuscript and supplementary figures. Each
+# four workers. As soon as the main simulations finish it makes the main-text
+# figures (Figures 1 to 7) and the six main-result violin figures, before the
+# long sensitivity runs; the sensitivity figures and tables come at the end.
+# Every figure and table goes to one folder, figures/manuscript, with both
+# Largemouth Bass release shares (55% and 90%) in the same figures. Each
 # simulation script still runs on its own.
 #
 # Progress goes to worker.log in the repo root: a line when each script starts
@@ -11,9 +15,14 @@
 # Runs from the regSim folder; if R is somewhere else, the script moves to
 # Shiny/regSim in this computer's OneDrive folder.
 #
-# Outputs: the .rds files written by each simulation script, then the tables
-# and figures written by scripts/manuscript_figures.R and
-# scripts/supplementary_figures.R.
+# Resuming: rerun the script after an interruption and it skips every
+# simulation the log shows finished (output saved, nothing it depends on
+# changed since, same replicate count) and skips the main figures when they
+# are already made from the current results and figure code.
+#
+# Outputs: the .rds files written by each simulation script, then the
+# figures and tables written by scripts/ms_figures.R and
+# scripts/supplementary_figures.R in figures/manuscript.
 
 # Work from the regSim folder: stay there if R is already in it, otherwise go
 # to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
@@ -42,9 +51,9 @@ sim_scripts <- c(
   "scripts/walleye_sim.R",
   "scripts/sensitivity_runs.R"    # fixed M, fecundity, domes, density dependence
 )
-figure_scripts <- c("scripts/manuscript_figures.R",
-                    "scripts/supplementary_figures.R",
-                    "scripts/ms_figures.R")
+figure_dir  <- getOption("regsim.figure_dir", file.path("figures", "manuscript"))
+figure_code <- c("scripts/ms_figures.R", "scripts/figure_functions.R")
+main_figures <- file.path(figure_dir, c(paste0("Fig", 1:7, ".png"), paste0("FigS", 1:6, ".png")))
 
 source("scripts/sim_setup.R")   # log_line()
 started <- Sys.time()
@@ -72,22 +81,22 @@ log_line("sim_everything.R started: ", length(sim_scripts), " simulation scripts
 if (is.na(run_start)) run_start <- Sys.time()
 log_line(replicate_marker)
 log_line("Resume origin: ", format(run_start, "%Y-%m-%d %H:%M:%S"))
+# One pass of scripts/ms_figures.R: "main" (Figures 1 to 7 and S1 to S6) or
+# "sensitivity" (Figures S7 on and the result tables)
 run_figures <- function(stage) {
-  old <- options(regsim.figure_stage = stage,
-                 regsim.figure_release = getOption("regsim.figure_release", 0.55))
+  old <- options(regsim.figure_stage = stage)
   on.exit(options(old))
-  scripts <- if (stage == "main") "scripts/ms_figures.R" else figure_scripts
-  collector <- new.env(parent = emptyenv())
-  options(regsim.figure_collector = collector)
-  for (release in c(0.55, 0.90)) {
-    options(regsim.figure_release = release)
-    for (s in scripts) {
-      log_line("Started ", basename(s), " [", stage, "; bass release ", release, "]")
-      source(s, local = new.env())
-      log_line("Finished ", basename(s), " [", stage, "; bass release ", release, "]")
-    }
-  }
-  source("scripts/combine_main_figures.R", local = new.env())
+  log_line("Started ms_figures.R [", stage, "]")
+  source("scripts/ms_figures.R", local = new.env())
+  log_line("Finished ms_figures.R [", stage, "]")
+}
+# The main figures are up to date when the last run finished them, all 13
+# are there, and they are newer than the main results and the figure code
+main_figures_current <- function() {
+  inputs <- c(outputs[1:4], figure_code)
+  any(grepl("Finished ms_figures.R [main]", previous, fixed = TRUE)) &&
+    all(file.exists(main_figures)) && all(file.exists(inputs)) &&
+    min(file.info(main_figures)$mtime) >= max(file.info(inputs)$mtime)
 }
 for (i in seq_along(sim_scripts)) {
   marker <- paste0("Finished ", basename(sim_scripts[i]), " -> ", outputs[i])
@@ -101,11 +110,23 @@ for (i in seq_along(sim_scripts)) {
   } else {
     source(sim_scripts[i], local = new.env())
   }
-  if (sim_scripts[i] == "scripts/lmb_sim.R") run_figures("main")
+  # Main figures as soon as the main simulations are done
+  if (sim_scripts[i] == "scripts/lmb_sim.R") {
+    if (main_figures_current()) {
+      cat("Resuming: main figures in", figure_dir, "are up to date\n")
+      log_line("Finished ms_figures.R [main]")
+    } else {
+      run_figures("main")
+    }
+  }
 }
 
-
-run_figures("all")
+# Sensitivity figures and tables, then the violin figures for each
+# sensitivity run (figures/manuscript/supplementary)
+run_figures("sensitivity")
+log_line("Started supplementary_figures.R")
+source("scripts/supplementary_figures.R", local = new.env())
+log_line("Finished supplementary_figures.R")
 
 log_line("sim_everything.R finished in ",
          round(as.numeric(difftime(Sys.time(), started, units = "hours")), 2), " h")

@@ -1,9 +1,10 @@
 # scripts/supplementary_figures.R
 #
-# Supplementary figures: the manuscript violin figures
-# (scripts/manuscript_figures.R) for every species in every sensitivity run,
-# with one row per growth rate. Run after the simulation scripts and
-# scripts/sensitivity_runs.R.
+# Supplementary figures: the violin figures (Figures S1 to S6 in
+# scripts/ms_figures.R) for every species in every sensitivity run, with one
+# row per growth rate, and the probability SPR < 30% grid for each run.
+# Largemouth Bass figures have 55% and 90% release side by side. Run after
+# the simulation scripts and scripts/sensitivity_runs.R.
 #
 # Inputs:
 #   scripts/crappie_sim_results_dome.rds, scripts/walleye_sim_results_dome.rds,
@@ -13,7 +14,7 @@
 #   scripts/sensitivity_results.rds  fixed M, fecundity exponent 1.0, Walleye
 #                                    dome 560-620 mm, largemouth bass dome
 #
-# Outputs (folder "supp figures"):
+# Outputs (folder figures/manuscript/supplementary):
 #   <sensitivity>_<species>_spr_ypr.png     SPR and YPR, and PSD, MPR and
 #   <sensitivity>_<species>_psd_mpr_tpr.png TPR, violins with one row per
 #                                           growth rate
@@ -50,12 +51,13 @@ save_supp <- function(df, species_key, sensitivity) {
   cfg     <- species_figs[[species_key]]
   df      <- mutate(df, scenario = short_scenario(scenario))
   growths <- intersect(growth_levels, unique(df$growth_preset))
+  n_sets  <- nrow(blocks_in(df))
   for (metrics in figure_sets) {
-    size <- violin_size(length(growths), length(metrics))
+    size <- violin_size(length(growths), length(metrics), n_sets)
     f <- sprintf("%s_%s_%s.png", slug(sensitivity), cfg$tag,
                  tolower(paste(metrics, collapse = "_")))
     ggsave(file.path(supp_dir, f), make_violin_figure(df, species_key, metrics),
-           width = size[1], height = size[2], dpi = 300)
+           width = size[1], height = size[2], dpi = 300, bg = "white", limitsize = FALSE)
     index[[length(index) + 1]] <<- data.frame(
       file = f, species = species_name[[species_key]], sensitivity = sensitivity,
       figure = sub(",([^,]*)$", " and\\1", paste(metrics, collapse = ", ")),

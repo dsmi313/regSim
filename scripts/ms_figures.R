@@ -1,10 +1,19 @@
 # scripts/ms_figures.R
 #
-# Every figure in the manuscript and its supplement, numbered as cited, saved
-# to the "figures" folder, and the result tables the manuscript cites
-# (all_results_summary.csv, supplementary_table_sensitivity.csv and
-# supplementary_table_sensitivity_runs.csv, in the regSim folder). Figure
-# functions are in scripts/figure_functions.R; captions are in the manuscript.
+# Every figure in the manuscript and its supplement, numbered as cited, and
+# the result tables the manuscript cites, all saved to one folder,
+# figures/manuscript. Largemouth Bass at 55% and 90% voluntary release are
+# blocks within each figure, not separate figure sets. Figure functions are
+# in scripts/figure_functions.R; captions are in scripts/figure_captions.md.
+#
+# Stages (options(regsim.figure_stage = ...)); run on its own it does "all":
+#   "main"         Figures 1 to 7, the six main-result violin figures (S1 to
+#                  S6) and the deterministic tables. Needs only
+#                  deterministic_grid.rds and the three main results files,
+#                  so sim_everything.R runs it before the sensitivity runs.
+#   "sensitivity"  Figures S7 on, sensitivity_overview.png and the result
+#                  tables that need the sensitivity runs.
+#   "all"          both.
 #
 # Yield and the per-recruit counts (YPR, QPR, MPR, TPR and the other
 # per-recruit outputs) are per unfished recruit (Ro), as regSim 0.3.0 reports
@@ -23,26 +32,30 @@
 #   scripts/sensitivity_results.rds         (sensitivity_runs.R)
 #
 # Main text:
-#   Fig1.png    maturity, eggs per female and natural mortality by length
-#   Fig2.png    SPR against yield per recruit, U 0 to 100%
+#   Fig1.png    maturity, eggs per female and natural mortality by length,
+#               and the lengths each regulation leaves open to harvest
+#   Fig2.png    SPR against yield per recruit
 #   Fig3.png    Walleye eggs by length and mega-spawners
-#   Fig4.png    change from each species' reference regulation
-#   Fig5.png    Largemouth Bass gains over no regulation
+#   Fig4.png    change from no regulation
+#   Fig5.png    Largemouth Bass gains over no regulation, 55% and 90% release
 #   Fig6.png    White Crappie memorable and trophy fish against years open to
 #               harvest
 #   Fig7.png    probability SPR < 30% (stochastic runs)
 # Supplement (stochastic runs at growth CV 0.15, then deterministic
 # sensitivity runs):
-#   FigS1.png   Largemouth Bass SPR and YPR violins
-#   FigS2.png   Largemouth Bass PSD, MPR and TPR violins
+#   FigS1.png   Largemouth Bass SPR and YPR violins, 55% and 90% release
+#               side by side
+#   FigS2.png   Largemouth Bass PSD, MPR and TPR violins, the same
 #   FigS3.png   Walleye SPR and YPR violins
 #   FigS4.png   Walleye PSD, MPR and TPR violins
 #   FigS5.png   White Crappie SPR and YPR violins
 #   FigS6.png   White Crappie PSD, MPR and TPR violins
-#   FigS7.png   SPR against yield per recruit, main settings, M x 0.75 and
-#               x 1.25, growth CV 0.10 and 0.20, moderate growth
-#   FigS8.png   the same, main settings, capture length x 0.75 and x 1.25, no
-#               dome, DD recruitment (h = 0.7) and DD growth (tau = 1.11)
+#   FigS7_<block>.png  SPR against yield per recruit, main settings, M x 0.75
+#               and x 1.25, growth CV 0.10 and 0.20, moderate growth; one
+#               page per block (lmb55, lmb90, walleye, crappie)
+#   FigS8_<block>.png  the same, main settings, capture length x 0.75 and
+#               x 1.25, no dome, DD recruitment (h = 0.7) and DD growth
+#               (tau = 1.11)
 #   FigS9.png   change from no regulation, M x 0.75
 #   FigS10.png  change from no regulation, M x 1.25
 #   FigS11.png  change from no regulation, growth CV 0.10
@@ -56,7 +69,13 @@
 #               sensitivity setting, slow growth (stochastic runs)
 #   FigS19.png  the same, moderate growth
 #   FigS20.png  the same, fast growth
-# Tables (regSim folder):
+#   sensitivity_overview.png  change in each regulation's benefit under each
+#               sensitivity setting
+# Tables (same folder):
+#   deterministic_results.csv                 every deterministic run (catch
+#                                             rate U and Ueff 0 to 100%)
+#   exposure_years.csv                        years open to harvest before
+#                                             memorable and trophy length
 #   all_results_summary.csv                   every stochastic run, every
 #                                             combination: mean, 2.5% and
 #                                             97.5% quantiles, SD, n
@@ -106,30 +125,50 @@ summarise_results <- function(df, analysis) {
     )
 }
 
+stage     <- getOption("regsim.figure_stage", "all")
+make_main <- stage %in% c("main", "all")
+make_sens <- stage %in% c("sensitivity", "all")
+if (!make_main && !make_sens)
+  stop('regsim.figure_stage must be "main", "sensitivity" or "all".')
+
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 saved <- character()
 save_fig <- function(p, file, width, height) {
-  collector <- getOption("regsim.figure_collector")
-  if (!is.null(collector)) collector[[paste(getOption("regsim.figure_release"), file)]] <- list(plot = p, width = width, height = height)
-  ggsave(file.path(figure_dir, file), p, width = width, height = height, dpi = 300, bg = "white")
+  ggsave(file.path(figure_dir, file), p, width = width, height = height, dpi = 300,
+         bg = "white", limitsize = FALSE)
   saved <<- c(saved, file)
-  cat("  saved", file, "\n")
+  cat("  saved", file.path(figure_dir, file), "\n")
 }
 
 # ── Main text, Figures 1 to 6 (deterministic runs) ──────────────────────────
-grid <- readRDS("scripts/deterministic_grid.rds")
-grid$results  <- drop_retired_walleye(grid$results)
-grid$exposure <- drop_retired_walleye(grid$exposure)
-grid$walleye  <- drop_retired_walleye(grid$walleye, "walleye")
-grid$profile  <- drop_retired_walleye(grid$profile, "walleye")
-res <- to_per_R0(grid$results, Ro = 1000)   # Ro of deterministic_grid.R
-save_fig(fig_inputs(),                     "Fig1.png", 11, 8)
-save_fig(fig_tradeoff(res),                "Fig2.png",  9, 12)
-save_fig(fig_walleye_eggs(grid),           "Fig3.png",  9, 9)
-save_fig(fig_change(res),                  "Fig4.png",  9, 6.6)
-save_fig(fig_lmb_discard(res),             "Fig5.png",  9, 7.6)
-save_fig(fig_exposure(res, grid$exposure), "Fig6.png",  9, 6.9)
-rm(grid, res)
+if (make_main) {
+  grid <- readRDS("scripts/deterministic_grid.rds")
+  grid$results  <- drop_retired_walleye(grid$results)
+  grid$exposure <- drop_retired_walleye(grid$exposure)
+  grid$walleye  <- drop_retired_walleye(grid$walleye, "walleye")
+  grid$profile  <- drop_retired_walleye(grid$profile, "walleye")
+  res <- to_per_R0(grid$results, Ro = 1000)   # Ro of deterministic_grid.R
+  save_fig(fig_inputs(),                     "Fig1.png", 11, 10.2)
+  save_fig(fig_tradeoff(res),                "Fig2.png",  9, 15.5)
+  save_fig(fig_walleye_eggs(grid),           "Fig3.png",  9, 10)
+  save_fig(fig_change(res),                  "Fig4.png",  9, 11)
+  save_fig(fig_lmb_discard(res),             "Fig5.png",  9, 13.5)
+  save_fig(fig_exposure(res, grid$exposure), "Fig6.png",  9, 6.9)
+
+  # Every deterministic run (catch rate U and its Ueff) and the years open to
+  # harvest before memorable and trophy length
+  res |>
+    mutate(species = species_name[species]) |>
+    select(any_of(c("species", "scenario", "growth_preset", "release_legal", "DisMort", "U",
+                    "Ueff", "SPR", "YPR", "MPR", "TPR", "QPR", "PSD", "PSDM", "HPR", "DPR",
+                    "Pmat", "Popt", "Pmega"))) |>
+    mutate(across(where(is.numeric), \(x) round(x, 5))) |>
+    write.csv(file.path(figure_dir, "deterministic_results.csv"), row.names = FALSE)
+  grid$exposure |>
+    mutate(species = species_name[species], across(where(is.numeric), \(x) round(x, 4))) |>
+    write.csv(file.path(figure_dir, "exposure_years.csv"), row.names = FALSE)
+  rm(grid, res)
+}
 
 # ── Supplement, Figures S1 to S6 (violins), and Figure 7 ────────────────────
 # One results file in memory at a time. Each species gets its two violin
@@ -149,40 +188,27 @@ for (sp in fig_species) {
   risk_cv[[sp]] <- d[d$growth_cv != main_cv, c(risk_cols, "growth_cv")]
   d <- d |> dplyr::filter(growth_cv == main_cv) |>
     mutate(scenario = short_scenario(scenario))
+  # Largemouth Bass: 55% and 90% release side by side in one figure
+  n_sets <- nrow(blocks_in(d))
   for (metrics in figure_sets) {
     s_num <- s_num + 1
-    size  <- violin_size(3, length(metrics))
-    if (sp == "lmb_south") {
-      # Build separate panels from the original replicates; never pool release rates.
-      original_release <- getOption("regsim.figure_release", 0.55)
-      bass_panels <- lapply(c(0.55, 0.90), function(rate) {
-        options(regsim.figure_release = rate)
-        source("scripts/figure_functions.R", local = TRUE)
-        cowplot::plot_grid(
-          cowplot::ggdraw() + cowplot::draw_label(paste0(round(rate * 100), "% legal release"), fontface = "bold"),
-          make_violin_figure(d, sp, metrics), ncol = 1, rel_heights = c(0.05, 1))
-      })
-      options(regsim.figure_release = original_release)
-      source("scripts/figure_functions.R", local = TRUE)
-      save_fig(cowplot::plot_grid(plotlist = bass_panels, nrow = 1),
-               sprintf("FigS%d.png", s_num), size[1] * 2, size[2] + 0.5)
-    } else {
+    size  <- violin_size(3, length(metrics), n_sets)
+    if (make_main)
       save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
-    }
   }
   risk_sims[[sp]] <- d[risk_cols]
   rm(d)
   invisible(gc())
 }
 risk_sims <- bind_rows(risk_sims)
-save_fig(fig_spr_risk(risk_sims), "Fig7.png", 9, spr_risk_height(risk_sims))
+if (make_main) save_fig(fig_spr_risk(risk_sims), "Fig7.png", 9, spr_risk_height(risk_sims))
 risk_prob <- list(mutate(spr_risk_prob(risk_sims), setting = "Main"),
                   bind_rows(risk_cv) |>
                     mutate(setting = paste("Growth CV", format(growth_cv, nsmall = 2))) |>
                     group_by(setting) |> group_modify(\(d, k) spr_risk_prob(d)) |> ungroup())
 rm(risk_sims, risk_cv)
 
-if (getOption("regsim.figure_stage", "all") != "main") {
+if (make_sens) {
 # ── Supplement, Figures S7 to S17 (deterministic sensitivity runs) ─────────
 # The curves are split in two: biological inputs (M, growth CV), then capture
 # and density dependence. Width follows the number of columns.
@@ -190,20 +216,22 @@ det_sens <- to_per_R0(readRDS("scripts/deterministic_sensitivity.rds"), Ro = 100
 curve_sets <- list(c("M_multiplier 0.75", "M_multiplier 1.25", "Growth CV 0.10", "Growth CV 0.20"),
                    c("capture_multiplier 0.75", "capture_multiplier 1.25", "No dome",
                      "DD recruitment", "DD growth"))
+sens_blocks <- blocks_in(det_sens)
 for (cs in curve_sets) {
   s_num <- s_num + 1
-  for (sp in fig_species) {
-    save_fig(fig_sensitivity_curves(det_sens, cs, species = sp),
-             sprintf("FigS%d_%s.png", s_num, sp), 11, 6)
+  for (i in seq_len(nrow(sens_blocks))) {
+    b <- sens_blocks[i, ]
+    save_fig(fig_sensitivity_curves(det_sens, cs, species = b$species, release = b$release),
+             sprintf("FigS%d_%s.png", s_num, b$tag), 11, 6)
   }
 }
 save_fig(fig_sensitivity_overview(det_sens), "sensitivity_overview.png", 12, 12)
 
 for (st in setdiff(names(sens_setting_labels), "Main")) {
   s_num  <- s_num + 1
-  n_spp  <- length(unique(det_sens$species[det_sens$setting == st]))
+  n_blk  <- nrow(blocks_in(det_sens[det_sens$setting == st, ]))
   save_fig(fig_sensitivity_change(det_sens, st), sprintf("FigS%d.png", s_num),
-           9, if (n_spp == 3) 6.6 else 4.6)
+           9, 1.4 + 2.2 * n_blk)
 }
 
 # ── Supplement, Figures S18 to S20 (probability SPR < 30% by setting) ───────
@@ -233,7 +261,7 @@ invisible(gc())
 risk_prob <- bind_rows(risk_prob) |> mutate(scenario = short_scenario(scenario))
 for (g in growth_levels) {
   s_num <- s_num + 1
-  save_fig(fig_spr_risk_settings(risk_prob, g), sprintf("FigS%d.png", s_num), 11, 6.5)
+  save_fig(fig_spr_risk_settings(risk_prob, g), sprintf("FigS%d.png", s_num), 11, 8.5)
 }
 
 # ── Result tables (stochastic runs) ──────────────────────────────────────────
@@ -376,9 +404,8 @@ extra_design <- tibble::tribble(
 bind_rows(design, extra_design) |>
   write.csv(file.path(figure_dir, "supplementary_table_sensitivity_runs.csv"), row.names = FALSE)
 
-cat("\nSaved", length(saved), "figures to 'figures':", paste(saved, collapse = ", "), "\n")
 cat("Saved all_results_summary.csv, supplementary_table_sensitivity.csv and",
-    "supplementary_table_sensitivity_runs.csv\n")
+    "supplementary_table_sensitivity_runs.csv to", figure_dir, "\n")
 
 # ── Check the sensitivity table ──────────────────────────────────────────────
 tab <- read.csv(file.path(figure_dir, "supplementary_table_sensitivity.csv"), check.names = FALSE)
@@ -389,3 +416,5 @@ print(sort(tapply(tab$YPR_change_pct, tab$Sensitivity, median, na.rm = TRUE), na
 
 
 }
+
+cat("\nSaved", length(saved), "figures to", normalizePath(figure_dir), "\n")
