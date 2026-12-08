@@ -345,6 +345,7 @@ ui <- fluidPage(
                  plotlyOutput("compare_tpr", height = "400px"),
                  br(),
                  h4("Summary Table"),
+                 helpText("Years open to harvest: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches memorable or trophy length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release; fewer years leave more fish to reach the length."),
                  tableOutput("compare_table")
         ),
         
@@ -399,6 +400,7 @@ ui <- fluidPage(
                  plotlyOutput("profile_age", height = "430px"),
                  plotlyOutput("profile_length", height = "430px"),
                  h4("Fish reaching lengths of interest (per 100 recruits)"),
+                 helpText("Years open to harvest before reaching it: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches the length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release."),
                  tableOutput("reach_table"),
                  h4("Mortality rates in FAMS terms"),
                  helpText("regSim takes U of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery. rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same U harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
@@ -1728,6 +1730,11 @@ server <- function(input, output, session) {
     } else {
       paste0("Scenario_", nrow(saved_scenarios()) + 1)
     }
+    # Mean years open to harvest before memorable and trophy length under
+    # this regulation and growth (natural mortality only)
+    expo <- tryCatch(harvest_exposure(det_args(current_parts()),
+                                      c(input$memorable_size, input$trophy_size))$years,
+                     error = function(e) c(NA_real_, NA_real_))
     new_scenario <- data.frame(
       Scenario = scenario_name,
       Exploitation = input$exploitation,
@@ -1756,6 +1763,8 @@ server <- function(input, output, session) {
       MPR_sd = sd(results$MPR, na.rm = TRUE),
       TPR_mean = if (all(is.na(results$TPR))) NA_real_ else mean(results$TPR, na.rm = TRUE),
       TPR_sd = if (all(is.na(results$TPR))) NA_real_ else sd(results$TPR, na.rm = TRUE),
+      Memorable_years = expo[1],
+      Trophy_years = expo[2],
       stringsAsFactors = FALSE
     )
     results$Scenario <- scenario_name
@@ -1935,7 +1944,8 @@ server <- function(input, output, session) {
                                         paste0("protect ", MLL_inches, "-", Slot_upper_inches, "\"")),
                                  paste0(MLL_inches, "\" min"))) %>%
       select(Scenario, Exploitation, Regulation, Linf, K,
-             YPR_mean, SPR_mean, BB0_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean) %>%
+             YPR_mean, SPR_mean, BB0_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean,
+             any_of(c("Memorable_years", "Trophy_years"))) %>%
       rename(
         `U (%)` = Exploitation,
         `L∞` = Linf,
@@ -1946,7 +1956,9 @@ server <- function(input, output, session) {
         `PSD-M` = PSDM_mean,
         QPR = QPR_mean,
         MPR = MPR_mean,
-        TPR = TPR_mean
+        TPR = TPR_mean,
+        any_of(c(`Years open to harvest before memorable` = "Memorable_years",
+                 `Years open to harvest before trophy` = "Trophy_years"))
       ) %>%
       mutate(`U (%)` = round(`U (%)` * 100, 1),
              YPR = round(YPR, 4),
@@ -1956,7 +1968,8 @@ server <- function(input, output, session) {
              `PSD-M` = round(`PSD-M`, 4),
              QPR = round(QPR, 4),
              MPR = round(MPR, 4),
-             TPR = round(TPR, 4))
+             TPR = round(TPR, 4),
+             across(starts_with("Years open"), \(x) round(x, 2)))
   }, digits = 4, striped = TRUE, hover = TRUE, bordered = TRUE)
 
   observeEvent(input$run_yield_curve, {
@@ -2227,6 +2240,7 @@ server <- function(input, output, session) {
     reach <- data.frame(`Length category` = names(lens), `Length (mm)` = unname(lens),
                         Unfished = 100 * length_reach(a0, lens)$n_reach,
                         `At the current U` = 100 * length_reach(a, lens)$n_reach,
+                        `Years open to harvest before reaching it` = harvest_exposure(a, lens)$years,
                         check.names = FALSE)
     fams <- tryCatch(rbind(
       cbind(Fishery = "Type 1 (regSim)", fams_mortality(input$exploitation, input$nat_mort, type = 1)),

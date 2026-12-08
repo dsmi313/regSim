@@ -94,3 +94,26 @@ test_that("rFAMS helpers: mortality conversions, M estimates and recruitment pat
   expect_equal(mean(p), 1)
   expect_equal(p[5] / p[1], 2)
 })
+
+test_that("harvest_exposure() counts years open to harvest before a length", {
+  a  <- preset_inputs("white_crappie", "moderate", Harvlim = 254, U = 0.4)
+  L  <- c(300, 380)
+  e  <- harvest_exposure(a, L)
+  expect_equal(e$length, L)
+  expect_true(all(e$years > 0))
+  # Fish reaching the length with natural mortality only, as length_reach()
+  a0 <- a; a0$U <- 0
+  expect_equal(e$reach, length_reach(a0, L)$n_reach, tolerance = 1e-8)
+  # The regulation sets the years, not the exploitation rate or voluntary release
+  a2 <- a; a2$U <- 0.7; a2$release_legal <- 0.9
+  expect_equal(harvest_exposure(a2, L), e)
+  # No harvest below the length: next to no years open to harvest before
+  # reaching it (the length bin that straddles the limit adds a trace)
+  closed <- preset_inputs("white_crappie", "moderate", Harvlim = 400)
+  expect_equal(harvest_exposure(closed, L)$years, c(0, 0), tolerance = 1e-3)
+  # A harvest slot ending below trophy length leaves fewer years than the
+  # minimum length limit at its lower bound
+  slot <- preset_inputs("white_crappie", "moderate", Harvlim = 254, slot_type = "harvest",
+                        slot_upper = 356)
+  expect_lt(harvest_exposure(slot, 380)$years, e$years[2])
+})

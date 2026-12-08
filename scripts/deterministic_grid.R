@@ -40,6 +40,9 @@ local({
 })
 
 library(regSim)
+if (!exists("harvest_exposure", envir = asNamespace("regSim"), inherits = FALSE))
+  stop("The installed regSim has no harvest_exposure(). Reinstall it from this repo ",
+       "(devtools::install()) and run the script again.")
 library(dplyr)
 # Workers, progress bar, and the worker.log progress log
 source("scripts/sim_setup.R")
@@ -78,25 +81,9 @@ species_runs <- list(
 )
 
 # ── Years open to harvest before a length ────────────────────────────────────
-# Follows one recruit through the growth matrix with natural mortality only.
-# Each year a fish adds its harvest vulnerability at its length (0 to 1) to
-# its years open to harvest; when it first reaches `target` mm it leaves the
-# count. Returns the mean years open to harvest among the fish that reach the
-# length, and the share of recruits that reach it.
-exposure_to <- function(target, Vulharv, S, gm, mids) {
-  G <- gm$Growth_matrix; w <- mids[2] - mids[1]
-  f <- pmin(1, pmax(0, (mids + w / 2 - target) / w))   # share of each class at or past target
-  n <- gm$recruit_dist; e <- rep(0, length(n))          # fish, and their years open to harvest
-  reached <- sum(n * f); years <- 0; n <- n * (1 - f)
-  for (a in seq_len(dim(G)[3])) {
-    e <- e + Vulharv * n
-    n <- n * S; e <- e * S
-    n <- as.vector(n %*% G[, , a]); e <- as.vector(e %*% G[, , a])
-    reached <- reached + sum(n * f); years <- years + sum(e * f)
-    n <- n * (1 - f); e <- e * (1 - f)
-  }
-  c(years = years / reached, reach = reached)
-}
+# regSim::harvest_exposure(), the same calculation the app reports: mean
+# years open to harvest before memorable and trophy length (natural
+# mortality only), and the share of recruits that reach each length.
 
 # ── One species, growth rate and regulation across the U grid ───────────────
 run_one <- function(species_key, growth, i, release_legal) {
@@ -142,8 +129,12 @@ run_one <- function(species_key, growth, i, release_legal) {
     max_harvest_size = if (is.na(r$max_size)) NULL else r$max_size
   )
 
-  em <- exposure_to(sp$memorable_size, vc$Vulharv_bins, vc$S_bins, gm, b$bin_midpoints)
-  et <- exposure_to(sp$trophy_size,    vc$Vulharv_bins, vc$S_bins, gm, b$bin_midpoints)
+  ex <- harvest_exposure(list(bin_midpoints = b$bin_midpoints, Growth_matrix = gm$Growth_matrix,
+                              recruit_dist = gm$recruit_dist, Vulharv_bins = vc$Vulharv_bins,
+                              S_bins = vc$S_bins),
+                         c(sp$memorable_size, sp$trophy_size))
+  em <- c(years = ex$years[1], reach = ex$reach[1])
+  et <- c(years = ex$years[2], reach = ex$reach[2])
   exposure <- data.frame(species = species_key, scenario = r$scenario, growth_preset = growth,
                          release_legal = release_legal,
                          memorable_size = sp$memorable_size, memorable_years = em[["years"]],

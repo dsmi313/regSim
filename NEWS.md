@@ -1,5 +1,11 @@
 # regSim 0.4.0
 
+* New `harvest_exposure()`: the mean years a fish spends at lengths the
+  regulation lets anglers keep before it first reaches a length, over the
+  fish that reach it (natural mortality only). The app reports it for
+  memorable and trophy length in the Per Recruit tab and the Compare
+  Scenarios table, and `deterministic_grid.R` uses it for the exposure
+  figures (Figure 6 and Figure S21, every species at its middle Ueff).
 * Manuscript figures and tables all go to one folder, `figures/manuscript`.
   Largemouth Bass at 55% and 90% voluntary release are blocks within each
   figure (Figures 2, 4, 5 and 7, and side by side in the bass violin
