@@ -577,58 +577,40 @@ nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, sp
 # ── Figure 2: SPR against yield per recruit ──────────────────────────────────
 # One block per row of fig_blocks and one column per growth rate; each curve
 # runs from Ueff = 0 (SPR 100%, no yield) to the largest effective rate (all
-# fully vulnerable fish caught). Tick marks cross every curve at the effective
-# rates of the stochastic runs. Curves running on top of each other are
-# nudged apart on the page (nudge_curves()), fully at 50% SPR and above and
-# not at all at 30% SPR and below. `res` is the results table from
+# fully vulnerable fish caught). A filled circle on each curve marks the
+# middle effective rate of the stochastic runs, as in the sensitivity curve
+# figures. Curves and circles are at their model values; nudge = TRUE spreads
+# curves that run on top of each other (nudge_curves()), which moves them off
+# their values by up to about 5 SPR points. `res` is the results table from
 # scripts/deterministic_grid.rds. Made for a 9 x 15 in. page.
-fig_tradeoff <- function(res, blocks = blocks_in(res)) {
+fig_tradeoff <- function(res, blocks = blocks_in(res), nudge = FALSE) {
   W <- 2.6; H <- 2.0; yspan <- 1.02 * 1.1   # panel size on the page (in.) and SPR axis span
   th <- theme_line()
   rows <- lapply(seq_len(nrow(blocks)), function(i) {
     b <- blocks[i, ]; sp <- b$species
     cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
-    targets <- block_targets(sp, b$release); tc <- u_colors(targets)
+    midU <- block_targets(sp, b$release)[2]
     d <- block_rows(res, sp, b$release) |> arrange(U) |>
       transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U, YPR, SPR,
-                panel = growth_f) |>
-      nudge_curves(W, H, yspan) |> mutate(spn = species_name[[sp]])
-    message(sprintf("Figure 2, %s: curves nudged by at most %.2f SPR percentage points",
-                    b$title, 100 * max(abs(d$shift)) / H * yspan))
-    # Tick marks perpendicular to each curve on the page
-    half  <- 0.045
-    xspan <- distinct(d, growth_f, xspan)
-    tk <- d |> group_by(growth_f, scen) |>
-      mutate(tx = (lead(YPR) - lag(YPR)) / xspan * W, ty = (lead(SPR) - lag(SPR)) / yspan * H) |>
-      ungroup() |> dplyr::filter(U %in% targets) |>
-      mutate(nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
-             x = YPR - half * nx / W * xspan, xend = YPR + half * nx / W * xspan,
-             y = SPR - half * ny / H * yspan, yend = SPR + half * ny / H * yspan,
-             lev = paste0("Ueff = ", u_percent(U)))
-    # One label per rate, started left of the innermost curve in the open
-    # space under the curves; ggrepel moves it clear of the curves and the
-    # 30% label
-    lab <- tk |> group_by(growth_f, U) |> slice_min(YPR, n = 1, with_ties = FALSE) |> ungroup() |>
-      transmute(growth_f, x = YPR - 0.03 * xspan, y = SPR,
-                text = paste0("Ueff = ", u_percent(U)))
-    lab <- bind_rows(lab, transmute(d, growth_f, x = YPR, y = SPR, text = ""),
-                     xspan |> group_by(growth_f) |>
-                       reframe(expand.grid(x = xspan * seq(0, 0.24, by = 0.02),
-                                           y = c(0.27, 0.30, 0.33, 0.36))) |>
-                       mutate(text = ""))
+                panel = growth_f)
+    if (nudge) {
+      d <- nudge_curves(d, W, H, yspan)
+      message(sprintf("Figure 2, %s: curves nudged by at most %.2f SPR percentage points",
+                      b$title, 100 * max(abs(d$shift)) / H * yspan))
+    }
+    d <- mutate(d, spn = species_name[[sp]])
+    pts <- dplyr::filter(d, U == midU)
+    mid <- paste0("Ueff = ", u_percent(midU))
     p <- ggplot(d, aes(YPR, SPR)) +
       geom_hline(yintercept = 0.3, linetype = 2, colour = "grey60") +
       annotate("text", x = -Inf, y = 0.3, label = "30% SPR", hjust = -0.15, vjust = -0.5,
                size = 2.5, colour = "grey40") +
       geom_path(aes(colour = scen, linetype = scen), linewidth = 0.55) +
-      geom_segment(data = tk, aes(x = x, y = y, xend = xend, yend = yend, colour = lev),
-                   linewidth = 0.75, show.legend = FALSE) +
-      ggrepel::geom_label_repel(data = lab, aes(x, y, label = text), size = 2.4, colour = "grey20",
-        fill = "white", label.size = 0, label.padding = unit(0.08, "lines"), box.padding = 0.12,
-        point.size = 0.6, point.padding = 0, min.segment.length = Inf, max.overlaps = Inf,
-        seed = 1, force = 0.6) +
+      geom_point(data = pts, aes(fill = scen), shape = 21, size = 2, colour = "black",
+                 stroke = 0.35, show.legend = FALSE) +
       facet_grid(spn ~ growth_f, scales = "free_x") +
-      scale_colour_manual(values = c(reg_colors[lv], tc), breaks = lv, name = NULL) +
+      scale_colour_manual(values = reg_colors[lv], name = NULL) +
+      scale_fill_manual(values = reg_colors[lv], guide = "none") +
       scale_linetype_manual(values = reg_linetypes(lv), name = NULL) +
       scale_x_continuous(n.breaks = 4, expand = expansion(mult = c(0.02, 0.04))) +
       scale_y_continuous(labels = scales::percent, breaks = seq(0, 1, 0.25)) +
@@ -638,10 +620,9 @@ fig_tradeoff <- function(res, blocks = blocks_in(res)) {
       labs(x = "Yield per recruit (kg)", y = "SPR") + th +
       theme(legend.key.width = unit(2.2, "lines"), legend.text = element_text(margin = margin(r = 10)))
     key <- legend_of(
-      ggplot(data.frame(lev = factor(names(tc), names(tc)), x = 0, y = 0), aes(x, y, colour = lev)) +
-        geom_segment(aes(xend = 1, yend = 0), linewidth = 1.2) +
-        scale_colour_manual(values = tc, name = "Tick marks") + th +
-        theme(legend.key.width = unit(1.2, "lines")))
+      ggplot(data.frame(lev = mid, x = 0, y = 0), aes(x, y, shape = lev)) +
+        geom_point(fill = "grey55", colour = "black", size = 2.4, stroke = 0.35) +
+        scale_shape_manual(values = 21, name = "Filled circles:") + th)
     plot_grid(block_title(b$title), p, key, ncol = 1, rel_heights = c(0.07, 1, 0.06))
   })
   plot_grid(plotlist = rows, ncol = 1)
@@ -1177,12 +1158,12 @@ sens_label <- function(x) unname(ifelse(x %in% names(sens_setting_labels), sens_
 # SPR against yield per recruit at moderate growth, Ueff 0 to its largest
 # value, for one block (species and release share), one panel per setting in
 # `settings` (main settings first). Grey curves in every panel are the main
-# settings; points mark the middle exploitation rate. Curves running side by
-# side are nudged apart as in Figure 2. Largemouth Bass have no "No dome" curves of their own
+# settings; points mark the middle exploitation rate. Curves are at their
+# model values. Largemouth Bass have no "No dome" curves of their own
 # (sigmoid capture is already their main setting), so that panel shows only
 # the grey main curves.
 fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
-                                   growth = "moderate", nudge_gap = 0.06, species = "white_crappie",
+                                   growth = "moderate", nudge_gap = 0, species = "white_crappie",
                                    release = fig_blocks$release[fig_blocks$species == species][1]) {
   settings <- union("Main", settings)
   lv_set <- sens_setting_labels[intersect(names(sens_setting_labels), settings)]
@@ -1191,13 +1172,13 @@ fig_sensitivity_curves <- function(det, settings = names(sens_setting_labels),
   # Two-line strip titles and legend labels so the panels fit on a page
   strip_lab <- function(x) sub("^(Main|M|Growth CV|Capture length|No|DD recruitment|DD growth) ", "\\1\n", x)
   wrap_lab  <- function(x) sub("(mm), ", "\\1,\n", sub("^(Protected slot|Harvest slot) ", "\\1\n", x))
-  # Curves running side by side are nudged apart as in Figure 2 (panels about
-  # 2.1 x 2.2 in. on the page)
+  # Curves at their model values; nudge_gap > 0 spreads curves that run on
+  # top of each other as nudge_curves() does (panels about 2.1 x 2.2 in.)
   d <- block_rows(det, species, release) |>
     dplyr::filter(growth_preset == growth, setting %in% settings) |> arrange(U) |>
     transmute(scenario = factor(scenario, lv), setting = factor(sens_label(setting), lv_set),
-              U, YPR, SPR, panel = setting, scen = scenario) |>
-    nudge_curves(W = 2.1, H = 2.2, yspan = 1.02 * 1.1, gap = nudge_gap)
+              U, YPR, SPR, panel = setting, scen = scenario)
+  if (nudge_gap > 0) d <- nudge_curves(d, W = 2.1, H = 2.2, yspan = 1.02 * 1.1, gap = nudge_gap)
   main <- dplyr::filter(d, setting == sens_setting_labels[["Main"]]) |> dplyr::select(-setting)
   pts  <- dplyr::filter(d, abs(U - block_targets(species, release)[2]) < 1e-9)
   ggplot(d, aes(YPR, SPR, group = scenario)) +

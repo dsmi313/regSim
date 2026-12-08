@@ -51,14 +51,13 @@ value (every fully vulnerable fish caught), for Largemouth Bass at 55% and at
 90% release, Walleye and White Crappie (blocks, top to bottom) at slow,
 moderate and fast growth. Each curve starts at SPR = 100% and zero yield.
 Runs are deterministic (constant recruitment), so values are per-recruit
-expectations. Tick marks cross every curve at the three exploitation rates of
-the stochastic runs, light to dark from low to high Ueff, with each rate
-labeled once. Largemouth Bass regulations are shown at discard mortality (D)
-0.05 (solid) and 0.30 (dashed). The dashed horizontal line marks 30% SPR.
-Where curves would lie on top of each other they are spread apart, by at
-most about 5 percentage points of SPR, so every curve stays visible. The
-spread fades out between 50% and 30% SPR, so curves are at their true values
-at 30% SPR and below.
+expectations. The filled circle on each curve marks the middle exploitation
+rate of the stochastic runs: Ueff 11.3% (Largemouth Bass, 55% release), 2.5%
+(Largemouth Bass, 90% release; both a catch rate of 25%), 30% (Walleye) and
+50% (White Crappie). Largemouth Bass regulations are shown at discard
+mortality (D) 0.05 (solid) and 0.30 (dashed). The dashed horizontal line
+marks 30% SPR. Curves and circles are at their model values; where
+regulations give nearly the same tradeoff their curves overlap.
 
 **Figure 3.** [Fig3.png] Walleye egg production under each regulation at
 slow, moderate and fast growth. (A) Eggs per recruit in each 10-mm length
