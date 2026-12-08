@@ -461,14 +461,17 @@ fig_inputs <- function(growth = "moderate", species = fig_species) {
 # curve that truly crosses its neighbor by more than a gap swaps order, and
 # the two orders are blended near the swap so the curves cross smoothly. The
 # gap opens over the first `fan` inches of each curve, so every curve still
-# starts at SPR 100% and the bundle fans out from there. The nudge is full
+# starts at SPR 100% and the bundle fans out from there, and closes over the
+# last `fan` inches, so every curve also ends at its true value; a neighbor
+# counts less as it nears its end, so curves ease back where one stops. The nudge is full
 # where SPR is 50% or more and fades to nothing at 30% SPR, so curves sit at
 # their true values where they cross 30% SPR and below.
 nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, spr_zero = 0.3,
                          side_by_side = 10, crossing = 30) {
   # Signed distance from each point (X, Y) along its normal (nx, ny) to the
-  # nearest crossing of curve (bx, by) (row 1), and the cosine of the angle
-  # between the two curves there (row 2); NA where the line misses that curve
+  # nearest crossing of curve (bx, by) (row 1), the cosine of the angle
+  # between the two curves there (row 2), and the segment of (bx, by) it
+  # crosses (row 3); NA where the line misses that curve
   offsets <- function(X, Y, nx, ny, bx, by) {
     x1 <- head(bx, -1); y1 <- head(by, -1); dx <- diff(bx); dy <- diff(by)
     vapply(seq_along(X), function(p) {
@@ -477,10 +480,10 @@ nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, sp
       lam <- (ry * dx - rx * dy) / det
       mu  <- (nx[p] * ry - ny[p] * rx) / det
       j <- which(is.finite(lam) & mu >= 0 & mu <= 1 & abs(lam) < 1)
-      if (!length(j)) return(c(NA_real_, NA_real_))
+      if (!length(j)) return(c(NA_real_, NA_real_, NA_real_))
       j <- j[which.min(abs(lam[j]))]
-      c(lam[j], abs(det[j]) / sqrt(dx[j]^2 + dy[j]^2))
-    }, numeric(2))
+      c(lam[j], abs(det[j]) / sqrt(dx[j]^2 + dy[j]^2), j)
+    }, numeric(3))
   }
   c_in <- cos(side_by_side * pi / 180); c_out <- cos(crossing * pi / 180)
   # Running mean over 9 points; the window narrows near the ends so the first
@@ -522,7 +525,9 @@ nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, sp
     mutate(tx = lead(X, default = last(X)) - lag(X, default = first(X)),
            ty = lead(Y, default = last(Y)) - lag(Y, default = first(Y)),
            nx = -ty / sqrt(tx^2 + ty^2), ny = tx / sqrt(tx^2 + ty^2),
-           r = pmin(1, c(0, cumsum(sqrt(diff(X)^2 + diff(Y)^2))) / fan), r = r * (2 - r)) |>
+           s = c(0, cumsum(sqrt(diff(X)^2 + diff(Y)^2))),
+           r = pmin(1, s / fan), r = r * (2 - r),
+           re = pmin(1, (max(s) - s) / fan), re = re * (2 - re)) |>
     ungroup()
   d$q <- 0
   for (gr in unique(d$panel)) {
@@ -537,9 +542,18 @@ nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, sp
       wt  <- pmin(pmax((vapply(o, function(m) m[2, ], numeric(length(ia))) - c_out) /
                          (c_in - c_out), 0), 1)   # matrix first, so it keeps its dims
       wt  <- wt^2 * (3 - 2 * wt)
+      # A neighbor counts less as it nears its own end, so a curve that ends
+      # early lets the others ease back instead of jumping
+      jm  <- vapply(o, function(m) m[3, ], numeric(length(ia)))
+      nb  <- cv[-a]
+      wt  <- wt * vapply(seq_along(nb), function(b) {
+        e <- rep(NA_real_, length(ia)); ok <- !is.na(jm[, b])
+        e[ok] <- d$re[nb[[b]]][jm[ok, b]]
+        e
+      }, numeric(length(ia)))
       ko  <- kk[-a]
       d$q[ia] <- vapply(seq_along(ia), function(p) {
-        gp   <- gap * d$r[ia[p]]
+        gp   <- gap * d$r[ia[p]] * d$re[ia[p]]
         ok   <- !is.na(lam[p, ]) & wt[p, ] > 0
         full <- ok & wt[p, ] >= 1
         q0   <- shift1(c(0, lam[p, full]), c(kk[a], ko[full]), gp)
@@ -552,20 +566,12 @@ nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, sp
       }, 0)
     }
   }
-  # Where a neighboring curve ends first (curves that stop above 30% SPR, as
-  # at 90% release), keep the last nudge to the end of the curve instead of
-  # dropping it, so the curve does not kink back
-  hold_tail <- function(q) {
-    nz <- which(q != 0)
-    if (length(nz) && max(nz) < length(q)) q[(max(nz) + 1):length(q)] <- q[max(nz)]
-    q
-  }
   d |> group_by(panel, scen) |>
-    mutate(q = smooth9(hold_tail(q)),
+    mutate(q = smooth9(q),
            g = pmin(1, pmax(0, (SPR - spr_zero) / (spr_full - spr_zero))),
            shift = q * g^2 * (3 - 2 * g),
            YPR = (X + shift * nx) * xspan / W, SPR = (Y + shift * ny) * yspan / H) |>
-    ungroup() |> select(-X, -Y, -tx, -ty, -nx, -ny, -r, -q, -g)
+    ungroup() |> select(-X, -Y, -tx, -ty, -nx, -ny, -s, -r, -re, -q, -g)
 }
 
 # ── Figure 2: SPR against yield per recruit ──────────────────────────────────
