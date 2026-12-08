@@ -149,7 +149,7 @@ if (make_main) {
   grid$profile  <- drop_retired_walleye(grid$profile, "walleye")
   res <- to_per_R0(grid$results, Ro = 1000)   # Ro of deterministic_grid.R
   save_fig(fig_inputs(),                     "Fig1.png", 11, 10.2)
-  save_fig(fig_tradeoff(res),                "Fig2.png",  9, 15.5)
+  save_fig(fig_tradeoff(res),                "Fig2.png",  7, 8.2)
   save_fig(fig_walleye_eggs(grid),           "Fig3.png",  9, 10)
   save_fig(fig_change(res),                  "Fig4.png",  9, 11)
   save_fig(fig_lmb_discard(res),             "Fig5.png",  9, 13.5)

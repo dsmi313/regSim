@@ -42,7 +42,7 @@ probs <- bind_rows(lapply(c("Main", "M_multiplier 0.75"), function(st)
   mutate(spr_risk_prob(reps), setting = st)))
 figs <- list(
   Fig1 = list(fig_inputs(), 11, 10.2),
-  Fig2 = list(fig_tradeoff(syn), 9, 15.5),
+  Fig2 = list(fig_tradeoff(syn), 7, 8.2),
   Fig4 = list(fig_change(syn), 9, 11),
   Fig5 = list(fig_lmb_discard(syn), 9, 13.5),
   Fig7 = list(fig_spr_risk(reps), 9, spr_risk_height(reps)),

@@ -55,9 +55,10 @@ expectations. The filled circle on each curve marks the middle exploitation
 rate of the stochastic runs: Ueff 11.3% (Largemouth Bass, 55% release), 2.5%
 (Largemouth Bass, 90% release; both a catch rate of 25%), 30% (Walleye) and
 50% (White Crappie). Largemouth Bass regulations are shown at discard
-mortality (D) 0.05 (solid) and 0.30 (dashed). The dashed horizontal line
-marks 30% SPR. Curves and circles are at their model values; where
-regulations give nearly the same tradeoff their curves overlap.
+mortality (D) 0.05 (solid) and 0.30 (dashed); one legend serves both
+Largemouth Bass rows. The dashed horizontal line marks 30% SPR. Curves and
+circles are at their model values; where regulations give nearly the same
+tradeoff their curves overlap.
 
 **Figure 3.** [Fig3.png] Walleye egg production under each regulation at
 slow, moderate and fast growth. (A) Eggs per recruit in each 10-mm length

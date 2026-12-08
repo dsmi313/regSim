@@ -575,20 +575,21 @@ nudge_curves <- function(d, W, H, yspan, gap = 0.06, fan = 1, spr_full = 0.5, sp
 }
 
 # ── Figure 2: SPR against yield per recruit ──────────────────────────────────
-# One block per row of fig_blocks and one column per growth rate; each curve
-# runs from Ueff = 0 (SPR 100%, no yield) to the largest effective rate (all
-# fully vulnerable fish caught). A filled circle on each curve marks the
+# One row of panels per row of fig_blocks and one column per growth rate; each
+# curve runs from Ueff = 0 (SPR 100%, no yield) to the largest effective rate
+# (all fully vulnerable fish caught). A filled circle on each curve marks the
 # middle effective rate of the stochastic runs, as in the sensitivity curve
-# figures. Curves and circles are at their model values; nudge = TRUE spreads
+# figures. Regulation legends sit to the right, one for both Largemouth Bass
+# blocks. The dashed line is 30% SPR (labeled on the SPR axis). Curves and circles are at their model values; nudge = TRUE spreads
 # curves that run on top of each other (nudge_curves()), which moves them off
 # their values by up to about 5 SPR points. `res` is the results table from
-# scripts/deterministic_grid.rds. Made for a 9 x 15 in. page.
+# scripts/deterministic_grid.rds. Made for a 7 x 8.2 in. page.
 fig_tradeoff <- function(res, blocks = blocks_in(res), nudge = FALSE) {
-  W <- 2.6; H <- 2.0; yspan <- 1.02 * 1.1   # panel size on the page (in.) and SPR axis span
-  th <- theme_line()
-  rows <- lapply(seq_len(nrow(blocks)), function(i) {
-    b <- blocks[i, ]; sp <- b$species
-    cfg <- species_figs[[sp]]; lv <- cfg$scen_levels
+  W <- 1.55; H <- 1.6; yspan <- 1.02 * 1.1   # panel size on the page (in.) and SPR axis span
+  wrap_lab <- function(x) sub(", D = ", ",\nD = ", x)   # discard mortality on a second line
+  n <- nrow(blocks)
+  plots <- lapply(seq_len(n), function(i) {
+    b <- blocks[i, ]; sp <- b$species; lv <- species_figs[[sp]]$scen_levels
     midU <- block_targets(sp, b$release)[2]
     d <- block_rows(res, sp, b$release) |> arrange(U) |>
       transmute(scen = factor(scenario, lv), growth_f = growth_factor(growth_preset), U, YPR, SPR,
@@ -598,34 +599,45 @@ fig_tradeoff <- function(res, blocks = blocks_in(res), nudge = FALSE) {
       message(sprintf("Figure 2, %s: curves nudged by at most %.2f SPR percentage points",
                       b$title, 100 * max(abs(d$shift)) / H * yspan))
     }
-    d <- mutate(d, spn = species_name[[sp]])
-    pts <- dplyr::filter(d, U == midU)
-    mid <- paste0("Ueff = ", u_percent(midU))
-    p <- ggplot(d, aes(YPR, SPR)) +
+    d <- mutate(d, spn = b$strip)
+    pts  <- dplyr::filter(d, U == midU)
+    note <- data.frame(growth_f = factor(levels(droplevels(d$growth_f))[1], levels(d$growth_f)),
+                       spn = b$strip, text = paste0("Circles: Ueff = ", u_percent(midU)))
+    top <- i == 1; bottom <- i == n
+    ggplot(d, aes(YPR, SPR)) +
       geom_hline(yintercept = 0.3, linetype = 2, colour = "grey60") +
-      annotate("text", x = -Inf, y = 0.3, label = "30% SPR", hjust = -0.15, vjust = -0.5,
-               size = 2.5, colour = "grey40") +
-      geom_path(aes(colour = scen, linetype = scen), linewidth = 0.55) +
-      geom_point(data = pts, aes(fill = scen), shape = 21, size = 2, colour = "black",
-                 stroke = 0.35, show.legend = FALSE) +
+      geom_path(aes(colour = scen, linetype = scen), linewidth = 0.5) +
+      geom_point(data = pts, aes(fill = scen), shape = 21, size = 1.7, colour = "black",
+                 stroke = 0.3, show.legend = FALSE) +
+      geom_text(data = note, aes(x = -Inf, y = -Inf, label = text), hjust = -0.05, vjust = -0.7,
+                size = 2.2, colour = "grey25") +
       facet_grid(spn ~ growth_f, scales = "free_x") +
-      scale_colour_manual(values = reg_colors[lv], name = NULL) +
+      scale_colour_manual(values = reg_colors[lv], labels = wrap_lab, name = NULL) +
       scale_fill_manual(values = reg_colors[lv], guide = "none") +
-      scale_linetype_manual(values = reg_linetypes(lv), name = NULL) +
-      scale_x_continuous(n.breaks = 4, expand = expansion(mult = c(0.02, 0.04))) +
-      scale_y_continuous(labels = scales::percent, breaks = seq(0, 1, 0.25)) +
+      scale_linetype_manual(values = reg_linetypes(lv), labels = wrap_lab, name = NULL) +
+      scale_x_continuous(n.breaks = 3, expand = expansion(mult = c(0.03, 0.05))) +
+      scale_y_continuous(labels = scales::percent, breaks = c(0, 0.3, 0.5, 1)) +
       coord_cartesian(ylim = c(0, 1.02)) +
-      guides(colour = guide_legend(nrow = 2, byrow = TRUE),
-             linetype = guide_legend(nrow = 2, byrow = TRUE)) +
-      labs(x = "Yield per recruit (kg)", y = "SPR") + th +
-      theme(legend.key.width = unit(2.2, "lines"), legend.text = element_text(margin = margin(r = 10)))
-    key <- legend_of(
-      ggplot(data.frame(lev = mid, x = 0, y = 0), aes(x, y, shape = lev)) +
-        geom_point(fill = "grey55", colour = "black", size = 2.4, stroke = 0.35) +
-        scale_shape_manual(values = 21, name = "Filled circles:") + th)
-    plot_grid(block_title(b$title), p, key, ncol = 1, rel_heights = c(0.07, 1, 0.06))
+      labs(x = if (bottom) "Yield per recruit (kg)" else NULL, y = "SPR") +
+      theme_fig(base_size = 9) +
+      theme(panel.grid.minor = element_blank(), legend.position = "none",
+            strip.text.x = if (top) element_text(size = 8) else element_blank(),
+            strip.text.y = element_text(size = 7.5),
+            axis.text = element_text(size = 7), panel.spacing.x = unit(1.1, "lines"),
+            legend.key.width = unit(1.7, "lines"), legend.key.height = unit(1.15, "lines"),
+            legend.text = element_text(size = 7, lineheight = 0.9),
+            plot.margin = margin(if (top) 3 else 5, 3, 2, 3))
   })
-  plot_grid(plotlist = rows, ncol = 1)
+  # One legend per species, beside its blocks (both Largemouth Bass blocks share one)
+  heights <- ifelse(seq_len(n) == 1, 1.1, 1) + ifelse(seq_len(n) == n, 0.12, 0)
+  groups  <- split(seq_len(n), factor(blocks$species, unique(blocks$species)))
+  legends <- lapply(groups, function(ix)
+    ggdraw(legend_of(plots[[ix[1]]] + theme(legend.position = "right"))))
+  al   <- align_plots(plotlist = plots, align = "v", axis = "lr")
+  left <- plot_grid(plotlist = al, ncol = 1, rel_heights = heights)
+  right <- plot_grid(plotlist = legends, ncol = 1,
+                     rel_heights = vapply(groups, function(ix) sum(heights[ix]), 0))
+  plot_grid(left, right, nrow = 1, rel_widths = c(4.95, 2.05))
 }
 
 
