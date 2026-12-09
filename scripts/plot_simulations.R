@@ -150,7 +150,7 @@ make_species_plots <- function(cfg) {
     scale_fill_manual(  values = cfg$scen_colors, name = "Regulation") +
     scale_y_continuous(labels = scales::percent_format()) +
     labs(title = cfg$label,
-         x = "Effective exploitation (Ueff)",
+         x = "Exploitation rate (U)",
          y = "Spawning potential ratio (SPR)",
          caption = "Ribbon = interquartile range across replicates. Dashed = 30% SPR threshold.") +
     base_theme
@@ -165,7 +165,7 @@ make_species_plots <- function(cfg) {
     scale_colour_manual(values = cfg$scen_colors, name = "Regulation") +
     scale_fill_manual(  values = cfg$scen_colors, name = "Regulation") +
     labs(title = cfg$label,
-         x = "Effective exploitation (Ueff)", y = "Yield per recruit (YPR)") +
+         x = "Exploitation rate (U)", y = "Yield per recruit (YPR)") +
     base_theme
 
   # ── Figure 3: PSD-M vs. exploitation rate ───────────────────
@@ -179,7 +179,7 @@ make_species_plots <- function(cfg) {
     scale_colour_manual(values = cfg$scen_colors, name = "Regulation") +
     scale_fill_manual(  values = cfg$scen_colors, name = "Regulation") +
     labs(title = cfg$label,
-         x = "Effective exploitation (Ueff)", y = "PSD-M") +
+         x = "Exploitation rate (U)", y = "PSD-M") +
     base_theme
 
   # ── Violin data: target U levels at one growth preset ───────────────────

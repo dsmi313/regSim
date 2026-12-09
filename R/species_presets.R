@@ -88,7 +88,8 @@ get_species_preset <- function(species) {
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
       # (0.947) over 9 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985
-      # thesis; Glade et al. 2023, Red Lakes). eggs_per_kg = median of 21
+      # thesis; Miller and Erb 2019, Red Lakes, the linear fits in their
+      # Table 2; the same fish are in Glade et al. 2023). eggs_per_kg = median of 21
       # population values (57,560 eggs/kg), including Wolfert 1969 and others
       # via Colby et al. 1979 (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: female L50 451 mm, the mean of the compilation in Bozek et al.
@@ -117,11 +118,12 @@ get_species_preset <- function(species) {
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       # Median exponent 0.97 across Kelley (1962, TAFS 91:23-28; 0.86),
-      # Brown and Maceina (2002, JAPM 40:28-35; 0.97) and Laarman and
+      # Brown and Maceina (2002, JAPM 40:28-35; 1.01 and 0.93 from their
+      # predicted eggs at 2 and 3 kg in the two arms) and Laarman and
       # Schneider (1985, MDNR FRR 1931; 1.06). eggs_per_kg = median of the
       # northern studies (Kelley 29,232; Laarman and Schneider 66,139).
       # Maturity: L50 230 mm (Feltz 2015 thesis, Alabama: 227 and 235 mm;
-      # Laarman and Schneider 1985: about 219). SD 82 mm = mean of Feltz's
+      # Laarman and Schneider 1985 Table 1: about 219 for age-2 females). SD 82 mm = mean of Feltz's
       # logistic slopes (h = 0.018 and 0.029; SD = 1.814 / h).
       fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_sd = 82,
       # No dome: capture and fishing mortality rates from tag returns did not
@@ -237,11 +239,13 @@ get_species_preset <- function(species) {
 # Largemouth Bass: Myers et al. (2008, NAJFM 28:428-433) creel release rates of
 # legal fish since 1998 run 0.43-0.58 (Toledo Bend) to 0.77-0.81 (Sam Rayburn)
 # and above 0.90 at slot-limit lakes; 0.55 is the default and 0.90 the high
-# release scenario. Crappie: TPWD survey reports give 1% (Sam Rayburn
-# 2010-2011) and 6% (Lake Fork 2020-2021) of legal crappie released. Walleye:
-# low voluntary release of a food fish (Fayram 2003, NAJFM 23:619-624; Gaeta
-# et al. 2013, NAJFM 33:606-614). Smallmouth Bass and catfishes: 0 (no default
-# chosen).
+# release scenario. Crappie: TPWD survey reports give 3% (Sam Rayburn, June
+# 2022-May 2023 creel; Driscoll and Ashe 2023, Table 13) and 6% (Lake Fork,
+# 2020-2021 creel; Norman et al. 2022, Table 12) of legal crappie released.
+# Walleye: no published legal release rate was found; 10% follows TPWD creel
+# data (D. Smith) and the low voluntary release of a food fish (Fayram 2003,
+# NAJFM 23:619-624; Gaeta et al. 2013, NAJFM 33:606-614). Smallmouth Bass and
+# catfishes: 0 (no default chosen).
 release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
                      lmb_north = 0.55, lmb_south = 0.55, smb = 0,
                      channel_catfish = 0, blue_catfish = 0)

@@ -7,7 +7,8 @@
 fams_mortality(U, M, type = 2)
 }
 \arguments{
-\item{U}{Exploitation rates (regSim \code{U}, FAMS cf), each below 1.}
+\item{U}{Exploitation rates U, the share of legal fish harvested each year
+(FAMS cf; in the app U0 x (1 - release)), each below 1.}
 
 \item{M}{Instantaneous natural mortality rates.}
 
