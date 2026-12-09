@@ -237,11 +237,13 @@ get_species_preset <- function(species) {
 # Largemouth Bass: Myers et al. (2008, NAJFM 28:428-433) creel release rates of
 # legal fish since 1998 run 0.43-0.58 (Toledo Bend) to 0.77-0.81 (Sam Rayburn)
 # and above 0.90 at slot-limit lakes; 0.55 is the default and 0.90 the high
-# release scenario. Crappie: TPWD survey reports give 1% (Sam Rayburn
-# 2010-2011) and 6% (Lake Fork 2020-2021) of legal crappie released. Walleye:
-# low voluntary release of a food fish (Fayram 2003, NAJFM 23:619-624; Gaeta
-# et al. 2013, NAJFM 33:606-614). Smallmouth Bass and catfishes: 0 (no default
-# chosen).
+# release scenario. Crappie: TPWD survey reports give 3% (Sam Rayburn, June
+# 2022-May 2023 creel; Driscoll and Ashe 2023, Table 13) and 6% (Lake Fork,
+# 2020-2021 creel; Norman et al. 2022, Table 12) of legal crappie released.
+# Walleye: no published legal release rate was found; 10% follows TPWD creel
+# data (D. Smith) and the low voluntary release of a food fish (Fayram 2003,
+# NAJFM 23:619-624; Gaeta et al. 2013, NAJFM 33:606-614). Smallmouth Bass and
+# catfishes: 0 (no default chosen).
 release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
                      lmb_north = 0.55, lmb_south = 0.55, smb = 0,
                      channel_catfish = 0, blue_catfish = 0)

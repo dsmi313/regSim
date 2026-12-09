@@ -1,5 +1,15 @@
 # regSim 0.4.0
 
+* App text corrections from a citation review: weight-length coefficients
+  give weight in grams (the app said kg; the model converts to kg); the
+  growth uncertainty option keeps L-infinity x K at its nominal value, which
+  the app had called a Beverton-Holt relationship (it now cites the negative
+  correlation of L-infinity and K, Helser and Lai 2004); the steepness help
+  cites Myers et al. (1999) instead of an unsourced "typical" range; and the
+  density-dependent growth help no longer points to a table in Ahrens et al.
+  (2020). REFERENCES.md adds the sources behind the default discard
+  mortality, recruitment CVs and voluntary release; the White Crappie
+  fecundity study (Bunnell et al. 2005) had 76 fish, not 65.
 * Capture and exploitation rates follow Allen et al. (2009): the input the
   app used to call the exploitation rate U is the capture rate U0 (the share
   of fully vulnerable fish caught each year), and the exploitation rate is

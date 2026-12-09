@@ -210,7 +210,8 @@ sample_growth_parameters <- function(Linf, vbk, cv, n) {
     return(data.frame(Linf = rep(Linf, n), vbk = rep(vbk, n)))
   }
   sigma <- sqrt(log(cv^2 + 1))
-  # Single growth-vigor factor preserves the Beverton-Holt invariant L∞ × K ≈ constant.
+  # Single growth-vigor factor that keeps L∞ × K at its nominal value: L∞ and K
+  # are negatively correlated among populations (Helser and Lai 2004).
   # phi > 1 → bigger/slower fish; phi < 1 → smaller/faster fish.
   phi <- rlnorm(n, meanlog = -sigma^2 / 2, sdlog = sigma)  # mean(phi) = 1
   data.frame(

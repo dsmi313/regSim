@@ -3,7 +3,7 @@
 An interactive Shiny app for fisheries regulation analysis: yield per recruit,
 spawning potential ratio, size structure, and MSY-type yield curves.
 
-Version 0.2.0. See `NEWS.md` for changes.
+Version 0.4.0. See `NEWS.md` for changes.
 
 ## Why this matters
 
@@ -26,7 +26,10 @@ interface for exploring those tradeoffs without writing code.
 
 **Exploitation and mortality controls**
 
-- **Exploitation rate (U):** fraction of vulnerable fish harvested each year
+- **Capture rate (U0) and exploitation rate (U):** U0 is the share of fully
+  vulnerable fish caught each year; with a share of legal fish released by
+  choice, the exploitation rate is U = U0 x (1 - release) (notation of Allen
+  et al. 2009)
 - **Discard mortality:** mortality of released fish; important for
   catch-and-release fisheries and regulations that require release of certain
   size classes

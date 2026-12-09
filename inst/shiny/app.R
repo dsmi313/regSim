@@ -42,7 +42,7 @@ ui <- fluidPage(
                   selected = "white_crappie"),
       
       h5("Weight-Length Relationship: W = a × L^b"),
-      helpText(tags$small(tags$em("W in kg, L in mm"))),
+      helpText(tags$small(tags$em("W in g, L in mm (the model converts weight to kg)"))),
       numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
       numericInput("wl_b", "b (exponent):", value = 3.38, min = 2.5, max = 4.0, step = 0.01),
       
@@ -114,7 +114,7 @@ ui <- fluidPage(
         helpText(tags$small(tags$em("Both curves are set by steepness h and pass through unfished recruitment at unfished egg production. Ricker recruitment falls again when egg production is high, so moderate fishing can raise recruitment above R0 (overcompensation)."))),
         sliderInput("steepness", "Steepness (h):",
                     min = 0.5, max = 0.95, value = 0.7, step = 0.01),
-        helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished spawning stock, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to spawning stock). Typical: 0.7-0.8."))),
+        helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished spawning stock, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to spawning stock). Myers et al. (1999, Table 1) list median steepness, with the 20th and 80th percentiles, for many species."))),
         br(),
         checkboxInput("enable_depensation", "Enable Depensation (Allee Effects)", value = FALSE),
         helpText(tags$small(tags$em("When enabled, recruitment is multiplied by (SSB / 0.2 SSB0)^2 when spawning stock falls below 20% of unfished, so it drops off steeply toward zero. Simulates mate-finding failure, predator swamping failure, and other critical thresholds.")))
@@ -129,7 +129,7 @@ ui <- fluidPage(
         condition = "input.enable_ddg == true",
         sliderInput("ddg_tau", "L∞ multiplier at very low density (τ):",
                     min = 1, max = 1.5, value = 1.11, step = 0.01),
-        helpText(tags$small(tags$em("How much larger L∞ gets as density falls toward zero. 1 = no effect. The default 1.11 makes L∞ 11% larger near zero density than at unfished density. Ahrens et al. (2020, Table 2) used 1.11 for tau, the relative increase in size at low density, from Lorenzen and Enberg (2002), and explored 1 to 1.5.")))
+        helpText(tags$small(tags$em("How much larger L∞ gets as density falls toward zero. 1 = no effect. The default 1.11 makes L∞ 11% larger near zero density than at unfished density. Ahrens et al. (2020) used 1.11 for tau, the relative increase in size at low density, the average Lorenzen and Enberg (2002) reported for populations with density-dependent growth, and explored 1 to 1.5.")))
       ),
       br(),
       
@@ -257,7 +257,7 @@ ui <- fluidPage(
                   selected = "Off"),
       helpText(tags$small(tags$em(
         "Samples a single growth-vigor factor: larger-than-nominal L∞ is paired with slower K,",
-        "and vice versa, preserving the Beverton-Holt L∞ × K relationship.",
+        "and vice versa, keeping L∞ × K at its nominal value, since L∞ and K are negatively correlated among populations (Helser and Lai 2004).",
         "Low = 10%, Medium = 20%, High = 30% CV on the growth-vigor factor.",
         "Different from Growth CV, which controls within-population size variability.",
         "Rebuilds growth structures per sample — slower than mortality uncertainty."
@@ -514,10 +514,11 @@ ui <- fluidPage(
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
                  shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285. (Stock, quality, preferred, memorable and trophy lengths for every species preset.)"),
                  shiny::tags$p("Harford, W.J., S.R. Sagarese, and M. Karnauskas. 2019. Coping with information gaps in stock productivity for rebuilding and achieving maximum sustainable yield for grouper-snapper fisheries. Fish and Fisheries 20:303-321. (40% SPR target.)"),
-                 shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416. (Negative correlation of L-infinity and K among populations; slower growth of northern Largemouth Bass.)"),
+                 shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416. (Negative correlation of L-infinity and K among populations, used for the growth presets and growth uncertainty; slower growth of northern Largemouth Bass.)"),
                  shiny::tags$p("Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E. Hightower. 2015. Estimating regional fishing mortality for freshwater systems: a Florida Largemouth Bass example. North American Journal of Fisheries Management 35:681-689. (Source for sigmoid Largemouth Bass capture: rates did not differ between 350 to 500 mm and longer fish.)"),
                  shiny::tags$p("Lorenzen, K. 2022. Size- and age-dependent natural mortality in fish populations: biology, models, implications, and a generalized length-inverse mortality paradigm. Fisheries Research 255:106454. (Length-inverse natural mortality.)"),
                  shiny::tags$p("Lorenzen, K. and K. Enberg. 2002. Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons. Proceedings of the Royal Society of London B 269:49-54. (Source of the 1.11 tau that Ahrens et al. 2020 used for density-dependent growth.)"),
+                 shiny::tags$p("Myers, R.A., K.G. Bowen, and N.J. Barrowman. 1999. Maximum reproductive rate of fish at low population sizes. Canadian Journal of Fisheries and Aquatic Sciences 56:2404-2419. (Median steepness by species.)"),
                  shiny::tags$p("Miranda, L.E., and B.S. Dorr. 2000. Size selectivity of crappie angling. North American Journal of Fisheries Management 20:706-710. (Source of the default crappie dome.)"),
                  shiny::tags$p("Neumann, R.M., C.S. Guy, and D.W. Willis. 2012. Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L. Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition. American Fisheries Society, Bethesda, Maryland. (PSD terminology.)"),
                  shiny::tags$p("Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno. 2026. FSA: Simple Fisheries Stock Assessment Methods. R package version 0.10.2. ",
