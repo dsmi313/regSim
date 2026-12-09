@@ -69,8 +69,10 @@
 #               sensitivity setting, slow growth (stochastic runs)
 #   FigS19.png  the same, moderate growth
 #   FigS20.png  the same, fast growth
-#   sensitivity_overview.png  change in each regulation's benefit under each
-#               sensitivity setting
+#   FigS21.png  memorable and trophy fish left against years open to harvest,
+#               every block at its middle exploitation rate (stochastic runs)
+#   sensitivity_overview.png  change from the main settings in each
+#               regulation's % gain over no regulation
 # Tables (same folder):
 #   deterministic_results.csv                 every deterministic run (catch
 #                                             rate U and Ueff 0 to 100%)
@@ -154,8 +156,9 @@ if (make_main) {
   save_fig(fig_change(res),                  "Fig4.png",  9, 11)
   save_fig(fig_lmb_discard(res),             "Fig5.png",  9, 13.5)
   save_fig(fig_exposure(res, grid$exposure), "Fig6.png",  9, 6.9)
-  # Every species and Largemouth Bass release share, middle Ueff of each
-  save_fig(fig_exposure_all(res, grid$exposure), "FigS21.png", 8, 10)
+  # Kept for Figure S21 (made with the stochastic runs below): the numbers
+  # with no fishing and the years open to harvest
+  s21_ref <- list(res = res[res$U == 0, , drop = FALSE], exposure = grid$exposure)
 
   # Every deterministic run (catch rate U and its Ueff) and the years open to
   # harvest before memorable and trophy length
@@ -174,13 +177,16 @@ if (make_main) {
 
 # ── Supplement, Figures S1 to S6 (violins), and Figure 7 ────────────────────
 # One results file in memory at a time. Each species gets its two violin
-# figures (SPR and YPR; PSD, MPR and TPR); the columns Figure 7 needs are kept.
+# figures (SPR and YPR; PSD, MPR and TPR); the columns Figure 7 needs are kept,
+# and for Figure S21 the memorable and trophy fish at each block's middle
+# exploitation rate.
 main_files <- c(lmb_south     = "scripts/lmb_sim_results.rds",
                 walleye       = "scripts/walleye_sim_results_dome.rds",
                 white_crappie = "scripts/crappie_sim_results_dome.rds")
 risk_cols <- c("species", "scenario", "growth_preset", "U", "Ueff", "release_legal", "SPR")
 risk_sims <- list()
 risk_cv   <- list()
+s21_sims  <- list()
 main_summary <- list()
 s_num <- 0
 for (sp in fig_species) {
@@ -199,11 +205,19 @@ for (sp in fig_species) {
       save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
   }
   risk_sims[[sp]] <- d[risk_cols]
+  mids <- vapply(blocks_in(d)$release[blocks_in(d)$species == sp],
+                 function(r) block_targets(sp, r)[2], 0)
+  s21_sims[[sp]] <- d[vapply(d$Ueff, function(u) any(abs(u - mids) < 1e-6), TRUE),
+                      c(risk_cols[risk_cols != "SPR"], "growth_cv", "MPR", "TPR")]
   rm(d)
   invisible(gc())
 }
 risk_sims <- bind_rows(risk_sims)
 if (make_main) save_fig(fig_spr_risk(risk_sims), "Fig7.png", 9, spr_risk_height(risk_sims))
+# Memorable and trophy fish left against years open to harvest, every block
+if (make_main) save_fig(fig_exposure_stoch(bind_rows(s21_sims), s21_ref$res, s21_ref$exposure),
+                        "FigS21.png", 8, 10)
+rm(s21_sims)
 risk_prob <- list(mutate(spr_risk_prob(risk_sims), setting = "Main"),
                   bind_rows(risk_cv) |>
                     mutate(setting = paste("Growth CV", format(growth_cv, nsmall = 2))) |>

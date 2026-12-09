@@ -164,23 +164,29 @@ same settings.
 below 30% under the main settings and each sensitivity setting, at slow (S18),
 moderate (S19) and fast (S20) growth.
 
-**Figure S21.** [FigS21.png] As Figure 6, for every species and Largemouth
-Bass release share (rows) at the middle effective exploitation rate of each:
-Largemouth Bass at 55% (U = 11.3%) and 90% release (U = 2.5%), Walleye
-(U = 30%) and White Crappie (U = 50%). Memorable (left) and trophy
-(right) lengths are given in each panel. For Largemouth Bass, runs with
+**Figure S21.** [FigS21.png] As Figure 6, from the stochastic runs, for
+every species and Largemouth Bass release share (rows) at the middle
+effective exploitation rate of each: Largemouth Bass at 55% (U = 11.3%) and
+90% release (U = 2.5%), Walleye (U = 30%), and White Crappie (U = 50%).
+Points are the mean over the replicates of the fish left, as a percentage of
+the number with no fishing (deterministic run, same settings), and vertical
+bars span the 2.5% to 97.5% quantiles of the replicates; the fits and r use
+the means. Memorable (left) and trophy (right) lengths are given in each
+panel. For Largemouth Bass, runs with
 discard mortality D = 0.05 (darker colors, solid line) and D = 0.30 (lighter
 colors, dotted line) are fitted separately, since discard deaths are not
 counted in years vulnerable to harvest; no regulation was run at D = 0.05
 only. All rows share both axes.
 
-**Sensitivity overview.** [sensitivity_overview.png] Change in each
-regulation's benefit under each sensitivity setting, from its benefit under
-the main settings, at the middle exploitation rate. For each output, benefit
-is 100 x (regulated / no regulation - 1), with no regulation under the same
-settings, release share and capture rate; the change is in percentage points.
-A positive change means a larger relative response, not necessarily a better
-management outcome.
+**Sensitivity overview.** [sensitivity_overview.png] Change from the main
+settings in each regulation's % gain over no regulation, under each
+sensitivity setting, at the middle exploitation rate. For each output, the
+gain is 100 x (regulated / no regulation - 1), with no regulation under the
+same settings, release share and capture rate; the change is in percentage
+points. A positive change means a larger relative response, not necessarily a
+better management outcome. With no dome, SPR is lower under every regulation,
+but under the harvest slots and the 305-mm maximum length limit it falls less
+than under no regulation, so their gain over no regulation grows.
 
 **Sensitivity-run violins.** [supplementary/<run>_<species>_spr_ypr.png and
 <run>_<species>_psd_mpr_tpr.png; listed in supplementary/figure_index.csv]
