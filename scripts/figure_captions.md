@@ -8,18 +8,18 @@ in brackets.
 Lengths used below: memorable length (Largemouth Bass 510 mm, Walleye
 630 mm, White Crappie 300 mm) and trophy length (630, 760 and 380 mm).
 
-Exploitation is shown as the effective rate, Ueff: fish harvested over the
-legal fish anglers could catch. Each year anglers catch a share U of fully
-vulnerable fish and release a share of the legal fish they catch by choice,
-so Ueff = U x (1 - release share). Largemouth Bass were simulated at
-catch rates of 10, 25 and 50% with 55% of legal fish released (Ueff 4.5, 11.3
-and 22.5%) and with 90% released (Ueff 1.0, 2.5 and 5.0%). Walleye and White
-Crappie were simulated with 10% released, at Ueff 15, 30 and 50% (Walleye)
-and 30, 50 and 70% (White Crappie). Figures that show several species have
-four blocks: Largemouth Bass at 55% release, Largemouth Bass at 90% release,
-Walleye, and White Crappie. Every block compares regulations with no
-regulation at the same release share and catch rate. Ueff values are given
-to one decimal.
+Exploitation is shown as the exploitation rate U: fish harvested over the
+legal fish anglers could catch. Each year anglers catch a share U0 of fully
+vulnerable fish (the capture rate) and release a share of the legal fish they
+catch by choice, so U = U0 x (1 - release share) (notation of Allen et al.
+2009). Largemouth Bass were simulated at capture rates of 10, 25 and 50% with
+55% of legal fish released (U 4.5, 11.3 and 22.5%) and with 90% released (U
+1.0, 2.5 and 5.0%). Walleye and White Crappie were simulated with 10%
+released, at U 15, 30 and 50% (Walleye) and 30, 50 and 70% (White Crappie).
+Figures that show several species have four blocks: Largemouth Bass at 55%
+release, Largemouth Bass at 90% release, Walleye, and White Crappie. Every
+block compares regulations with no regulation at the same release share and
+capture rate. U values are given to one decimal.
 
 ## Main figures
 
@@ -46,14 +46,14 @@ regulation; the Largemouth Bass protected slot leaves fish below 305 mm and
 above 508 mm open to harvest.
 
 **Figure 2.** [Fig2.png] Spawning potential ratio (SPR) against yield per
-recruit (YPR, kg) for each regulation as Ueff rises from 0 to its largest
+recruit (YPR, kg) for each regulation as U rises from 0 to its largest
 value (every fully vulnerable fish caught), for Largemouth Bass at 55% and at
 90% release, Walleye and White Crappie (blocks, top to bottom) at slow,
 moderate and fast growth. Each curve starts at SPR = 100% and zero yield.
 Runs are deterministic (constant recruitment), so values are per-recruit
 expectations. The filled circle on each curve marks the middle exploitation
-rate of the stochastic runs: Ueff 11.3% (Largemouth Bass, 55% release), 2.5%
-(Largemouth Bass, 90% release; both a catch rate of 25%), 30% (Walleye) and
+rate of the stochastic runs: U 11.3% (Largemouth Bass, 55% release), 2.5%
+(Largemouth Bass, 90% release; both a capture rate of 25%), 30% (Walleye) and
 50% (White Crappie). Largemouth Bass regulations are shown at discard
 mortality (D) 0.05 (solid) and 0.30 (dashed); one legend serves both
 Largemouth Bass rows. The dashed horizontal line marks 30% SPR. Curves and
@@ -62,30 +62,30 @@ tradeoff their curves overlap.
 
 **Figure 3.** [Fig3.png] Walleye egg production under each regulation at
 slow, moderate and fast growth. (A) Eggs per recruit in each 10-mm length
-class (thousands), unfished (gray) and at Ueff = 30% (lines). The dotted line
+class (thousands), unfished (gray) and at U = 30% (lines). The dotted line
 marks L50 (451 mm) and the shaded area the lengths of mega-spawners, fish at
 least 10% longer than the optimum length (Lopt, the length at which an
 unfished cohort's biomass peaks; Froese 2004). The bars beneath, on the same
 length axis, are the lengths each regulation leaves open to harvest. (B) Eggs
-from mega-spawners as a percentage of unfished against Ueff. (C)
+from mega-spawners as a percentage of unfished against U. (C)
 Mega-spawners as a percentage of stock-length and longer fish in the
-population against Ueff; the gray band and the dashed line mark the values
+population against U; the gray band and the dashed line mark the values
 Froese (2004) gave for mega-spawners as a percentage of the catch, when the
 catch mirrors the stock's size structure (30-40% a healthy age structure,
 below 20% a matter of concern), shown here as a reference for the
-population. Vertical lines in B and C mark Ueff = 15, 30 and 50%.
+population. Vertical lines in B and C mark U = 15, 30 and 50%.
 
 **Figure 4.** [Fig4.png] Change in SPR, YPR, memorable-size fish per 100
 recruits (MPR) and trophy-size fish per 100 recruits (TPR) under each
 regulation relative to no regulation at the same release share and catch
-rate, at the middle exploitation rate of each block: Ueff 11.3% (Largemouth
-Bass, 55% release), 2.5% (Largemouth Bass, 90% release; both a catch rate of
+rate, at the middle exploitation rate of each block: U 11.3% (Largemouth
+Bass, 55% release), 2.5% (Largemouth Bass, 90% release; both a capture rate of
 25%), 30% (Walleye) and 50% (White Crappie). Points are growth rates. The
 horizontal axis is on a log scale, so a halving and a doubling are the same
 distance from 0%, and each output has the same axis in every block.
 
 **Figure 5.** [Fig5.png] Largemouth Bass gains over no regulation against
-Ueff at slow, moderate and fast growth, with (A) 55% and (B) 90% of legal
+U at slow, moderate and fast growth, with (A) 55% and (B) 90% of legal
 fish released: memorable-size fish per 100 recruits (top), SPR in percentage
 points (middle) and yield per recruit in kg (bottom; below 0 is a loss),
 under the 305-mm minimum length limit and the 305-508 mm protected slot at
@@ -93,13 +93,13 @@ discard mortality 0.05 (solid) and 0.30 (dashed). Each output has the same
 vertical scale in A and B. Allen et al. (2008) found that discard mortality
 would not negate the benefit of lower exploitation unless it was 0.3 or
 higher. Vertical lines mark the effective rates of the stochastic runs and the
-largest Ueff (every fully vulnerable fish caught).
+largest U (every fully vulnerable fish caught).
 
 **Figure 6.** [Fig6.png] White Crappie memorable-size (top) and trophy-size
 (bottom) fish left in the population, as a percentage of the number with no
 fishing, against the
 years a fish is vulnerable to harvest before it reaches that length, at
-Ueff = 30, 50 and 70% (columns). Years vulnerable is the mean, over the fish
+U = 30, 50 and 70% (columns). Years vulnerable is the mean, over the fish
 that reach the length with natural mortality only, of the years spent at
 harvestable lengths, each year weighted by harvest vulnerability. Colors are
 regulations and shapes growth rates. The vertical axis is on a log scale, so
@@ -111,7 +111,7 @@ vulnerable and the log of the percentage left.
 stochastic replicates whose SPR (mean over the final 50 simulated years) is
 below 30%, for each regulation, growth rate and exploitation rate, in four
 blocks (Largemouth Bass at 55% and at 90% release, Walleye, White Crappie),
-each labeled with its own Ueff values. The line beside each regulation is its
+each labeled with its own U values. The line beside each regulation is its
 color and line type in Figure 2.
 
 ## Violin figures (stochastic runs)
@@ -166,8 +166,8 @@ moderate (S19) and fast (S20) growth.
 
 **Figure S21.** [FigS21.png] As Figure 6, for every species and Largemouth
 Bass release share (rows) at the middle effective exploitation rate of each:
-Largemouth Bass at 55% (Ueff = 11.3%) and 90% release (Ueff = 2.5%), Walleye
-(Ueff = 30%) and White Crappie (Ueff = 50%). Memorable (left) and trophy
+Largemouth Bass at 55% (U = 11.3%) and 90% release (U = 2.5%), Walleye
+(U = 30%) and White Crappie (U = 50%). Memorable (left) and trophy
 (right) lengths are given in each panel. For Largemouth Bass, runs with
 discard mortality D = 0.05 (darker colors, solid line) and D = 0.30 (lighter
 colors, dotted line) are fitted separately, since discard deaths are not
@@ -178,7 +178,7 @@ only. All rows share both axes.
 regulation's benefit under each sensitivity setting, from its benefit under
 the main settings, at the middle exploitation rate. For each output, benefit
 is 100 x (regulated / no regulation - 1), with no regulation under the same
-settings, release share and catch rate; the change is in percentage points.
+settings, release share and capture rate; the change is in percentage points.
 A positive change means a larger relative response, not necessarily a better
 management outcome.
 

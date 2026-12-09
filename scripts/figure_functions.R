@@ -11,10 +11,12 @@
 # species have one block per row of fig_blocks: Largemouth Bass at 55%
 # release, Largemouth Bass at 90% release, Walleye, then White Crappie. Each
 # block compares its regulations with no regulation at the same release share
-# and catch rate, so the two bass blocks are matched by catch rate (U 10, 25
-# and 50%) and each is labeled with its own effective exploitation rate (Ueff,
-# fish harvested over the legal fish anglers could catch). The result tables
-# keep the catch rate U as well.
+# and catch rate, so the two bass blocks are matched by catch rate and each is
+# labeled with its own exploitation rate. Notation follows Allen et al. (2009):
+# U0 is the capture rate (share of fully vulnerable fish caught each year) and
+# U the exploitation rate (fish harvested over the legal fish anglers could
+# catch), U = U0 x (1 - release share). The figures label U. In the result
+# tables the capture rate is the column U and the exploitation rate Ueff.
 #
 #   fig_inputs()           Figure 1  maturity, eggs per female, natural
 #                                    mortality and the unfished length
@@ -164,8 +166,8 @@ block_targets <- function(species_key, release)
   round(species_figs[[species_key]]$catch_U * (1 - release), 10)
 
 # One block's rows: that species and, where the results have it, that release
-# share. U becomes the effective exploitation rate (Ueff) for plotting; the
-# catch rate is kept as U_catch.
+# share. The column U becomes the exploitation rate (Ueff in the results, U in
+# the figures) for plotting; the capture rate (U0) is kept as U_catch.
 block_rows <- function(df, species_key, release) {
   d <- df[df$species == species_key, , drop = FALSE]
   if ("release_legal" %in% names(d)) {
@@ -288,7 +290,7 @@ italicize_DU <- function(x) {
   }, character(1), USE.NAMES = FALSE)
   parse(text = txt)
 }
-u_axis_title <- expression(paste("Effective exploitation rate (", U[eff], ")"))
+u_axis_title <- expression(paste("Exploitation rate (", italic(U), ")"))
 
 # Legend of a plot as a grob (works with ggplot2 before and after 3.5.0).
 legend_of <- function(p) {
@@ -329,7 +331,7 @@ end_axis <- function(mult = 0.05)
 # Exploitation-rate colors in the line figures: light to dark with Ueff, one
 # purple ramp that no regulation uses (all pass 3:1 contrast on white)
 u_colors <- function(targets)
-  setNames(c("#8073AC", "#542788", "#2D004B"), paste0("Ueff = ", u_percent(targets)))
+  setNames(c("#8073AC", "#542788", "#2D004B"), paste0("U = ", u_percent(targets)))
 
 # Regulation names without "mm", discard mortality or "Harvest"/"Protected",
 # for labels inside panels
@@ -619,7 +621,7 @@ fig_tradeoff <- function(res, blocks = blocks_in(res), nudge = FALSE) {
     d <- mutate(d, spn = b$strip)
     pts  <- dplyr::filter(d, U == midU)
     note <- data.frame(growth_f = factor(levels(droplevels(d$growth_f))[1], levels(d$growth_f)),
-                       spn = b$strip, text = paste0("Circles: Ueff = ", u_percent(midU)))
+                       spn = b$strip, text = paste0("Circles: U = ", u_percent(midU)))
     top <- i == 1; bottom <- i == n
     ggplot(d, aes(YPR, SPR)) +
       geom_hline(yintercept = 0.3, linetype = 2, colour = "grey60") +
@@ -911,7 +913,7 @@ exposure_data <- function(res, exposure, species_key, release, targets) {
     transmute(d, scenario, growth_preset, U, Dgrp, years = trophy_years, value = TPR, metric = lab_t)) |>
     mutate(metric = factor(metric, c(lab_m, lab_t)), reg = factor(scenario, cfg$scen_levels),
            growth_f = growth_factor(growth_preset),
-           Ulab = factor(paste0("Ueff = ", u_percent(U)), paste0("Ueff = ", u_percent(targets))))
+           Ulab = factor(paste0("U = ", u_percent(U)), paste0("U = ", u_percent(targets))))
   fits <- long |> group_by(metric, Ulab, Dgrp) |>
     group_modify(~ {
       m  <- lm(log(value) ~ years, data = .x)
@@ -978,7 +980,7 @@ fig_exposure_all <- function(res, exposure, blocks = fig_blocks) {
     }
     sp_name <- sub("\n.*", "", b$strip)
     rel_txt <- if (grepl("\n", b$strip)) paste0(sub(".*\n", "", b$strip), ", ") else ""
-    e$row <- sprintf("%s\n%sUeff = %s", sp_name, rel_txt, u_percent(u))
+    e$row <- sprintf("%s\n%sU = %s", sp_name, rel_txt, u_percent(u))
     e$sizes <- setNames(levels(e$long$metric), c("Memorable fish", "Trophy fish"))
     e
   })
