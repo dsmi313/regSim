@@ -53,13 +53,13 @@ for (k in names(species)) {
   # Growth (moderate preset)
   g_src <- switch(k,
     white_crappie = c("Reported", "Allen and Miranda 1995", "Mean curve of 65 lake-years (moderate); slow is mean minus 1 SD; fast is the Texas curve in Smith et al. 2025.", "Yes"),
-    black_crappie = c("Derived", "FishBase (Froese and Pauly 2024), 9 records", "Medians; t0 from the 1 record with t0.", "No"),
-    walleye = c("Derived", "Quist et al. 2003, Table A.1 (74 populations), and 44 FishBase records", "Medians of 118 records; t0 from 108 records with t0.", "Yes"),
+    black_crappie = c("Derived", "FishBase (Froese and Pauly 2024), 9 records", "Medians; t0 from the 1 record with t0. Records match FishBase_Raw.xlsx.", "Yes"),
+    walleye = c("Derived", "Quist et al. 2003, Table A.1 (74 populations), and 44 FishBase records", "Medians of 118 records; t0 from 108 records with t0. The 46 FishBase records match FishBase_Raw.xlsx; 2 duplicate Quist populations and are left out.", "Yes"),
     lmb_north = c("Derived", "Beamesderfer and North 1995, Table A.2 state means, plus single-lake fits (inst/extdata/lmb_growth_presets.xlsx)", "Median of 26 northern records (above 37 N); t0 from free-t0 refits of Table A.1 (25 records).", "Yes"),
     lmb_south = c("Derived", "Beamesderfer and North 1995, Table A.2; Porak et al. 1986 (six Florida lakes, refit); Pullen 2024; NCWRC surveys of Lake Rhodhiss and Glenville Reservoir; Allen and Pine 2000 high-productivity curve", "Median of 21 southern records (37 N or below); t0 from 22 records.", "Yes"),
-    smb = c("Derived", "FishBase (Froese and Pauly 2024), 23 records", "Medians; t0 from the 7 records with t0.", "No"),
-    channel_catfish = c("Derived", "FishBase (Froese and Pauly 2024), 16 records", "Medians; t0 from the 13 records with t0.", "No"),
-    blue_catfish = c("Derived", "FishBase (Froese and Pauly 2024), 9 records", "Medians; t0 from the 8 records with t0.", "No"))
+    smb = c("Derived", "FishBase (Froese and Pauly 2024), 23 records", "Medians; t0 from the 7 records with t0. Records match FishBase_Raw.xlsx.", "Yes"),
+    channel_catfish = c("Derived", "FishBase (Froese and Pauly 2024), 16 records", "Medians; t0 from the 13 records with t0. Records match FishBase_Raw.xlsx.", "Yes"),
+    blue_catfish = c("Derived", "FishBase (Froese and Pauly 2024), 9 records", "Medians; t0 from the 8 records with t0. Records match FishBase_Raw.xlsx.", "Yes"))
   r[[3]] <- row(k, "L-infinity", p$linf, "mm", g_src[1], g_src[2], g_src[3], g_src[4])
   r[[4]] <- row(k, "K", p$vbk, "per year", g_src[1], g_src[2], g_src[3], g_src[4])
   r[[5]] <- row(k, "t0", p$t0, "years", g_src[1], g_src[2], g_src[3], g_src[4])
