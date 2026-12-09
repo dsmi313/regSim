@@ -1,0 +1,190 @@
+# Where every species default in the regSim app comes from.
+#
+# Values are read from get_species_preset() and the app's starting inputs, so
+# the table always matches the code. Sources, basis, and checks are written
+# out below, one row per parameter. Writes analysis/defaults_sources.csv.
+#
+# Basis:
+#   Reported   = the number as printed in the source
+#   Derived    = calculated from published numbers (the calculation is named)
+#   Borrowed   = taken from another species or study area
+#   Assumption = a model setting with no source behind the number
+# Checked: "Yes" = the number was compared with the source's text or table;
+#   "No" = not yet compared; "n/a" = an assumption.
+
+devtools::load_all(quiet = TRUE)
+
+species <- c(white_crappie = "White Crappie", black_crappie = "Black Crappie",
+             walleye = "Walleye", lmb_north = "Largemouth Bass (North)",
+             lmb_south = "Largemouth Bass (South)", smb = "Smallmouth Bass",
+             channel_catfish = "Channel Catfish", blue_catfish = "Blue Catfish")
+
+# App starting values that do not change with species (inst/shiny/app.R)
+app_start <- list(exploitation = 0.34, harvlim = 254, dismort = 0.09,
+                  R0 = 10000, growth_cv = 0.15)
+
+row <- function(key, parameter, value, units, basis, source, notes = "", checked = "No") {
+  data.frame(Species = species[[key]], Parameter = parameter, Default = format(value, scientific = abs(value) < 1e-3 & value != 0),
+             Units = units, Basis = basis, Source = source, Notes = notes,
+             Checked = checked, stringsAsFactors = FALSE)
+}
+
+fishbase_wl <- "FishBase median weight-length relationship (Froese and Pauly 2024)"
+then_m <- "Then et al. 2015 modified Pauly length equation without temperature, FSA::metaM(method = \"PaulyLNoT\"), from the moderate growth curve"
+
+out <- list()
+for (k in names(species)) {
+  p <- get_species_preset(k)
+  r <- list()
+
+  # Weight-length
+  wl_src <- switch(k,
+    white_crappie = c("Reported", "Smith et al. 2025, Table 1", "Smith et al. give a = 2.410e-6 and b = 3.375; the app rounds b to 3.38.", "Yes"),
+    c("Reported", fishbase_wl, "Medians not yet compared with the FishBase records.", "No"))
+  r[[1]] <- row(k, "Weight-length a", p$wl_a, "W in g, L in mm", wl_src[1], wl_src[2], wl_src[3], wl_src[4])
+  r[[2]] <- row(k, "Weight-length b", p$wl_b, "none", wl_src[1], wl_src[2], wl_src[3], wl_src[4])
+
+  # Growth (moderate preset)
+  g_src <- switch(k,
+    white_crappie = c("Reported", "Allen and Miranda 1995", "Mean curve of 65 lake-years (moderate); slow is mean minus 1 SD; fast is the Texas curve in Smith et al. 2025.", "Yes"),
+    black_crappie = c("Derived", "FishBase (Froese and Pauly 2024), 9 records", "Medians; t0 from the 1 record with t0.", "No"),
+    walleye = c("Derived", "Quist et al. 2003, Table A.1 (74 populations), and 44 FishBase records", "Medians of 118 records; t0 from 108 records with t0.", "Yes"),
+    lmb_north = c("Derived", "Beamesderfer and North 1995, Table A.2 state means, plus single-lake fits (inst/extdata/lmb_growth_presets.xlsx)", "Median of 26 northern records (above 37 N); t0 from free-t0 refits of Table A.1 (25 records).", "Yes"),
+    lmb_south = c("Derived", "Beamesderfer and North 1995, Table A.2; Porak et al. 1986 (six Florida lakes, refit); Pullen 2024; NCWRC surveys of Lake Rhodhiss and Glenville Reservoir; Allen and Pine 2000 high-productivity curve", "Median of 21 southern records (37 N or below); t0 from 22 records.", "Yes"),
+    smb = c("Derived", "FishBase (Froese and Pauly 2024), 23 records", "Medians; t0 from the 7 records with t0.", "No"),
+    channel_catfish = c("Derived", "FishBase (Froese and Pauly 2024), 16 records", "Medians; t0 from the 13 records with t0.", "No"),
+    blue_catfish = c("Derived", "FishBase (Froese and Pauly 2024), 9 records", "Medians; t0 from the 8 records with t0.", "No"))
+  r[[3]] <- row(k, "L-infinity", p$linf, "mm", g_src[1], g_src[2], g_src[3], g_src[4])
+  r[[4]] <- row(k, "K", p$vbk, "per year", g_src[1], g_src[2], g_src[3], g_src[4])
+  r[[5]] <- row(k, "t0", p$t0, "years", g_src[1], g_src[2], g_src[3], g_src[4])
+
+  # Natural mortality
+  m_src <- if (k %in% c("lmb_north", "lmb_south", "smb")) {
+    c("Reported", "Beamesderfer and North 1995, Table 2",
+      if (k == "smb") "Mean of 29 Smallmouth Bass populations (median 0.39). Fixed, not tied to growth: B&N found no relationship between M and growth, and Pauly's (1980) M ran 23-35% below their averages." else
+        "Mean of 40 Largemouth Bass populations (median 0.42). Fixed, not tied to growth: B&N found no relationship between M and growth, and Pauly's (1980) M ran 23-35% below their averages.", "Yes")
+  } else c("Derived", then_m, "Changes with the growth scenario.", "Yes")
+  r[[6]] <- row(k, "Natural mortality M", p$nat_mort, "per year (instantaneous)", m_src[1], m_src[2], m_src[3], m_src[4])
+
+  # Recruitment CV
+  cv_src <- switch(k,
+    white_crappie = c("Derived", "Allen and Pine 2000", "Mean recruitment CV of 82% across 14 White Crappie populations, rounded to 0.8 (also used by Smith et al. 2025).", "Yes"),
+    black_crappie = c("Borrowed", "Allen and Pine 2000 (White Crappie)", "White Crappie value applied to Black Crappie.", "Yes"),
+    walleye = c("Derived", "Isermann 2007, Table 2", "Recruitment CV averaged 112% across 20 Walleye populations, rounded to 1.1.", "Yes"),
+    lmb_north = , lmb_south = c("Reported", "Beamesderfer and North 1995", "Recruitment SD of 50% of the mean in their variable-recruitment runs. Allen and Pine 2000 report a mean of 66% (13 populations).", "Yes"),
+    c("Assumption", "None", "No source found for this species.", "n/a"))
+  r[[7]] <- row(k, "Recruitment CV", p$rec_cv, "CV", cv_src[1], cv_src[2], cv_src[3], cv_src[4])
+
+  # Maximum age
+  amax_src <- if (k == "white_crappie") c("Reported", "Smith et al. 2025, Table 1", "Ages 1 to 8 modeled.", "Yes") else
+    if (k == "black_crappie") c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes") else
+    c("Assumption", "None", if (k %in% c("lmb_north", "lmb_south")) "Beamesderfer and North 1995 simulated to age 15." else "No source found.", "n/a")
+  r[[8]] <- row(k, "Maximum age", p$amax, "years", amax_src[1], amax_src[2], amax_src[3], amax_src[4])
+
+  # Capture
+  cap_src <- switch(k,
+    white_crappie = c("Reported", "Smith et al. 2025, Table 1", "", "Yes"),
+    black_crappie = c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes"),
+    walleye = c("Reported", "Allen et al. 2013, Table 1", "", "Yes"),
+    lmb_north = , lmb_south = c("Reported", "Allen et al. 2008", "200-mm capture length in their model.", "Yes"),
+    c("Assumption", "None", "No source found.", "n/a"))
+  r[[9]] <- row(k, "50% capture length", p$capsize, "mm", cap_src[1], cap_src[2], cap_src[3], cap_src[4])
+  r[[10]] <- row(k, "Capture spread", 10, "% of 50% capture length",
+                 if (k == "walleye") "Reported" else "Borrowed", "Allen et al. 2013, Table 1",
+                 "r = 10% of the 50% capture length (17.5 at 175 mm and 30 at 300 mm in their table).", "Yes")
+
+  # Dome
+  dome_src <- switch(k,
+    white_crappie = , black_crappie = c("Derived", "Miranda and Dorr 2000, Table 2 logistic fits",
+      "Return rate is 99% of peak at about 298 (White) and 307 mm (Black) and 50% at 347 and 369 mm; one rounded shape for both crappies.", "Yes"),
+    walleye = c("Derived", "Serns and Kempinger 1981, Table 3",
+      "Exploitation peaked at 381-431 mm, then 81% of peak at 432-507 mm and 65% at 508+ mm; the 50% length is extrapolated beyond the data.", "Yes"),
+    lmb_north = , lmb_south = c("Assumption", "Kerns et al. 2015 (no dome); Allen et al. 2008 citing Henry 2003",
+      "Dome off: capture did not differ between 350-500-mm and longer bass. Lengths are a placeholder (memorable length to L-infinity) if turned on.", "Yes"),
+    channel_catfish = c("Assumption", "None", "Dome off; placeholder. Memorable length exceeds L-infinity, so 50% is 1.2 times memorable length.", "n/a"),
+    c("Assumption", "None", "Dome off; placeholder (memorable length to L-infinity).", "n/a"))
+  r[[11]] <- row(k, "Dome on", as.integer(isTRUE(p$dome_on)), "1 = on", dome_src[1], dome_src[2], dome_src[3], dome_src[4])
+  r[[12]] <- row(k, "Dome decline begins", p$dome_start, "mm", dome_src[1], dome_src[2], dome_src[3], dome_src[4])
+  r[[13]] <- row(k, "Dome 50% length", p$dome_half, "mm", dome_src[1], dome_src[2], dome_src[3], dome_src[4])
+
+  # Fecundity
+  fec <- switch(k,
+    white_crappie = list(c("Derived", "Bunnell et al. 2005", "F = 0.048 L^4.30 (L in cm); 4.30 / 3.38 = 1.27.", "Yes"),
+                         c("Derived", "Bunnell et al. 2005", "0.048 L^4.30 / W^1.27 is about 220,000 at every length with this weight-length relationship.", "Yes")),
+    black_crappie = list(c("Borrowed", "Bunnell et al. 2005 (White Crappie)", "Baker and Heidinger 1994 fit 1.46 on weight from 11 females; the White Crappie exponent is kept.", "Yes"),
+                         c("Derived", "Baker and Heidinger 1994", "Matches their fit at 350 g (143,900 ova) under exponent 1.27; mean 411 ova/g; ova counted from 0.306 mm.", "Yes")),
+    walleye = list(c("Derived", "Serns 1982, Table 4; Reid 1985; Miller and Erb 2019, Table 2", "Median of 9 study-year exponents (0.947); linear fits converted to local slopes at 1 kg.", "Yes"),
+                   c("Derived", "Colby et al. 1979 compilation, Wolfert 1969, Serns 1982, and others (analysis/fecundity-maturity)", "Median of 21 population values (57,560 eggs/kg). Mixes mean eggs/kg with eggs at 1 kg.", "No")),
+    lmb_north = list(c("Derived", "Kelley 1962; Brown and Maceina 2002; Laarman and Schneider 1985", "Median of 0.86, 1.01, 0.93, and 1.06; Brown and Maceina values from their predicted eggs at 2 and 3 kg.", "Yes"),
+                     c("Derived", "Kelley 1962; Laarman and Schneider 1985", "Median of 29,232 and 66,139 eggs/kg.", "Yes")),
+    lmb_south = list(c("Derived", "Kelley 1962; Brown and Maceina 2002; Laarman and Schneider 1985", "Same exponent as the northern preset.", "Yes"),
+                     c("Derived", "Brown and Maceina 2002", "29,100 eggs at 2 kg and 43,800 at 3 kg, about 14,600 per kg.", "Yes")),
+    smb = list(c("Derived", "Latta 1975 (Clady 1970 egg counts); Hubert 1976, Table 1", "Median of 0.84 (2.5913 / 3.08) and 1.105 (log-log refit of Hubert's 33 fish).", "No"),
+               c("Derived", "Latta 1975; Hubert 1976", "Median of Clady's equation at 12 in (9,410 per kg) and Hubert's 9,394.", "No")),
+    channel_catfish = list(c("Derived", "Helm 1975", "Ova = 5,238 + 3,356 W (lb), 277 fish: power exponent 0.61 over 0.55-12.5 lb; FishBase Monongahela River length exponent gives 0.69.", "Yes"),
+                           c("Derived", "Helm 1975", "12,637 eggs at 1 kg from the linear fit.", "Yes")),
+    blue_catfish = list(c("Borrowed", "Helm 1975 (Channel Catfish)", "No Blue Catfish fecundity-size exponent found.", "Yes"),
+                        c("Reported", "Nepal and Fabrizio 2021", "Mean relative fecundity 8,863 eggs/kg (299 females), applied at 1 kg.", "Yes")))
+  r[[14]] <- row(k, "Fecundity exponent", p$fec_exp, "on weight", fec[[1]][1], fec[[1]][2], fec[[1]][3], fec[[1]][4])
+  r[[15]] <- row(k, "Eggs per kg", p$eggs_per_kg, "eggs at 1 kg", fec[[2]][1], fec[[2]][2], fec[[2]][3], fec[[2]][4])
+  r[[16]] <- row(k, "Female fraction", p$female_frac, "proportion", "Assumption", "None", "1:1 sex ratio.", "n/a")
+
+  # Maturity
+  mat <- switch(k,
+    white_crappie = list(c("Derived", "Bunnell et al. 2005; Meyer et al. 2021; Hammers and Miranda 1991", "All spring fish 18 cm or longer mature (Bunnell); 179-mm spawner cutoff (Meyer); 175 mm (Hammers and Miranda).", "Yes"),
+                         c("Reported", "Smith et al. 2025, Table 1", "", "Yes")),
+    black_crappie = list(c("Borrowed", "White Crappie sources", "No better Black Crappie data.", "Yes"),
+                         c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes")),
+    walleye = list(c("Reported", "Bozek et al. 2011, Figure 7.6", "Mean female L50 of the compiled populations.", "No"),
+                   c("Derived", "Cross-species ratio", "0.18 x L50, the median SD/L50 of species with published ogives; no Walleye slope found.", "n/a")),
+    lmb_north = , lmb_south = list(c("Derived", "Feltz 2015; Laarman and Schneider 1985, Table 1", "Feltz 227 and 235 mm (Alabama); Laarman and Schneider about 219 mm for age-2 females.", "Yes"),
+                                   c("Derived", "Feltz 2015, Figure 14", "Mean of logistic slopes h = 0.018 and 0.029; SD = 1.814 / h.", "Yes")),
+    smb = list(c("Derived", "Lake Nipissing 2020 report (Morgan), Table 5; Latta 1957; Chong et al. 2015 via FishBase", "Median of St. Marys River 270, Lake Nipissing 294, and Latta 1957 about 318 mm.", "Yes"),
+               c("Derived", "Cross-species ratio", "0.18 x L50; no Smallmouth Bass slope found.", "n/a")),
+    channel_catfish = list(c("Assumption", "None", "Kept at 356 mm; studies range 252 to 608 mm. Perry and Carver put 50% at 288 mm.", "n/a"),
+                           c("Derived", "Perry and Carver 1972", "10% and 90% mature at 203 and 374 mm.", "No")),
+    blue_catfish = list(c("Reported", "Perry and Carver 1977", "489 mm from 1,255 females, rounded to 490.", "No"),
+                        c("Derived", "Hale and Timmons 1988", "10% and 90% mature at 501 and 731 mm.", "No")))
+  r[[17]] <- row(k, "Maturity L50", p$mat_size, "mm", mat[[1]][1], mat[[1]][2], mat[[1]][3], mat[[1]][4])
+  r[[18]] <- row(k, "Maturity SD", p$mat_sd, "mm", mat[[2]][1], mat[[2]][2], mat[[2]][3], mat[[2]][4])
+
+  # Voluntary release of legal fish
+  rel <- switch(k,
+    white_crappie = , black_crappie = c("Assumption", "Driscoll and Ashe 2023, Table 13; Norman et al. 2022, Table 12", "TPWD creels show 3% (Sam Rayburn) and 6% (Lake Fork) of legal crappie released; 10% is set above both.", "Yes"),
+    walleye = c("Assumption", "Fayram 2003; Gaeta et al. 2013; TPWD creel data (D. Smith)", "No published legal release rate found; Walleye is a food fish with low voluntary release.", "Yes"),
+    lmb_north = , lmb_south = c("Derived", "Myers et al. 2008", "Legal release since 1998: 0.43-0.58 (Toledo Bend) and 0.77-0.81 (Sam Rayburn); above 0.90 at slot-limit lakes. 0.90 is the high-release scenario.", "Yes"),
+    c("Assumption", "None", "No default chosen.", "n/a"))
+  r[[19]] <- row(k, "Voluntary release (legal fish)", p$release_legal, "proportion", rel[1], rel[2], rel[3], rel[4])
+
+  # Minimum length (set by species where the preset has one)
+  if (!is.null(p$harvlim)) {
+    r[[20]] <- row(k, "Minimum harvest length", p$harvlim, "mm", "Assumption", "None",
+                   "Starting regulation scenario; the user changes it.", "n/a")
+  }
+  # Length categories
+  r[[21]] <- row(k, "Stock, quality, preferred, memorable, trophy",
+                 0, "mm", "Reported", "Gabelhouse 1984, through FSA::psdVal()", "", "Yes")
+  r[[21]]$Default <- paste(unlist(p[c("stock_size", "quality_size", "preferred_size", "memorable_size", "trophy_size")]), collapse = ", ")
+  out[[k]] <- do.call(rbind, r)
+}
+
+shared <- data.frame(
+  Species = "All species (app starting values, not reset by species)",
+  Parameter = c("Capture rate U0", "Minimum harvest length", "Discard mortality", "Unfished recruitment R0", "Growth CV"),
+  Default = c(app_start$exploitation, app_start$harvlim, app_start$dismort, app_start$R0, app_start$growth_cv),
+  Units = c("proportion", "mm", "proportion of released fish", "age-1 fish", "CV of length at age"),
+  Basis = c("Reported", "Reported", "Reported", "Reported", "Assumption"),
+  Source = c("Smith et al. 2025, Table 1", "Smith et al. 2025, Table 1", "Muoneke 1992, Table 1",
+             "Smith et al. 2025, Table 1", "None"),
+  Notes = c("Low exploitation scenario (34%).",
+            "254 mm (10 in); only species with a preset minimum length change it.",
+            "4 of 43 White Crappie died (9.3%); also used by Dotson et al. 2009 and Smith et al. 2025. Not reset when the species changes.",
+            "Population scale only.", "No source found."),
+  Checked = c("Yes", "No", "Yes", "Yes", "n/a"), stringsAsFactors = FALSE)
+
+tab <- rbind(shared, do.call(rbind, out))
+rownames(tab) <- NULL
+write.csv(tab, "analysis/defaults_sources.csv", row.names = FALSE)
+cat(nrow(tab), "rows written to analysis/defaults_sources.csv\n")
+print(table(tab$Basis))
+print(table(tab$Checked))
