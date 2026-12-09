@@ -44,7 +44,8 @@ make_rec_pattern <- function(n_years, method = "StrYC_Nth", ..., normalize = TRU
 #' \eqn{u = A F / Z}. This calls \code{rFAMS::seeMorts()} with cf = \code{U}
 #' and cm = \eqn{1 - e^{-M}} to give F, Z, A, u and v for either type.
 #'
-#' @param U Exploitation rates (regSim \code{U}, FAMS cf), each below 1.
+#' @param U Exploitation rates U, the share of legal fish harvested each year
+#'   (FAMS cf; in the app U0 x (1 - release)), each below 1.
 #' @param M Instantaneous natural mortality rates.
 #' @param type 1 or 2, the fishery type for u and v (default 2, as in
 #'   \code{rFAMS::seeMorts()}).

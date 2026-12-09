@@ -6,8 +6,9 @@
   U = U0 x (1 - release), the share of legal fish harvested. The sidebar now
   shows U for the chosen U0 and release as they change, the Results Summary
   and Compare Scenarios table report U0, release and the run's U, and the
-  `Ueff` output is labeled "Exploitation rate (U)". Column names in the
-  results (`U`, `Ueff`) are unchanged.
+  `Ueff` output is labeled "Exploitation rate (U)", and the Per Recruit
+  comparison with FAMS uses U as conditional fishing mortality (cf). Column
+  names in the results (`U`, `Ueff`) are unchanged.
 * New `harvest_exposure()`: the mean years a fish spends at lengths the
   regulation lets anglers keep before it first reaches a length, over the
   fish that reach it (natural mortality only). The app reports it for

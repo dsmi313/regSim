@@ -162,7 +162,7 @@ ui <- fluidPage(
       helpText(tags$small(tags$em("U0 = capture rate: the annual proportion of fully vulnerable fish caught, before voluntary release (notation of Allen et al. 2009)"))),
       sliderInput("exploitation", "Capture rate (U0):",
                   min = 0.0, max = 1.0, value = 0.34, step = 0.01),
-      helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares U0 with the rates in rFAMS and FAMS."))),
+      helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares the exploitation rate U with the rates in rFAMS and FAMS."))),
       sliderInput("release_legal", "Legal fish released voluntarily (%):",
                   min = 0, max = 100, value = 0, step = 5),
       selectInput("release_who", "Released fish:",
@@ -405,7 +405,7 @@ ui <- fluidPage(
                  helpText("Years open to harvest before reaching it: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches the length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release."),
                  tableOutput("reach_table"),
                  h4("Mortality rates in FAMS terms"),
-                 helpText("regSim catches U0 of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery (Ricker 1975). rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U0 and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
+                 helpText("regSim harvests a share U of the legal fish at the start of each year (the exploitation rate, U0 × (1 - release)), then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery (Ricker 1975). rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M in the sidebar. When only memorable or trophy fish are released, U is the rate over all legal fish in a run with the current settings. Deaths of released fish are not included. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
                  tableOutput("fams_table")
         ),
 
@@ -2271,10 +2271,16 @@ server <- function(input, output, session) {
                         `At the current U` = 100 * length_reach(a, lens)$n_reach,
                         `Years open to harvest before reaching it` = harvest_exposure(a, lens)$years,
                         check.names = FALSE)
+    # FAMS cf is the exploitation rate U = U0 x (1 - release); when only big
+    # fish are released, the rate over all legal fish in a deterministic run
+    r_rel <- if (is.null(input$release_legal)) 0 else input$release_legal / 100
+    who   <- if (is.null(input$release_who)) "all" else input$release_who
+    u_fams <- if (r_rel <= 0 || identical(who, "all")) input$exploitation * (1 - r_rel) else
+      tryCatch(do.call(run_population_simulation, a)$sim_df$Ueff[1], error = function(e) NA_real_)
     fams <- tryCatch(rbind(
-      cbind(Fishery = "Type 1 (regSim)", fams_mortality(input$exploitation, input$nat_mort, type = 1)),
+      cbind(Fishery = "Type 1 (regSim)", fams_mortality(u_fams, input$nat_mort, type = 1)),
       cbind(Fishery = "Type 2 (rFAMS yield per recruit)",
-            fams_mortality(input$exploitation, input$nat_mort, type = 2))),
+            fams_mortality(u_fams, input$nat_mort, type = 2))),
       error = function(e) data.frame(Note = conditionMessage(e)))
     profile_data(list(prof = per_recruit_profile(a), reach = reach, fams = fams))
   })
