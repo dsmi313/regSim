@@ -319,8 +319,9 @@ and Smith et al. (2025).
 **Muoneke and Childress 1994.** Muoneke, M.I., and W.M. Childress. 1994.
 Hooking mortality: a review for recreational fisheries. Reviews in Fisheries
 Science 2:123-156.
-Why: the 0.05 Largemouth Bass discard mortality scenario in the case-study
-script.
+Why: cited through Sylvia et al. (2021): catch-and-release mortality of
+non-tournament black bass is generally 5-10%; the 0.05 Largemouth Bass discard
+mortality scenario in the case-study script is the low end.
 
 **Myers et al. 1999.** Myers, R.A., K.G. Bowen, and N.J. Barrowman. 1999.
 Maximum reproductive rate of fish at low population sizes. Canadian Journal
@@ -479,6 +480,13 @@ reservoirs); White Crappie weight-length; maturity SD of 20 mm; 50% capture
 length of 204 mm; maximum age 8; R0 of 10,000; discard mortality 0.09; the
 low exploitation scenario (34%) behind the app's default capture rate of
 0.34 (all Table 1); the 30% SPR reference line.
+
+**Sylvia et al. 2021.** Sylvia, A., S.J. Dinsmore, and M.J. Weber. 2021.
+Tournament and non-tournament anglers have little effect on a largemouth bass
+population compared to natural mortality. Canadian Journal of Fisheries and
+Aquatic Sciences 78:1597-1610.
+Why: reports the 5-10% catch-and-release mortality of non-tournament black
+bass from Muoneke and Childress (1994).
 
 **Then et al. 2015.** Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt.
 2015. Evaluating the predictive performance of empirical estimators of

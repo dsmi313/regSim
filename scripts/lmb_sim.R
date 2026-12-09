@@ -16,9 +16,9 @@
 # (1976-1989) declining to 0.18 (1990-2003) as voluntary release increased.
 # Range here spans typical to heavily exploited systems including tournaments.
 #
-# DisMort low (0.05): typical recreational C&R with artificial lures.
-# Muoneke and Childress (1994, Reviews in Fisheries Science 2:123-156)
-# compiled hooking mortality for 32 taxa; bass on artificial lures generally <5%.
+# DisMort low (0.05): low end of the 5-10% catch-and-release mortality of
+# non-tournament black bass (Muoneke and Childress 1994, Reviews in Fisheries
+# Science 2:123-156, as cited in Sylvia et al. 2021, CJFAS 78:1597-1610).
 #
 # DisMort high (0.30): Allen, Walters, and Myers (2008) found that discard
 # mortality would not negate the benefit of lower exploitation unless it was
@@ -120,7 +120,7 @@ scen2_Harvlim     <- 305
 scen2_enable_slot <- FALSE
 scen2_slot_type   <- "harvest"
 scen2_slot_upper  <- NA_real_
-scen2_DisMort     <- 0.05   # Muoneke and Childress 1994 (<5% for artificial lures)
+scen2_DisMort     <- 0.05   # low end of 5-10% (Muoneke and Childress 1994, as cited in Sylvia et al. 2021)
 
 # Scenario 3: Minimum length 305 mm, high discard mortality
 scen3_name        <- "Min. 305 mm, D = 0.30"
@@ -138,7 +138,7 @@ scen4_Harvlim     <- 305
 scen4_enable_slot <- TRUE
 scen4_slot_type   <- "protective"
 scen4_slot_upper  <- 508
-scen4_DisMort     <- 0.05   # Muoneke and Childress 1994 (<5% for artificial lures)
+scen4_DisMort     <- 0.05   # low end of 5-10% (Muoneke and Childress 1994, as cited in Sylvia et al. 2021)
 
 # Scenario 5: Protected slot 305-508 mm, high discard mortality
 scen5_name        <- "Protected slot 305-508 mm, D = 0.30"
