@@ -20,8 +20,7 @@ species <- c(white_crappie = "White Crappie", black_crappie = "Black Crappie",
              channel_catfish = "Channel Catfish", blue_catfish = "Blue Catfish")
 
 # App starting values that do not change with species (inst/shiny/app.R)
-app_start <- list(exploitation = 0.34, harvlim = 254, dismort = 0.09,
-                  R0 = 10000, growth_cv = 0.15)
+app_start <- list(harvlim = 254, R0 = 10000, growth_cv = 0.15)
 
 row <- function(key, parameter, value, units, basis, source, notes = "", checked = "No") {
   data.frame(Species = species[[key]], Parameter = parameter, Default = format(value, scientific = abs(value) < 1e-3 & value != 0),
@@ -39,8 +38,15 @@ for (k in names(species)) {
 
   # Weight-length
   wl_src <- switch(k,
-    white_crappie = c("Reported", "Smith et al. 2025, Table 1", "Smith et al. give a = 2.410e-6 and b = 3.375; the app rounds b to 3.38.", "Yes"),
-    c("Reported", fishbase_wl, "Medians not yet compared with the FishBase records.", "No"))
+    white_crappie = c("Reported", "Smith et al. 2025, Table 1; Allen and Miranda 1995",
+                      "Smith et al. give a = 2.410e-6 and b = 3.375. The full-precision a (2.40991e-6 = 10^-5.618) is the Black Crappie value in Dotson et al. 2009, Table 1.", "Yes"),
+    black_crappie = c("Reported", "Dotson et al. 2009, Table 1", "", "Yes"),
+    walleye = c("Reported", "Allen et al. 2013, Table 1", "a = 3.52e-9 with W in kg, so 3.52e-6 with W in g.", "Yes"),
+    lmb_north = c("Borrowed", "Beamesderfer and North 1995, Table 1 (average productivity)", "A benchmark (relative weight 93); using it for the northern preset is our choice.", "Yes"),
+    lmb_south = c("Borrowed", "Beamesderfer and North 1995, Table 1 (high productivity)", "A benchmark (relative weight 100); using it for the southern preset is our choice.", "Yes"),
+    smb = c("Borrowed", "Beamesderfer and North 1995, Table 1 (average productivity)", "A benchmark (relative weight 93).", "Yes"),
+    channel_catfish = c("Reported", "Brown et al. 1995", "Standard-weight equation, log10 Ws (g) = -5.800 + 3.294 log10 TL (mm); a benchmark, not a population mean.", "Yes"),
+    blue_catfish = c("Reported", "Muoneke and Pope 1999", "Standard-weight equation, log10 Ws (g) = -6.067 + 3.400 log10 TL (mm); a benchmark, not a population mean.", "Yes"))
   r[[1]] <- row(k, "Weight-length a", p$wl_a, "W in g, L in mm", wl_src[1], wl_src[2], wl_src[3], wl_src[4])
   r[[2]] <- row(k, "Weight-length b", p$wl_b, "none", wl_src[1], wl_src[2], wl_src[3], wl_src[4])
 
@@ -71,14 +77,19 @@ for (k in names(species)) {
     white_crappie = c("Derived", "Allen and Pine 2000", "Mean recruitment CV of 82% across 14 White Crappie populations, rounded to 0.8 (also used by Smith et al. 2025).", "Yes"),
     black_crappie = c("Borrowed", "Allen and Pine 2000 (White Crappie)", "White Crappie value applied to Black Crappie.", "Yes"),
     walleye = c("Derived", "Isermann 2007, Table 2", "Recruitment CV averaged 112% across 20 Walleye populations, rounded to 1.1.", "Yes"),
-    lmb_north = , lmb_south = c("Reported", "Beamesderfer and North 1995", "Recruitment SD of 50% of the mean in their variable-recruitment runs. Allen and Pine 2000 report a mean of 66% (13 populations).", "Yes"),
+    lmb_north = , lmb_south = , smb = c("Reported", "Beamesderfer and North 1995", "Recruitment SD of 50% of the mean in their variable-recruitment runs. Allen and Pine 2000 report a mean of 66% for 13 Largemouth Bass populations.", "Yes"),
     c("Assumption", "None", "No source found for this species.", "n/a"))
   r[[7]] <- row(k, "Recruitment CV", p$rec_cv, "CV", cv_src[1], cv_src[2], cv_src[3], cv_src[4])
 
   # Maximum age
-  amax_src <- if (k == "white_crappie") c("Reported", "Smith et al. 2025, Table 1", "Ages 1 to 8 modeled.", "Yes") else
-    if (k == "black_crappie") c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes") else
-    c("Assumption", "None", if (k %in% c("lmb_north", "lmb_south")) "Beamesderfer and North 1995 simulated to age 15." else "No source found.", "n/a")
+  amax_src <- switch(k,
+    white_crappie = c("Reported", "Smith et al. 2025, Table 1", "Ages 1 to 8 modeled.", "Yes"),
+    black_crappie = c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes"),
+    walleye = c("Assumption", "None", "Bozek et al. 2011 report population maximum ages of 4 to 32 years.", "n/a"),
+    lmb_north = , smb = c("Reported", "Beamesderfer and North 1995, Table 1", "Their simulations ran to age 15.", "Yes"),
+    lmb_south = c("Assumption", "None", "Shorter than the northern 15: we assumed a shorter lifespan in warmer conditions.", "n/a"),
+    blue_catfish = c("Reported", "Hilling et al. 2018", "Oldest of 9,650 otolith-aged fish in Virginia tidal rivers.", "Yes"),
+    c("Assumption", "None", "No source found.", "n/a"))
   r[[8]] <- row(k, "Maximum age", p$amax, "years", amax_src[1], amax_src[2], amax_src[3], amax_src[4])
 
   # Capture
@@ -87,6 +98,7 @@ for (k in names(species)) {
     black_crappie = c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes"),
     walleye = c("Reported", "Allen et al. 2013, Table 1", "", "Yes"),
     lmb_north = , lmb_south = c("Reported", "Allen et al. 2008", "200-mm capture length in their model.", "Yes"),
+    smb = c("Borrowed", "Allen et al. 2008 (Largemouth Bass)", "", "Yes"),
     c("Assumption", "None", "No source found.", "n/a"))
   r[[9]] <- row(k, "50% capture length", p$capsize, "mm", cap_src[1], cap_src[2], cap_src[3], cap_src[4])
   r[[10]] <- row(k, "Capture spread", 10, "% of 50% capture length",
@@ -109,20 +121,20 @@ for (k in names(species)) {
 
   # Fecundity
   fec <- switch(k,
-    white_crappie = list(c("Derived", "Bunnell et al. 2005", "F = 0.048 L^4.30 (L in cm); 4.30 / 3.38 = 1.27.", "Yes"),
-                         c("Derived", "Bunnell et al. 2005", "0.048 L^4.30 / W^1.27 is about 220,000 at every length with this weight-length relationship.", "Yes")),
-    black_crappie = list(c("Borrowed", "Bunnell et al. 2005 (White Crappie)", "Baker and Heidinger 1994 fit 1.46 on weight from 11 females; the White Crappie exponent is kept.", "Yes"),
-                         c("Derived", "Baker and Heidinger 1994", "Matches their fit at 350 g (143,900 ova) under exponent 1.27; mean 411 ova/g; ova counted from 0.306 mm.", "Yes")),
+    white_crappie = list(c("Derived", "Bunnell et al. 2005", "F = 0.048 L^4.30 (L in cm); 4.30 / 3.375 = 1.27.", "Yes"),
+                         c("Derived", "Bunnell et al. 2005", "Mean of 0.048 L^4.30 / W^1.27 over 180-350 mm (228,719).", "Yes")),
+    black_crappie = list(c("Borrowed", "Bunnell et al. 2005 (White Crappie)", "4.30 / 3.345 = 1.29 with the Black Crappie weight-length.", "Yes"),
+                         c("Borrowed", "Bunnell et al. 2005 (White Crappie)", "Mean of 0.048 L^4.30 / W^1.29 over 180-350 mm (289,816).", "Yes")),
     walleye = list(c("Derived", "Serns 1982, Table 4; Reid 1985; Miller and Erb 2019, Table 2", "Median of 9 study-year exponents (0.947); linear fits converted to local slopes at 1 kg.", "Yes"),
                    c("Derived", "Colby et al. 1979 compilation, Wolfert 1969, Serns 1982, and others (analysis/fecundity-maturity)", "Median of 21 population values (57,560 eggs/kg). Mixes mean eggs/kg with eggs at 1 kg.", "No")),
     lmb_north = list(c("Derived", "Kelley 1962; Brown and Maceina 2002; Laarman and Schneider 1985", "Median of 0.86, 1.01, 0.93, and 1.06; Brown and Maceina values from their predicted eggs at 2 and 3 kg.", "Yes"),
                      c("Derived", "Kelley 1962; Laarman and Schneider 1985", "Median of 29,232 and 66,139 eggs/kg.", "Yes")),
     lmb_south = list(c("Derived", "Kelley 1962; Brown and Maceina 2002; Laarman and Schneider 1985", "Same exponent as the northern preset.", "Yes"),
                      c("Derived", "Brown and Maceina 2002", "29,100 eggs at 2 kg and 43,800 at 3 kg, about 14,600 per kg.", "Yes")),
-    smb = list(c("Derived", "Latta 1975 (Clady 1970 egg counts); Hubert 1976, Table 1", "Median of 0.84 (2.5913 / 3.08) and 1.105 (log-log refit of Hubert's 33 fish).", "No"),
-               c("Derived", "Latta 1975; Hubert 1976", "Median of Clady's equation at 12 in (9,410 per kg) and Hubert's 9,394.", "No")),
-    channel_catfish = list(c("Derived", "Helm 1975", "Ova = 5,238 + 3,356 W (lb), 277 fish: power exponent 0.61 over 0.55-12.5 lb; FishBase Monongahela River length exponent gives 0.69.", "Yes"),
-                           c("Derived", "Helm 1975", "12,637 eggs at 1 kg from the linear fit.", "Yes")),
+    smb = list(c("Derived", "Latta 1975 (Clady 1970 egg counts); Hubert 1976, Table 1", "Median of 0.81 (2.5913 / 3.200) and 1.105 (log-log refit of Hubert's 33 fish).", "Yes"),
+               c("Derived", "Latta 1975; Hubert 1976", "Median of Clady's equation at 12 in (11,842 per kg) and Hubert's 9,394.", "Yes")),
+    channel_catfish = list(c("Derived", "Helm 1975", "Ova = 5,238 + 3,356 W (lb), 277 fish: power exponent 0.61 over 0.55-12.5 lb; FishBase Monongahela River length exponent gives 0.69; median 0.65.", "Yes"),
+                           c("Reported", "Helm 1975", "Reported mean of 6,088 ova per lb (13,422 per kg).", "Yes")),
     blue_catfish = list(c("Borrowed", "Helm 1975 (Channel Catfish)", "No Blue Catfish fecundity-size exponent found.", "Yes"),
                         c("Reported", "Nepal and Fabrizio 2021", "Mean relative fecundity 8,863 eggs/kg (299 females), applied at 1 kg.", "Yes")))
   r[[14]] <- row(k, "Fecundity exponent", p$fec_exp, "on weight", fec[[1]][1], fec[[1]][2], fec[[1]][3], fec[[1]][4])
@@ -136,15 +148,15 @@ for (k in names(species)) {
     black_crappie = list(c("Borrowed", "White Crappie sources", "No better Black Crappie data.", "Yes"),
                          c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes")),
     walleye = list(c("Reported", "Bozek et al. 2011, Figure 7.6", "Mean female L50 of the compiled populations.", "No"),
-                   c("Derived", "Cross-species ratio", "0.18 x L50, the median SD/L50 of species with published ogives; no Walleye slope found.", "n/a")),
+                   c("Derived", "Cross-species ratio", "0.136 x L50, the median SD/L50 of species with published ogives; no Walleye slope found.", "n/a")),
     lmb_north = , lmb_south = list(c("Derived", "Feltz 2015; Laarman and Schneider 1985, Table 1", "Feltz 227 and 235 mm (Alabama); Laarman and Schneider about 219 mm for age-2 females.", "Yes"),
                                    c("Derived", "Feltz 2015, Figure 14", "Mean of logistic slopes h = 0.018 and 0.029; SD = 1.814 / h.", "Yes")),
     smb = list(c("Derived", "Lake Nipissing 2020 report (Morgan), Table 5; Latta 1957; Chong et al. 2015 via FishBase", "Median of St. Marys River 270, Lake Nipissing 294, and Latta 1957 about 318 mm.", "Yes"),
-               c("Derived", "Cross-species ratio", "0.18 x L50; no Smallmouth Bass slope found.", "n/a")),
-    channel_catfish = list(c("Assumption", "None", "Kept at 356 mm; studies range 252 to 608 mm. Perry and Carver put 50% at 288 mm.", "n/a"),
-                           c("Derived", "Perry and Carver 1972", "10% and 90% mature at 203 and 374 mm.", "No")),
-    blue_catfish = list(c("Reported", "Perry and Carver 1977", "489 mm from 1,255 females, rounded to 490.", "No"),
-                        c("Derived", "Hale and Timmons 1988", "10% and 90% mature at 501 and 731 mm.", "No")))
+               c("Derived", "Lake Nipissing 2020 report, Table 5", "10% and 90% of females mature at 268 and 319 mm.", "Yes")),
+    channel_catfish = list(c("Reported", "Perry and Carver 1972", "50% mature at 11.35 in from proportion mature = -0.8463 + 0.1186 TL (in).", "Yes"),
+                           c("Derived", "Perry and Carver 1972", "10% and 90% mature at 203 and 374 mm.", "Yes")),
+    blue_catfish = list(c("Derived", "Perry and Carver 1977; Hale and Timmons 1988", "Median of 489 mm (Louisiana, 1,255 females) and 661 mm (Kentucky Lake, 241 females).", "Yes"),
+                        c("Derived", "Hale and Timmons 1988", "Their polynomial puts 10% and 90% mature at 501 and 731 mm.", "Yes")))
   r[[17]] <- row(k, "Maturity L50", p$mat_size, "mm", mat[[1]][1], mat[[1]][2], mat[[1]][3], mat[[1]][4])
   r[[18]] <- row(k, "Maturity SD", p$mat_sd, "mm", mat[[2]][1], mat[[2]][2], mat[[2]][3], mat[[2]][4])
 
@@ -153,8 +165,23 @@ for (k in names(species)) {
     white_crappie = , black_crappie = c("Assumption", "Driscoll and Ashe 2023, Table 13; Norman et al. 2022, Table 12", "TPWD creels show 3% (Sam Rayburn) and 6% (Lake Fork) of legal crappie released; 10% is set above both.", "Yes"),
     walleye = c("Assumption", "Fayram 2003; Gaeta et al. 2013; TPWD creel data (D. Smith)", "No published legal release rate found; Walleye is a food fish with low voluntary release.", "Yes"),
     lmb_north = , lmb_south = c("Derived", "Myers et al. 2008", "Legal release since 1998: 0.43-0.58 (Toledo Bend) and 0.77-0.81 (Sam Rayburn); above 0.90 at slot-limit lakes. 0.90 is the high-release scenario.", "Yes"),
-    c("Assumption", "None", "No default chosen.", "n/a"))
+    smb = c("Borrowed", "Myers et al. 2008 (Largemouth Bass)", "Largemouth Bass value.", "Yes"),
+    c("Borrowed", "Walleye value", "Same as Walleye.", "n/a"))
   r[[19]] <- row(k, "Voluntary release (legal fish)", p$release_legal, "proportion", rel[1], rel[2], rel[3], rel[4])
+
+  u0 <- switch(k,
+    white_crappie = , black_crappie = c("Reported", "Smith et al. 2025, Table 1", "Low exploitation scenario (34%).", "Yes"),
+    walleye = c("Derived", "scripts/walleye_sim.R low scenario", "U = 0.15 / (1 - 0.10) = 0.167.", "n/a"),
+    lmb_north = , lmb_south = c("Derived", "scripts/lmb_sim.R low scenario", "U = 0.10 / (1 - 0.55) = 0.222.", "n/a"),
+    smb = c("Borrowed", "Largemouth Bass value", "", "n/a"),
+    c("Borrowed", "Walleye value", "", "n/a"))
+  r[[22]] <- row(k, "Capture rate U0", p$exploitation, "proportion", u0[1], u0[2], u0[3], u0[4])
+  dm <- switch(k,
+    white_crappie = , black_crappie = c("Reported", "Muoneke 1992, Table 1", "4 of 43 White Crappie died within 72 h (9.3%).", "Yes"),
+    walleye = c("Assumption", "Payer et al. 1989; Reeves and Bruesewitz 2007", "Within their 0 to 16% (Payer: 5% overall, 10% leeches, 0% lures; Reeves and Bruesewitz: 0% May to 12.2% July-August).", "Yes"),
+    lmb_north = , lmb_south = , smb = c("Reported", "Muoneke and Childress 1994, as cited in Sylvia et al. 2021", "Low end of 5-10% for non-tournament black bass.", "Yes"),
+    c("Borrowed", "Walleye value", "", "n/a"))
+  r[[23]] <- row(k, "Discard mortality", p$dismort, "proportion of released fish", dm[1], dm[2], dm[3], dm[4])
 
   # Minimum length (set by species where the preset has one)
   if (!is.null(p$harvlim)) {
@@ -170,17 +197,14 @@ for (k in names(species)) {
 
 shared <- data.frame(
   Species = "All species (app starting values, not reset by species)",
-  Parameter = c("Capture rate U0", "Minimum harvest length", "Discard mortality", "Unfished recruitment R0", "Growth CV"),
-  Default = c(app_start$exploitation, app_start$harvlim, app_start$dismort, app_start$R0, app_start$growth_cv),
-  Units = c("proportion", "mm", "proportion of released fish", "age-1 fish", "CV of length at age"),
-  Basis = c("Reported", "Reported", "Reported", "Reported", "Assumption"),
-  Source = c("Smith et al. 2025, Table 1", "Smith et al. 2025, Table 1", "Muoneke 1992, Table 1",
-             "Smith et al. 2025, Table 1", "None"),
-  Notes = c("Low exploitation scenario (34%).",
-            "254 mm (10 in); only species with a preset minimum length change it.",
-            "4 of 43 White Crappie died (9.3%); also used by Dotson et al. 2009 and Smith et al. 2025. Not reset when the species changes.",
+  Parameter = c("Minimum harvest length", "Unfished recruitment R0", "Growth CV"),
+  Default = c(app_start$harvlim, app_start$R0, app_start$growth_cv),
+  Units = c("mm", "age-1 fish", "CV of length at age"),
+  Basis = c("Reported", "Reported", "Assumption"),
+  Source = c("Smith et al. 2025, Table 1", "Smith et al. 2025, Table 1", "None"),
+  Notes = c("254 mm (10 in); crappie keep it, other species load their own.",
             "Population scale only.", "No source found."),
-  Checked = c("Yes", "No", "Yes", "Yes", "n/a"), stringsAsFactors = FALSE)
+  Checked = c("No", "Yes", "n/a"), stringsAsFactors = FALSE)
 
 tab <- rbind(shared, do.call(rbind, out))
 rownames(tab) <- NULL
