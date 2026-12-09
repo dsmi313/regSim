@@ -126,7 +126,7 @@ mat_sum$note[mat_sum$species %in% c("Walleye", "Smallmouth Bass")] <-
 # 3. Values used in the regSim presets, with their basis
 # ---------------------------------------------------------------------------
 basis <- list(
-  white_crappie = c("Bunnell et al. 2005: 4.30 / 3.38", "Bunnell et al. 2005, mean F / W^1.27 over 180-350 mm",
+  white_crappie = c("Bunnell et al. 2005: 4.30 / 3.375", "Bunnell et al. 2005, mean F / W^1.27 over 180-350 mm",
                     "Bunnell et al. 2005 (all >= 18 cm mature); Meyer et al. 2021 (179 mm); Hammers and Miranda 1991 (175 mm)",
                     "Smith et al. 2025"),
   black_crappie = c("Kept at the White Crappie value (Baker and Heidinger 1994 fit 1.46 from 11 fish)",

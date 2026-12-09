@@ -15,7 +15,7 @@ trophy fish caught per recruit).
 Arlinghaus. 2013. Dynamic angling effort influences the value of
 minimum-length limits to prevent recruitment overfishing. Fisheries
 Management and Ecology 20:247-257.
-Why: capture vulnerability spread of 10% of the 50% capture length.
+Why: capture vulnerability spread of 10% of the 50% capture length; Walleye weight-length coefficients used in Table 1 (weight in kg, length in mm).
 
 **Allen and Miranda 1995.** Allen, M.S., and L.E. Miranda. 1995. An
 evaluation of the value of harvest restrictions in managing crappie
@@ -52,7 +52,7 @@ bass and smallmouth bass populations in North America. North American
 Journal of Fisheries Management 15:688-704.
 Why: default natural mortality for Largemouth Bass (0.46) and Smallmouth Bass
 (0.43), the Table 2 means; the reason M is not tied to growth for black bass;
-Largemouth Bass state growth records (Table A.2) and mean lengths at age
+weight-length inputs for northern Largemouth Bass and Smallmouth Bass (average productivity) and southern Largemouth Bass (high productivity), a modeling choice; Largemouth Bass state growth records (Table A.2) and mean lengths at age
 refit for t0 (Table A.1); slower growth of northern Largemouth Bass;
 recruitment SD of 50% of the mean in their variable-recruitment runs, the
 same as the Largemouth Bass default recruitment CV of 0.5.
@@ -69,6 +69,9 @@ management, and culture of Walleye and Sauger. American Fisheries Society,
 Bethesda, Maryland.
 Why: Walleye female length at 50% maturity (451 mm, the mean in their Figure
 7.6).
+
+**Brown et al. 1995.** Brown, M.L., F. Jaramillo Jr., D.M. Gatlin III, and B.R. Murphy. 1995. A revised standard weight (Ws) equation for channel catfish. Journal of Freshwater Ecology 10:295-302.
+Why: Channel Catfish standard-weight curve (valid at 70 mm and longer).
 
 **Brown and Maceina 2002.** Brown, S.J., and M.J. Maceina. 2002. The
 influence of disparate levels of submersed aquatic vegetation on largemouth
@@ -111,7 +114,7 @@ rFAMS articles.
 Benton. 2009. Impacts of commercial gill-net bycatch and recreational
 fishing on a Florida black crappie population. North American Journal of
 Fisheries Management 29:1454-1465.
-Why: the 30% SPR reference line (recruitment overfishing).
+Why: the 30% SPR reference line and the Black Crappie weight-length coefficients used in Table 1.
 
 **Driscoll and Ashe 2023.** Driscoll, M.T., and D.E. Ashe. 2023. 2022
 fisheries management survey report: Sam Rayburn Reservoir. Texas Parks and
@@ -250,6 +253,9 @@ largemouth bass in Maine. Transactions of the American Fisheries Society
 91:23-28.
 Why: Largemouth Bass fecundity exponent and northern eggs per kg.
 
+**Kolander et al. 1993.** Kolander, T.D., D.W. Willis, and B.R. Murphy. 1993. Proposed revision of the standard weight (Ws) equation for Smallmouth Bass. North American Journal of Fisheries Management 13:398-400.
+Why: standard-weight curve adjusted by Beamesderfer and North (1995) for the Smallmouth Bass default (150 mm and longer).
+
 **Kerns et al. 2015.** Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E.
 Hightower. 2015. Estimating regional fishing mortality for freshwater
 systems: a Florida Largemouth Bass example. North American Journal of
@@ -307,6 +313,9 @@ fecundity on weight for 1989, 2004, and 2017; Red Lakes, Minnesota).
 selectivity of crappie angling. North American Journal of Fisheries
 Management 20:706-710.
 Why: dome-shaped capture for crappie (Table 2 logistic fits).
+
+**Muoneke and Pope 1999.** Muoneke, M.I., and K.L. Pope. 1999. Development and evaluation of a standard weight (Ws) equation for Blue Catfish. North American Journal of Fisheries Management 19:878-879.
+Why: Blue Catfish standard-weight curve (valid at 160 mm and longer).
 
 **Muoneke 1992.** Muoneke, M.I. 1992. Hooking mortality of white crappie,
 Pomoxis annularis Rafinesque, and spotted bass, Micropterus punctulatus

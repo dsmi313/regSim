@@ -51,7 +51,7 @@ ui <- fluidPage(
       h5("Weight-Length Relationship: W = a × L^b"),
       helpText(tags$small(tags$em("W in g, L in mm (the model converts weight to kg)"))),
       numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
-      numericInput("wl_b", "b (exponent):", value = 3.38, min = 2.5, max = 4.0, step = 0.01),
+      numericInput("wl_b", "b (exponent):", value = 3.375, min = 2.5, max = 4.0, step = 0.01),
       
       numericInput("mat_size", "Length at 50% Maturity (mm):", value = 200, min = 50, max = 800, step = 10),
       numericInput("mat_sd", "SD of Length at Maturity (mm):", value = 20, min = 1, max = 200, step = 1),
@@ -438,7 +438,7 @@ ui <- fluidPage(
                  shiny::tags$p("The model includes presets for multiple species with standardized parameters:"),
                  tags$ul(
                    tags$li(strong("White Crappie:"), "Parameters from Smith et al. (2025); slow and moderate growth from Allen and Miranda (1995), fast growth from Texas reservoirs (Smith et al. 2025)"),
-                   tags$li(strong("Black Crappie:"), "FishBase median weight-length and growth parameters"),
+                   tags$li(strong("Black Crappie:"), "Weight-length from Dotson et al. (2009); growth from FishBase"),
                    tags$li(strong("Walleye:"), "Growth from 44 FishBase records and the 74 populations in Quist et al. (2003, Table A.1)"),
                    tags$li(strong("Largemouth Bass (North) and (South):"), "Separate northern and southern growth presets (see below)"),
                    tags$li(strong("Smallmouth Bass:"), "FishBase median parameters"),
@@ -466,7 +466,7 @@ ui <- fluidPage(
                    tags$li(strong("Length bins:"), "10mm bins tracking fish by total length (TL)"),
                    tags$li(strong("Growth variability:"), "Individual variation in growth using mechanistic von Bertalanffy with coefficient of variation (CV)"),
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
-                   tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians (White Crappie from Smith et al. 2025)"),
+                   tags$li(strong("Weight-length relationships:"), "Species-specific weight-length relationships: Smith et al. (2025), Dotson et al. (2009), Allen et al. (2013), Beamesderfer and North (1995), Brown et al. (1995), and Muoneke and Pope (1999). Bass and catfish include standard-weight based curves."),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt or Ricker stock-recruitment with configurable steepness"),
                    tags$li(strong("Recruitment patterns:"), "Independent lognormal years, autocorrelated years, strong year classes from rFAMS::genRecruits(), or an uploaded series"),
                    tags$li(strong("Voluntary release:"), "A share of legal fish released by choice, dying at the discard mortality rate. Anglers catch a share U0 of fully vulnerable fish each year (the capture rate); the exploitation rate, the share of legal fish harvested, is U = U0 × (1 - release) (notation of Allen et al. 2009)"),

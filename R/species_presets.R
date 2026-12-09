@@ -37,21 +37,26 @@
 #' @export
 get_species_preset <- function(species) {
   presets <- list(
+    # W in grams and length in mm. White: Smith et al. 2025; Black: Dotson
+    # et al. 2009; Walleye: Allen et al. 2013; bass: Beamesderfer and North
+    # 1995 (north/SMB average, south high); catfish: Brown et al. 1995 and
+    # Muoneke and Pope 1999 standard weights. Standard weight is a condition
+    # benchmark; predictions below published minimum lengths are extrapolations.
     white_crappie = list(
-      wl_a = 2.40991e-6, wl_b = 3.38, mat_size = 180,
+      wl_a = 2.40991e-6, wl_b = 3.375, mat_size = 180,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.620,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       # Fecundity = 0.048 L^4.30 (L in cm; Bunnell et al. 2005, TAFS
-      # 134:607-619): 4.30 / 3.38 = 1.27, and 0.048 L^4.30 / W^1.27 is about
-      # 220,000 at every length with this weight-length relationship.
+      # 134:607-619): 4.30 / 3.375 = 1.274, rounded to 1.27, and 0.048 L^4.30 / W^1.27 is about
+      # 228,700 across 180-350 mm with this weight-length relationship.
       # Maturity: L50 180 mm. Bunnell et al. (2005) found every White Crappie
       # of 18 cm TL or longer sampled in spring mature; Meyer et al. (2021,
       # Northwest Science 95:210-224) used 179 mm as the crappie spawner cutoff;
       # Hammers and Miranda (1991, NAJFM 11:492-498) used 175 mm. SD 20 mm as
       # in Smith et al. (2025).
-      fec_exp = 1.27, eggs_per_kg = 220000, female_frac = 0.5, mat_sd = 20,
+      fec_exp = 1.27, eggs_per_kg = 228700, female_frac = 0.5, mat_sd = 20,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -59,7 +64,7 @@ get_species_preset <- function(species) {
       label = "Loaded White Crappie parameters (Smith et al. 2025)"
     ),
     black_crappie = list(
-      wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180,
+      wl_a = 2.40991e-6, wl_b = 3.345, mat_size = 180,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
@@ -78,7 +83,7 @@ get_species_preset <- function(species) {
       label = "Loaded Black Crappie parameters (FishBase median)"
     ),
     walleye = list(
-      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 451,
+      wl_a = 3.52e-6, wl_b = 3.18, mat_size = 451,
       harvlim = 356,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
@@ -104,7 +109,7 @@ get_species_preset <- function(species) {
       label = "Loaded Walleye parameters (FishBase and Quist et al. 2003 median)"
     ),
     lmb_north = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
+      wl_a = 2.75e-6, wl_b = 3.273, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -134,7 +139,7 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (North) parameters (northern growth pool median)"
     ),
     lmb_south = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
+      wl_a = 2.96e-6, wl_b = 3.273, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -160,7 +165,7 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (South) parameters (southern growth pool median)"
     ),
     smb = list(
-      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294,
+      wl_a = 4.36e-6, wl_b = 3.20, mat_size = 294,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.39), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -173,19 +178,20 @@ get_species_preset <- function(species) {
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
       rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
       # Median of two exponents: Clady (1970) via Latta (1975, MDNR FRR 1834),
-      # 2.5913 / 3.08 = 0.84 (Michigan), and a log-log refit of the 33 paired
+      # 2.5913 / 3.20 = 0.81 (Michigan), and a log-log refit of the 33 paired
       # egg counts and weights in Hubert (1976, J. Tenn. Acad. Sci. 51:142-144),
       # 1.105 (Alabama). eggs_per_kg = median of Clady's equation at 12 in
-      # (9,410 per kg with this weight-length relationship) and Hubert's 9,394.
+      # (11,843 per kg with this weight-length relationship) and Hubert's 9,394.
+      # Hubert's refit and relative fecundity remain unverified against Table 1.
       # Maturity: L50 294 mm, the median of St. Marys River 270, Lake Nipissing
       # 294 and Latta 1957 about 318. SD 53 mm = 0.18 x L50 (no Smallmouth slope found).
-      fec_exp = 0.97, eggs_per_kg = 9400, female_frac = 0.5, mat_sd = 53,
+      fec_exp = 0.96, eggs_per_kg = 10600, female_frac = 0.5, mat_sd = 53,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
     ),
     channel_catfish = list(
-      wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356,
+      wl_a = 10^(-5.8), wl_b = 3.294, mat_size = 356,
       harvlim = 305,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
@@ -194,7 +200,7 @@ get_species_preset <- function(species) {
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
       # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb and 12,637
-      # eggs at 1 kg; FishBase Monongahela River length exponent 2.2645 / 3.30
+      # eggs at 1 kg; FishBase Monongahela River length exponent 2.2645 / 3.294
       # = 0.69. Ogive spread fit to Perry and Carver (Louisiana marshes):
       # 10% and 90% mature at 203 and 374 mm, 50% at 288 mm.
       # Maturity: L50 kept at 356 (studies range 252 to 608 mm). SD 67 mm from
@@ -206,7 +212,7 @@ get_species_preset <- function(species) {
       label = "Loaded Channel Catfish parameters (FishBase median)"
     ),
     blue_catfish = list(
-      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490,
+      wl_a = 10^(-6.067), wl_b = 3.40, mat_size = 490,
       harvlim = 305,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
