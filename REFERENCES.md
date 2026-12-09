@@ -15,7 +15,8 @@ trophy fish caught per recruit).
 Arlinghaus. 2013. Dynamic angling effort influences the value of
 minimum-length limits to prevent recruitment overfishing. Fisheries
 Management and Ecology 20:247-257.
-Why: capture vulnerability spread of 10% of the 50% capture length.
+Why: capture vulnerability spread of 10% of the 50% capture length; Walleye
+weight-length (Table 1: a = 3.52e-9 with W in kg, b = 3.18).
 
 **Allen and Miranda 1995.** Allen, M.S., and L.E. Miranda. 1995. An
 evaluation of the value of harvest restrictions in managing crappie
@@ -50,7 +51,9 @@ Why: Black Crappie eggs per kg.
 Growth, natural mortality, and predicted response to fishing for largemouth
 bass and smallmouth bass populations in North America. North American
 Journal of Fisheries Management 15:688-704.
-Why: default natural mortality for Largemouth Bass (0.46) and Smallmouth Bass
+Why: black bass weight-length (Table 1: Largemouth Bass a = 2.75e-6 average
+and 2.96e-6 high productivity, b = 3.273; Smallmouth Bass a = 4.36e-6, b =
+3.200); maximum age 15 (Table 1); default natural mortality for Largemouth Bass (0.46) and Smallmouth Bass
 (0.43), the Table 2 means; the reason M is not tied to growth for black bass;
 Largemouth Bass state growth records (Table A.2) and mean lengths at age
 refit for t0 (Table A.1); slower growth of northern Largemouth Bass;
@@ -75,6 +78,12 @@ influence of disparate levels of submersed aquatic vegetation on largemouth
 bass population characteristics in a Georgia reservoir. Journal of Aquatic
 Plant Management 40:28-35.
 Why: Largemouth Bass fecundity exponent and southern eggs per kg.
+
+**Brown et al. 1995.** Brown, M.L., F. Jaramillo, Jr., D.M. Gatlin III, and
+B.R. Murphy. 1995. A revised standard weight (Ws) equation for channel
+catfish. Journal of Freshwater Ecology 10(3).
+https://doi.org/10.1080/02705060.1995.9663448
+Why: Channel Catfish weight-length, log10 Ws (g) = -5.800 + 3.294 log10 TL (mm).
 
 **Bunnell et al. 2005.** Bunnell, D.B., M.A. Scantland, and R.A. Stein. 2005.
 Testing for evidence of maternal effects among individuals and populations
@@ -181,8 +190,8 @@ Why: Walleye exploitation rates in the case-study script.
 season and maturity of blue catfish in Kentucky Lake. Proceedings of the
 Annual Conference Southeastern Association of Fish and Wildlife Agencies
 42:128-132.
-Why: spread of the Blue Catfish maturity ogive (lengths at 10%, 50% and 90%
-mature).
+Why: Blue Catfish maturity: 661 mm at 50% (half of the 575-mm median with
+Perry and Carver 1977); 10% and 90% at 501 and 731 mm give the SD of 90 mm.
 
 **Hammers and Miranda 1991.** Hammers, B.E., and L.E. Miranda. 1991.
 Comparison of methods for estimating age, growth, and related population
@@ -201,7 +210,8 @@ Why: the 40% SPR reference line (a common management target).
 catfish year classes in the upper Mississippi River and causative factors.
 Iowa Fisheries Research Technical Series 75-1.
 Why: Channel Catfish fecundity (ova on weight, 277 fish): the fecundity
-exponent for both catfishes and the Channel Catfish eggs per kg.
+exponent for both catfishes and the Channel Catfish eggs per kg (reported mean of 6,088
+ova per lb, 13,422 per kg).
 
 **Helser and Lai 2004.** Helser, T.E., and H.-L. Lai. 2004. A Bayesian
 hierarchical meta-analysis of fish growth: with an example for North
@@ -323,6 +333,11 @@ Why: cited through Sylvia et al. (2021): catch-and-release mortality of
 non-tournament black bass is generally 5-10%; the 0.05 Largemouth Bass discard
 mortality scenario in the case-study script is the low end.
 
+**Muoneke and Pope 1999.** Muoneke, M.I., and K.L. Pope. 1999. Development and
+evaluation of a standard weight (Ws) equation for blue catfish. North
+American Journal of Fisheries Management 19:878-879.
+Why: Blue Catfish weight-length, log10 Ws (g) = -6.067 + 3.400 log10 TL (mm).
+
 **Myers et al. 1999.** Myers, R.A., K.G. Bowen, and N.J. Barrowman. 1999.
 Maximum reproductive rate of fish at low population sizes. Canadian Journal
 of Fisheries and Aquatic Sciences 56:2404-2419.
@@ -395,22 +410,23 @@ bass.
 **Payer et al. 1989.** Payer, R.D., R.B. Pierce, and D.L. Pereira. 1989.
 Hooking mortality of walleyes caught on live and artificial baits. North
 American Journal of Fisheries Management 9:188-192.
-Why: Walleye discard mortality (0.10) in the case-study script.
+Why: Walleye discard mortality (0.10), the app default and the case-study script.
 
 **Perry and Carver 1972.** Perry, W.G., and D.C. Carver. 1972. Length at
 maturity and total length-collarbone length conversions for channel catfish,
 Ictalurus punctatus, and blue catfish, Ictalurus furcatus, collected from
 the marshes of southwest Louisiana. Proceedings of the Annual Conference
 Southeastern Association of Game and Fish Commissioners, pages 541-552.
-Why: spread of the Channel Catfish maturity ogive (lengths at 10% and 90%
-mature).
+Why: Channel Catfish maturity: 50% mature at 11.35 in (288 mm), and 10%
+and 90% at 203 and 374 mm.
 
 **Perry and Carver 1977.** Perry, W.G., and D.C. Carver. 1977. Length at
 maturity, total-collarbone length, and dressout for flathead catfish and
 length at maturity of blue catfish, southwest Louisiana. Proceedings of the
 Annual Conference Southeastern Association of Fish and Wildlife Agencies
 31:529-537.
-Why: Blue Catfish length at 50% maturity (490 mm).
+Why: Blue Catfish length at 50% maturity (489 mm), half of the 575-mm median
+with Hale and Timmons (1988).
 
 **Porak et al. 1986.** Porak, W., W.S. Coleman, and S. Crawford. 1986. Age,
 growth, and mortality of Florida largemouth bass utilizing otoliths.
@@ -441,7 +457,7 @@ growth presets.
 Factors influencing the hooking mortality of walleyes caught by recreational
 anglers on Mille Lacs, Minnesota. North American Journal of Fisheries
 Management 27:443-452.
-Why: Walleye discard mortality (0.10) in the case-study script.
+Why: Walleye discard mortality (0.10), the app default and the case-study script.
 
 **Reid 1985.** Reid, D.M. 1985. Effects of an episodic removal scheme on a
 walleye population. Master's thesis. Lakehead University.

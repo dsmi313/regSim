@@ -205,7 +205,9 @@ get_species_preset <- function(species) {
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
     ),
     channel_catfish = list(
-      wl_a = 1.66e-6, wl_b = 3.30, mat_size = 356,
+      # Weight-length: standard weight of Brown et al. (1995, J. Freshw. Ecol.
+      # 10(3)): log10 Ws (g) = -5.800 + 3.294 log10 TL (mm).
+      wl_a = 10^-5.800, wl_b = 3.294, mat_size = 288,
       harvlim = 305,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
@@ -213,20 +215,22 @@ get_species_preset <- function(species) {
       linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.288,
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
-      # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb and 12,637
-      # eggs at 1 kg; FishBase Monongahela River length exponent 2.2645 / 3.30
-      # = 0.69. Ogive spread fit to Perry and Carver (Louisiana marshes):
-      # 10% and 90% mature at 203 and 374 mm, 50% at 288 mm.
-      # Maturity: L50 kept at 356 (studies range 252 to 608 mm). SD 67 mm from
-      # Perry and Carver: 10% and 90% mature at 203 and 374 mm.
-      fec_exp = 0.65, eggs_per_kg = 12600, female_frac = 0.5, mat_sd = 67,
+      # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb; FishBase
+      # Monongahela River length exponent 2.2645 / 3.294 = 0.69; median 0.65.
+      # eggs_per_kg: Helm's reported mean of 6,088 ova per lb (13,422 per kg).
+      # Maturity (Perry and Carver 1972, SW Louisiana marshes): proportion
+      # mature = -0.8463 + 0.1186 TL (in), 50% at 11.35 in (288 mm); 10% and
+      # 90% at 203 and 374 mm give SD 67 mm.
+      fec_exp = 0.65, eggs_per_kg = 13400, female_frac = 0.5, mat_sd = 67,
       # Dome off; placeholder if turned on. Memorable length exceeds
       # L-infinity, so 50% is set at 1.2 times memorable length.
       dome_on = FALSE, dome_start = 710, dome_half = 852,
       label = "Loaded Channel Catfish parameters (FishBase median)"
     ),
     blue_catfish = list(
-      wl_a = 7.74e-7, wl_b = 3.41, mat_size = 490,
+      # Weight-length: standard weight of Muoneke and Pope (1999, NAJFM
+      # 19:878-879): log10 Ws (g) = -6.067 + 3.400 log10 TL (mm).
+      wl_a = 10^-6.067, wl_b = 3.400, mat_size = 575,
       harvlim = 305,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
@@ -236,10 +240,11 @@ get_species_preset <- function(species) {
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
       # Catfish females (8,863 eggs/kg; Nepal and Fabrizio 2021, NAJFM 41:S180-S194), applied at 1 kg.
-      # Ogive spread fit to Hale and Timmons (1988, Proc. SEAFWA 42:128-132):
-      # 10%, 50%, 90% mature at 501, 661, 731 mm.
-      # Maturity: L50 490 mm (Perry and Carver, Louisiana, 1,255 females: 489).
-      # SD 90 mm from Hale and Timmons (1988): 10% and 90% at 501 and 731 mm.
+      # Maturity: L50 575 mm, the median of Perry and Carver (1977, Proc.
+      # SEAFWA 31:529-537; SW Louisiana, 1,255 females: 489 mm) and Hale and
+      # Timmons (1988, Proc. SEAFWA 42:128-132; Kentucky Lake, 241 females:
+      # 661 mm). SD 90 mm from Hale and Timmons: their polynomial puts 10% and
+      # 90% mature at 501 and 731 mm.
       fec_exp = 0.65, eggs_per_kg = 8900, female_frac = 0.5, mat_sd = 90,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 890, dome_half = 1300,

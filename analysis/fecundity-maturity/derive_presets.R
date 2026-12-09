@@ -139,10 +139,10 @@ basis <- list(
   lmb_south = c("As lmb_north", "Brown and Maceina 2002, river arms", "As lmb_north", "As lmb_north"),
   smb = c("Median of Clady 1970 (via Latta 1975) and Hubert 1976", "Median of Clady 1970 at 12 in and Hubert 1976",
           "Median of St. Marys River, Lake Nipissing and Latta 1957", "Lake Nipissing, 10% and 90% mature"),
-  channel_catfish = c("Median of Helm 1975 and the Monongahela River record", "Helm 1975 at 1 kg",
-                      "Kept (studies range 252-608 mm)", "Perry and Carver, 10% and 90% mature"),
+  channel_catfish = c("Median of Helm 1975 and the Monongahela River record", "Helm 1975 reported mean (6,088 ova per lb)",
+                      "Perry and Carver 1972 (50% at 11.35 in)", "Perry and Carver, 10% and 90% mature"),
   blue_catfish = c("Borrowed from Channel Catfish (no Blue Catfish exponent found)",
-                   "Nepal and Fabrizio 2021 grand mean", "Perry and Carver, 1,255 females",
+                   "Nepal and Fabrizio 2021 grand mean", "Median of Perry and Carver 1977 (489) and Hale and Timmons 1988 (661)",
                    "Hale and Timmons 1988, 10% and 90% mature"))
 presets <- do.call(rbind, lapply(names(basis), function(k) {
   p <- get_species_preset(k)
