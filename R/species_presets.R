@@ -281,7 +281,9 @@ u0_default <- c(white_crappie = 0.34, black_crappie = 0.34, walleye = 0.167,
 
 # Default discard mortality. Crappie: 4 of 43 White Crappie died within 72 h
 # (9.3%; Muoneke 1992, Aquac. Fish. Manage. 23:87-93, Table 1). Walleye: 0.10,
-# as in scripts/walleye_sim.R (Payer et al. 1989; Reeves and Bruesewitz 2007).
+# as in scripts/walleye_sim.R: Payer et al. (1989, NAJFM 9:188-192) found 5%
+# overall (10% on leeches, 0% on lures) and Reeves and Bruesewitz (2007, NAJFM
+# 27:443-452) 0% in May to 12.2% in July-August.
 # Black bass: 0.05, the low end of the 5-10% catch-and-release mortality of
 # non-tournament black bass (Muoneke and Childress 1994, as cited in Sylvia et
 # al. 2021, CJFAS 78:1597-1610). Catfishes use the Walleye value.

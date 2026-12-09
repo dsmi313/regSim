@@ -20,11 +20,12 @@
 # ~34% at Escanaba Lake over several decades before harvest elimination.
 # Upper range represents heavily exploited systems.
 #
-# DisMort = 0.10: Payer et al. (1989, NAJFM 9:188-192) reported 5-10%
-# hooking mortality for walleye on artificial lures and leeches respectively.
-# Reeves and Bruesewitz (2007, NAJFM 27:443-452) reported 0-12% depending
-# on season and water temperature. Value of 0.10 is conservative and represents
-# warm-water open-water conditions.
+# DisMort = 0.10: Payer et al. (1989, NAJFM 9:188-192) found 5% hooking
+# mortality of walleyes released by anglers in Klawitter's Pond (10% on
+# leeches, 0% on artificial lures) and 16% in Clubhouse Pond, unadjusted for
+# natural mortality. Reeves and Bruesewitz (2007, NAJFM 27:443-452) found 0%
+# in May, below 20 C, and 12.2% in July-August at Mille Lacs. 0.10 is within
+# that range, toward the warm-water end.
 #
 # To combine with other species:
 #   all_sims <- dplyr::bind_rows(crappie_simulations_df,
@@ -105,7 +106,7 @@ set.seed(2026)
 # ── Regulation scenario parameters ───────────────────────────────────────────
 # Five regulations that differ in where harvest falls relative to length at
 # maturity (L50 451 mm). Every scenario uses 10% release mortality:
-# conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%).
+# conservative; Payer et al. 1989 (0-16%), Reeves and Bruesewitz 2007 (0-12.2%).
 
 # Scenario 1: No regulation. Every fish caught can be harvested, so nothing
 # is released and release mortality has no effect. Reference regulation for
