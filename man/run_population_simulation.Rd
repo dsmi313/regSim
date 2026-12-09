@@ -63,10 +63,12 @@ array; a single \code{L x L} matrix applied to every age is also accepted.}
 
 \item{rec_cv}{Recruitment coefficient of variation. \code{0} is deterministic.}
 
-\item{U}{Annual catch rate: the share of fully vulnerable fish caught each
-year. Legal fish not released are harvested, so with voluntary release
-(\code{release_legal}) effective exploitation is about
-\code{U * (1 - release_legal)} (reported as \code{Ueff}).}
+\item{U}{Annual capture rate (U0 in the app and manuscript, after Allen et
+al. 2009): the share of fully vulnerable fish caught each year. Legal fish
+not released are harvested, so with voluntary release
+(\code{release_legal}) the exploitation rate is
+\code{U * (1 - release_legal)} (reported as \code{Ueff}; U in the app
+and manuscript).}
 
 \item{DisMort}{Discard (release) mortality rate.}
 

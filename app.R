@@ -49,7 +49,7 @@ ui <- fluidPage(
                   selected = "white_crappie"),
       
       h5("Weight-Length Relationship: W = a × L^b"),
-      helpText(tags$small(tags$em("W in kg, L in mm"))),
+      helpText(tags$small(tags$em("W in g, L in mm (the model converts weight to kg)"))),
       numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
       numericInput("wl_b", "b (exponent):", value = 3.38, min = 2.5, max = 4.0, step = 0.01),
       
@@ -101,7 +101,7 @@ ui <- fluidPage(
         fileInput("rec_file", "CSV with recruits (or multipliers) by year in the first column:",
                   accept = c(".csv", "text/csv"))
       ),
-      helpText(tags$small(tags$em("Autocorrelation keeps the same lognormal deviations and mean but makes good and poor years come in runs. Strong year classes come from rFAMS::genRecruits() (Doll and Ogle). Patterns multiply each fished year's recruitment, scaled to average 1 so mean recruitment stays at R0, and the recruitment CV above still adds lognormal noise. An uploaded series is recycled if it is shorter than the 100 fished years."))),
+      helpText(tags$small(tags$em("Autocorrelation keeps the same lognormal deviations and mean but makes good and poor years come in runs. Strong year classes come from rFAMS::genRecruits() (Doll and Ogle 2026). Patterns multiply each fished year's recruitment, scaled to average 1 so mean recruitment stays at R0, and the recruitment CV above still adds lognormal noise. An uploaded series is recycled if it is shorter than the 100 fished years."))),
       
       numericInput("R0", "Unfished Recruitment (R0):", value = 10000, min = 100, max = 1000000, step = 1000),
       helpText(tags$small(tags$em("Average recruitment in unfished equilibrium (number of age-1 fish)"))),
@@ -121,7 +121,7 @@ ui <- fluidPage(
         helpText(tags$small(tags$em("Both curves are set by steepness h and pass through unfished recruitment at unfished egg production. Ricker recruitment falls again when egg production is high, so moderate fishing can raise recruitment above R0 (overcompensation)."))),
         sliderInput("steepness", "Steepness (h):",
                     min = 0.5, max = 0.95, value = 0.7, step = 0.01),
-        helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished spawning stock, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to spawning stock). Typical: 0.7-0.8."))),
+        helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished spawning stock, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to spawning stock). Myers et al. (1999, Table 1) list median steepness, with the 20th and 80th percentiles, for many species."))),
         br(),
         checkboxInput("enable_depensation", "Enable Depensation (Allee Effects)", value = FALSE),
         helpText(tags$small(tags$em("When enabled, recruitment is multiplied by (SSB / 0.2 SSB0)^2 when spawning stock falls below 20% of unfished, so it drops off steeply toward zero. Simulates mate-finding failure, predator swamping failure, and other critical thresholds.")))
@@ -136,7 +136,7 @@ ui <- fluidPage(
         condition = "input.enable_ddg == true",
         sliderInput("ddg_tau", "L∞ multiplier at very low density (τ):",
                     min = 1, max = 1.5, value = 1.11, step = 0.01),
-        helpText(tags$small(tags$em("How much larger L∞ gets as density falls toward zero. 1 = no effect. The default 1.11 makes L∞ 11% larger near zero density than at unfished density. Ahrens et al. (2020, Table 2) used 1.11 for tau, the relative increase in size at low density, from Lorenzen and Enberg (2002), and explored 1 to 1.5.")))
+        helpText(tags$small(tags$em("How much larger L∞ gets as density falls toward zero. 1 = no effect. The default 1.11 makes L∞ 11% larger near zero density than at unfished density. Ahrens et al. (2020) used 1.11 for tau, the relative increase in size at low density, the average Lorenzen and Enberg (2002) reported for populations with density-dependent growth, and explored 1 to 1.5.")))
       ),
       br(),
       
@@ -159,10 +159,10 @@ ui <- fluidPage(
       
       # Exploitation Parameters
       h4("Exploitation Parameters"),
-      helpText(tags$small(tags$em("U = annual proportion of fully vulnerable fish caught, before voluntary release"))),
-      sliderInput("exploitation", "Exploitation Rate (U):",
+      helpText(tags$small(tags$em("U0 = capture rate: the annual proportion of fully vulnerable fish caught, before voluntary release (notation of Allen et al. 2009)"))),
+      sliderInput("exploitation", "Capture rate (U0):",
                   min = 0.0, max = 1.0, value = 0.34, step = 0.01),
-      helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares U with the exploitation rate in rFAMS and FAMS."))),
+      helpText(tags$small(tags$em("Fish are harvested at the start of each year, before natural deaths. The Per Recruit tab compares the exploitation rate U with the rates in rFAMS and FAMS."))),
       sliderInput("release_legal", "Legal fish released voluntarily (%):",
                   min = 0, max = 100, value = 0, step = 5),
       selectInput("release_who", "Released fish:",
@@ -171,6 +171,7 @@ ui <- fluidPage(
                               "Trophy size and larger" = "trophy"),
                   selected = "all"),
       helpText(tags$small(tags$em("Share of legal fish that anglers catch and choose to release, either at any legal size or only big fish (memorable or trophy size and larger, using the lengths above). Released fish die at the discard mortality rate, like fish released because of a length limit, so catch stays the same, harvest falls and dead discards rise."))),
+      uiOutput("u_display"),
       
       # Vulnerability Parameters
       h4("Vulnerability & Selectivity"),
@@ -230,9 +231,10 @@ ui <- fluidPage(
       conditionalPanel(
         condition = "input.enable_change == true",
         numericInput("change_year", "Fished year the new regulation starts:", value = 30, min = 1, max = 100, step = 1),
-        sliderInput("exploitation2", "New exploitation rate (U):", min = 0, max = 1, value = 0.34, step = 0.01),
+        sliderInput("exploitation2", "New capture rate (U0):", min = 0, max = 1, value = 0.34, step = 0.01),
+        uiOutput("u2_display"),
         numericInput("harvlim2", "New minimum harvest size (mm):", value = 305, min = 0, max = 2000),
-        helpText(tags$small(tags$em("From that year on, U and the minimum length (or the lower edge of a slot) change; any slot or maximum length stays. The Time Series tab marks the change and gives the years each output takes to settle at its new level. The run has 100 fished years and summaries use the last 50, so start the change by year 50 to summarize the new regulation.")))
+        helpText(tags$small(tags$em("From that year on, U0 and the minimum length (or the lower edge of a slot) change; any slot or maximum length stays. The Time Series tab marks the change and gives the years each output takes to settle at its new level. The run has 100 fished years and summaries use the last 50, so start the change by year 50 to summarize the new regulation.")))
       ),
 
       # Mortality Parameters
@@ -249,12 +251,12 @@ ui <- fluidPage(
                    value = 120, min = 50, max = 200),
 
       h4("Uncertainty"),
-      selectInput("mort_uncertainty", "Mortality Uncertainty (M, U, Discard):",
+      selectInput("mort_uncertainty", "Mortality Uncertainty (M, U0, Discard):",
                   choices = c("Off", "Low", "Medium", "High"),
                   selected = "Off"),
       helpText(tags$small(tags$em(
         "Adds CV-based variation (Low = 10%, Medium = 20%, High = 30%) to",
-        "natural mortality (M), exploitation rate (U), and discard mortality.",
+        "natural mortality (M), capture rate (U0), and discard mortality.",
         "Use this when uncertain about the true mortality rates for this stock."
       ))),
       selectInput("growth_uncertainty", "Growth Uncertainty (L∞, K):",
@@ -262,7 +264,7 @@ ui <- fluidPage(
                   selected = "Off"),
       helpText(tags$small(tags$em(
         "Samples a single growth-vigor factor: larger-than-nominal L∞ is paired with slower K,",
-        "and vice versa, preserving the Beverton-Holt L∞ × K relationship.",
+        "and vice versa, keeping L∞ × K at its nominal value, since L∞ and K are negatively correlated among populations (Helser and Lai 2004).",
         "Low = 10%, Medium = 20%, High = 30% CV on the growth-vigor factor.",
         "Different from Growth CV, which controls within-population size variability.",
         "Rebuilds growth structures per sample — slower than mortality uncertainty."
@@ -345,6 +347,7 @@ ui <- fluidPage(
                  plotlyOutput("compare_tpr", height = "400px"),
                  br(),
                  h4("Summary Table"),
+                 helpText("Years open to harvest: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches memorable or trophy length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release; fewer years leave more fish to reach the length."),
                  tableOutput("compare_table")
         ),
         
@@ -359,13 +362,13 @@ ui <- fluidPage(
                  conditionalPanel(
                    condition = "input.enable_ddr == true && output.msy_plot",
                    h4("Maximum Sustainable Yield (MSY) Analysis"),
-                   helpText("Shows total yield and equilibrium recruitment across exploitation rates.",
+                   helpText("Shows total yield and equilibrium recruitment across capture rates (U0). With voluntary release the exploitation rate is U = U0 × (1 - release).",
                             tags$br(),
-                            tags$strong("Red star marks MSY:"), " the maximum sustainable yield and optimal exploitation rate (U_MSY).",
+                            tags$strong("Red star marks MSY:"), " the maximum sustainable yield and the capture rate that gives it (U0 at MSY).",
                             tags$br(),
                             tags$strong("Total Yield (blue):"), " YPR × R0 - the actual population-level harvest (YPR is per unfished recruit, so lost recruitment is already in it).",
                             tags$br(),
-                            tags$strong("Recruitment (green):"), " Equilibrium recruitment at each exploitation rate (with DDR if enabled).")
+                            tags$strong("Recruitment (green):"), " Equilibrium recruitment at each capture rate (with DDR if enabled).")
                  ),
                  conditionalPanel(
                    condition = "input.enable_ddr == true",
@@ -374,8 +377,8 @@ ui <- fluidPage(
                  ),
                  conditionalPanel(
                    condition = "output.yield_curve_plot",
-                   h4("Yield Per Recruit vs Exploitation Rate"),
-                   helpText("Shows how YPR and SPR respond to different exploitation rates with current growth and selectivity parameters.",
+                   h4("Yield Per Recruit vs Capture Rate"),
+                   helpText("Shows how YPR and SPR respond to different capture rates (U0) with current growth and selectivity parameters.",
                             tags$br(),
                             tags$strong("Shaded bands show where 95% of population outcomes fall"),
                             "due to stochastic recruitment variability (not uncertainty in the mean estimate).",
@@ -399,15 +402,16 @@ ui <- fluidPage(
                  plotlyOutput("profile_age", height = "430px"),
                  plotlyOutput("profile_length", height = "430px"),
                  h4("Fish reaching lengths of interest (per 100 recruits)"),
+                 helpText("Years open to harvest before reaching it: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches the length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release."),
                  tableOutput("reach_table"),
                  h4("Mortality rates in FAMS terms"),
-                 helpText("regSim takes U of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery. rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same U harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
+                 helpText("regSim harvests a share U of the legal fish at the start of each year (the exploitation rate, U0 × (1 - release)), then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery (Ricker 1975). rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U and cm = 1 - exp(-M), using the adult M in the sidebar. When only memorable or trophy fish are released, U is the rate over all legal fish in a run with the current settings. Deaths of released fish are not included. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
                  tableOutput("fams_table")
         ),
 
         tabPanel("Length Limits",
                  br(),
-                 helpText("An output over a grid of minimum length limits and exploitation rates with the current settings and constant recruitment, the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here."),
+                 helpText("An output over a grid of minimum length limits and capture rates (U0) with the current settings and constant recruitment, the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here."),
                  fluidRow(
                    column(3, numericInput("grid_L_lo", "Shortest limit (mm):", value = 0, min = 0, step = 10)),
                    column(3, numericInput("grid_L_hi", "Longest limit (mm):", value = 310, min = 10, step = 10)),
@@ -465,8 +469,8 @@ ui <- fluidPage(
                    tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians (White Crappie from Smith et al. 2025)"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt or Ricker stock-recruitment with configurable steepness"),
                    tags$li(strong("Recruitment patterns:"), "Independent lognormal years, autocorrelated years, strong year classes from rFAMS::genRecruits(), or an uploaded series"),
-                   tags$li(strong("Voluntary release:"), "A share of legal fish released by choice, dying at the discard mortality rate"),
-                   tags$li(strong("Regulation change:"), "A new exploitation rate and minimum length part way through a run, with the years each output takes to settle"),
+                   tags$li(strong("Voluntary release:"), "A share of legal fish released by choice, dying at the discard mortality rate. Anglers catch a share U0 of fully vulnerable fish each year (the capture rate); the exploitation rate, the share of legal fish harvested, is U = U0 × (1 - release) (notation of Allen et al. 2009)"),
+                   tags$li(strong("Regulation change:"), "A new capture rate and minimum length part way through a run, with the years each output takes to settle"),
                    tags$li(strong("Built on rFAMS and FSA:"), "Natural mortality estimates (rFAMS::est_natmort(), FSA::metaM()), FAMS mortality conversions (rFAMS::seeMorts()), strong year classes (rFAMS::genRecruits()), growth fits (FSA::findGrowthStarts(), FSA::makeGrowthFun()) and Gabelhouse length categories (FSA::psdVal()) come from these packages rather than being re-implemented"),
                     tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
                    tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
@@ -485,7 +489,7 @@ ui <- fluidPage(
                  tags$ul(
                    tags$li(strong("YPR:"), "Yield Per Recruit (kg): harvest over the final 50 years divided by unfished recruitment (Ro) over the same years, so lost recruitment and recruitment variation show up in it"),
                    tags$li(strong("Total Yield:"), "Population-level harvest per year: YPR × R0, since YPR is per unfished recruit"),
-                   tags$li(strong("MSY:"), "Maximum Sustainable Yield and optimal exploitation rate (U_MSY)"),
+                   tags$li(strong("MSY:"), "Maximum Sustainable Yield and the capture rate that gives it (U0 at MSY)"),
                    tags$li(strong("SPR:"), "Spawning Potential Ratio - stock egg production relative to the unfished equilibrium; values > 1 occur in favourable recruitment years"),
                    tags$li(strong("B/B0:"), "Biomass of all fish relative to the unfished equilibrium, the mean of the yearly ratios over the final 50 years"),
                    tags$li(strong("Equilibrium Recruitment:"), "Recruits at equilibrium under DDR"),
@@ -504,9 +508,10 @@ ui <- fluidPage(
                  br(),
                  shiny::tags$p(strong("Works cited in the app:")),
                  shiny::tags$p("Ahrens, R.N.M., M.S. Allen, C. Walters, and R. Arlinghaus. 2020. Saving large fish through harvest slots outperforms the classical minimum-length limit when the aim is to achieve multiple harvest and catch-related fisheries objectives. Fish and Fisheries 21:483-510. (Form and tau range of density-dependent growth.)"),
+                 shiny::tags$p("Allen, M.S., P. Brown, J. Douglas, W. Fulton, and M. Catalano. 2009. An assessment of recreational fishery harvest policies for Murray cod in southeast Australia. Fisheries Research 95:260-267. (Notation for the capture rate U0 and the exploitation rate U.)"),
                  shiny::tags$p("Allen, M.S., R.N.M. Ahrens, M.J. Hansen, and R. Arlinghaus. 2013. Dynamic angling effort influences the value of minimum-length limits to prevent recruitment overfishing. Fisheries Management and Ecology 20:247-257. (Capture spread of 10% of the 50% capture length.)"),
                  shiny::tags$p("Allen, M.S. and L.E. Miranda. 1995. An evaluation of the value of harvest restrictions in managing crappie fisheries. North American Journal of Fisheries Management 15:766-772. (White Crappie slow and moderate growth.)"),
-                 shiny::tags$p("Allen, M.S. and W.E. Pine III. 2000. Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation. North American Journal of Fisheries Management 20:672-682."),
+                 shiny::tags$p("Allen, M.S. and W.E. Pine III. 2000. Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation. North American Journal of Fisheries Management 20:672-682. (Beamesderfer and North 75th-percentile Largemouth Bass growth curve in the southern growth option.)"),
                  shiny::tags$p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass, and of the Largemouth Bass state growth records.)"),
                  shiny::tags$p("Doll, J.C., and D.H. Ogle. 2026. rFAMS: Fisheries Analysis and Modeling Simulator. R package version 0.0.5. ",
                    a(href = "https://CRAN.R-project.org/package=rFAMS", "https://CRAN.R-project.org/package=rFAMS"),
@@ -514,25 +519,26 @@ ui <- fluidPage(
                  shiny::tags$p("Dotson, J.R., M.S. Allen, W.E. Johnson, and J. Benton. 2009. Impacts of commercial gill-net bycatch and recreational fishing on a Florida black crappie population. North American Journal of Fisheries Management 29:1454-1465. (30% SPR reference point.)"),
                  shiny::tags$p("Froese, R. and D. Pauly. Editors. 2024. FishBase. World Wide Web electronic publication. ",
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
-                 shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285."),
+                 shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285. (Stock, quality, preferred, memorable and trophy lengths for every species preset.)"),
                  shiny::tags$p("Harford, W.J., S.R. Sagarese, and M. Karnauskas. 2019. Coping with information gaps in stock productivity for rebuilding and achieving maximum sustainable yield for grouper-snapper fisheries. Fish and Fisheries 20:303-321. (40% SPR target.)"),
-                 shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416."),
+                 shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416. (Negative correlation of L-infinity and K among populations, used for the growth presets and growth uncertainty; slower growth of northern Largemouth Bass.)"),
                  shiny::tags$p("Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E. Hightower. 2015. Estimating regional fishing mortality for freshwater systems: a Florida Largemouth Bass example. North American Journal of Fisheries Management 35:681-689. (Source for sigmoid Largemouth Bass capture: rates did not differ between 350 to 500 mm and longer fish.)"),
                  shiny::tags$p("Lorenzen, K. 2022. Size- and age-dependent natural mortality in fish populations: biology, models, implications, and a generalized length-inverse mortality paradigm. Fisheries Research 255:106454. (Length-inverse natural mortality.)"),
-                 shiny::tags$p("Lorenzen, K. and K. Enberg. 2002. Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons. Proceedings of the Royal Society of London B 269:49-54."),
+                 shiny::tags$p("Lorenzen, K. and K. Enberg. 2002. Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons. Proceedings of the Royal Society of London B 269:49-54. (Source of the 1.11 tau that Ahrens et al. 2020 used for density-dependent growth.)"),
+                 shiny::tags$p("Myers, R.A., K.G. Bowen, and N.J. Barrowman. 1999. Maximum reproductive rate of fish at low population sizes. Canadian Journal of Fisheries and Aquatic Sciences 56:2404-2419. (Median steepness by species.)"),
                  shiny::tags$p("Miranda, L.E., and B.S. Dorr. 2000. Size selectivity of crappie angling. North American Journal of Fisheries Management 20:706-710. (Source of the default crappie dome.)"),
                  shiny::tags$p("Neumann, R.M., C.S. Guy, and D.W. Willis. 2012. Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L. Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition. American Fisheries Society, Bethesda, Maryland. (PSD terminology.)"),
                  shiny::tags$p("Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno. 2026. FSA: Simple Fisheries Stock Assessment Methods. R package version 0.10.2. ",
                    a(href = "https://CRAN.R-project.org/package=FSA", "https://CRAN.R-project.org/package=FSA"),
                    " (Growth fits, natural mortality methods including the default M for crappie, Walleye and catfish, and the PSDlit length categories used for every species.)"),
-                 shiny::tags$p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215."),
+                 shiny::tags$p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215. (Six Florida Largemouth Bass growth records in the southern growth option.)"),
                  shiny::tags$p("Prince, J. and A. Hordyk. 2019. What to do when you have almost nothing: a simple quantitative prescription for managing extremely data-poor fisheries. Fish and Fisheries 20:224-238. (40% SPR target.)"),
                  shiny::tags$p("Quist, M.C., C.S. Guy, R.D. Schultz, and J.L. Stephen. 2003. Latitudinal comparisons of walleye growth in North America and factors influencing growth of walleyes in Kansas reservoirs. North American Journal of Fisheries Management 23:677-692. (Walleye growth records.)"),
                  shiny::tags$p("Ricker, W.E. 1975. Computation and interpretation of biological statistics of fish populations. Bulletin of the Fisheries Research Board of Canada 191. (Type-1 and type-2 fisheries, as defined in rFAMS::seeMorts().)"),
-                 shiny::tags$p("Rochet, M.-J. 2000. Does the concept of spawning per recruit make sense? ICES Journal of Marine Science 57:1160-1174."),
+                 shiny::tags$p("Rochet, M.-J. 2000. Does the concept of spawning per recruit make sense? ICES Journal of Marine Science 57:1160-1174. (With density-dependent growth on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit.)"),
                  shiny::tags$p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
                  shiny::tags$p("Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt. 2015. Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species. ICES Journal of Marine Science 72:82-92. (Modified Pauly length equation for the default M of crappie, Walleye and catfish.)"),
-                 shiny::tags$p("Walters, C.J. and J.R. Post. 1993. Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments. Transactions of the American Fisheries Society 122:34-45."),
+                 shiny::tags$p("Walters, C.J. and J.R. Post. 1993. Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments. Transactions of the American Fisheries Society 122:34-45. (Hyperbolic density-dependent growth in which only L-infinity changes with density.)"),
         )
       )
     )
@@ -609,6 +615,27 @@ server <- function(input, output, session) {
   release_len <- function() switch(if (is.null(input$release_who)) "all" else input$release_who,
                                    memorable = input$memorable_size,
                                    trophy    = input$trophy_size, NULL)
+
+  # Exploitation rate U from the capture rate U0 and voluntary release
+  # (notation of Allen et al. 2009): U = U0 x (1 - release), the share of
+  # legal fish harvested each year. When only big fish are released, smaller
+  # legal fish keep U = U0, so the rate over all legal fish depends on their
+  # sizes and the Results Summary reports it after a run.
+  u_text <- function(u0, what = "Exploitation rate", times = "×") {
+    if (is.null(u0)) return("")
+    r   <- if (is.null(input$release_legal)) 0 else input$release_legal / 100
+    who <- if (is.null(input$release_who)) "all" else input$release_who
+    u   <- u0 * (1 - r)
+    if (r <= 0) return(sprintf("%s U = U0 = %.2f (no voluntary release)", what, u0))
+    if (identical(who, "all"))
+      return(sprintf("%s U = U0 %s (1 - release) = %.2f %s (1 - %.2f) = %.2f: %.0f%% of fully vulnerable legal fish harvested each year",
+                     what, times, u0, times, r, u, 100 * u))
+    L <- if (identical(who, "memorable")) input$memorable_size else input$trophy_size
+    sprintf("%s U = %.2f for legal fish under %.0f mm and U0 %s (1 - release) = %.2f for fish %.0f mm and longer; the rate over all legal fish depends on their sizes (Results Summary)",
+            what, u0, L, times, u, L)
+  }
+  output$u_display  <- renderUI(helpText(tags$small(tags$strong(u_text(input$exploitation)))))
+  output$u2_display <- renderUI(helpText(tags$small(tags$strong(u_text(input$exploitation2, "New exploitation rate")))))
 
   # Recruitment pattern from the sidebar, for n_fished fished years
   uploaded_pattern <- reactive({
@@ -1050,12 +1077,13 @@ server <- function(input, output, session) {
     cat("SIMULATION SUMMARY\n")
     cat("==================\n\n")
     cat("Model Parameters:\n")
-    cat(sprintf("  Exploitation Rate (U): %.2f%%\n", input$exploitation * 100))
+    cat(sprintf("  Capture rate (U0): %.2f%%\n", input$exploitation * 100))
     if (isTRUE(input$release_legal > 0))
       cat(sprintf("  Legal fish released voluntarily: %.0f%%%s\n", input$release_legal,
                   switch(if (is.null(input$release_who)) "all" else input$release_who,
                          memorable = sprintf(" of memorable size and larger (%.0f mm)", input$memorable_size),
                          trophy    = sprintf(" of trophy size and larger (%.0f mm)", input$trophy_size), "")))
+    cat(sprintf("  %s\n", u_text(input$exploitation, times = "x")))
     if (isTRUE(input$enable_ddr))
       cat(sprintf("  Stock-recruitment: %s, steepness %.2f\n",
                   if (identical(input$sr_model, "ricker")) "Ricker" else "Beverton-Holt", input$steepness))
@@ -1066,7 +1094,7 @@ server <- function(input, output, session) {
         randint = sprintf("strong year classes about every %d years, %.1f times others", as.integer(input$str_freq), input$str_size2),
         upload = "uploaded series")))
     if (isTRUE(input$enable_change))
-      cat(sprintf("  Regulation change in fished year %d: U %.2f%%, minimum length %.0f mm\n",
+      cat(sprintf("  Regulation change in fished year %d: U0 %.2f%%, minimum length %.0f mm\n",
                   as.integer(input$change_year), input$exploitation2 * 100, input$harvlim2))
     if(input$enable_slot) {
       slot_label <- ifelse(input$slot_type == "harvest",
@@ -1099,7 +1127,7 @@ server <- function(input, output, session) {
       cat(sprintf("  B/B0:             %.4f ± %.4f\n",
                   mean(results$BB0, na.rm = TRUE),
                   sd(results$BB0, na.rm = TRUE)))
-      cat(sprintf("  Effective exploitation (Ueff): %.4f ± %.4f\n",
+      cat(sprintf("  Exploitation rate (U): %.4f ± %.4f\n",
                   mean(results$Ueff, na.rm = TRUE), sd(results$Ueff, na.rm = TRUE)))
       mean_length_mm <- mean(results$MeanLengthHarvested, na.rm = TRUE)
       mean_length_inches <- mean_length_mm / 25.4
@@ -1154,7 +1182,7 @@ server <- function(input, output, session) {
                     bb0_row$median, bb0_row$lower95, bb0_row$upper95))
       ueff_row <- unc_summary[unc_summary$metric == "Ueff", ]
       if (nrow(ueff_row) == 1)
-        cat(sprintf("  Effective exploitation (Ueff): %.4f [%.4f, %.4f]\n",
+        cat(sprintf("  Exploitation rate (U): %.4f [%.4f, %.4f]\n",
                     ueff_row$median, ueff_row$lower95, ueff_row$upper95))
       mln_vals   <- c(mln_row$median, mln_row$lower95, mln_row$upper95)
       mln_inches <- mln_vals / 25.4
@@ -1578,7 +1606,7 @@ server <- function(input, output, session) {
       p_u <- ggplot(unc, aes(x = U)) +
         geom_histogram(fill = "steelblue", alpha = 0.7, bins = 30, color = "white") +
         geom_vline(xintercept = input$exploitation, linetype = "dashed", color = "black", size = 0.8) +
-        labs(x = "Exploitation Rate", y = "") + theme_minimal()
+        labs(x = "Capture rate (U0)", y = "") + theme_minimal()
       p_dm <- ggplot(unc, aes(x = DisMort)) +
         geom_histogram(fill = "darkorchid", alpha = 0.7, bins = 30, color = "white") +
         geom_vline(xintercept = input$dismort, linetype = "dashed", color = "black", size = 0.8) +
@@ -1728,9 +1756,15 @@ server <- function(input, output, session) {
     } else {
       paste0("Scenario_", nrow(saved_scenarios()) + 1)
     }
+    # Mean years open to harvest before memorable and trophy length under
+    # this regulation and growth (natural mortality only)
+    expo <- tryCatch(harvest_exposure(det_args(current_parts()),
+                                      c(input$memorable_size, input$trophy_size))$years,
+                     error = function(e) c(NA_real_, NA_real_))
     new_scenario <- data.frame(
       Scenario = scenario_name,
       Exploitation = input$exploitation,
+      Release = input$release_legal,
       Linf = input$linf,
       K = input$vbk,
       t0 = input$t0,
@@ -1756,6 +1790,9 @@ server <- function(input, output, session) {
       MPR_sd = sd(results$MPR, na.rm = TRUE),
       TPR_mean = if (all(is.na(results$TPR))) NA_real_ else mean(results$TPR, na.rm = TRUE),
       TPR_sd = if (all(is.na(results$TPR))) NA_real_ else sd(results$TPR, na.rm = TRUE),
+      Ueff_mean = if ("Ueff" %in% names(results)) mean(results$Ueff, na.rm = TRUE) else NA_real_,
+      Memorable_years = expo[1],
+      Trophy_years = expo[2],
       stringsAsFactors = FALSE
     )
     results$Scenario <- scenario_name
@@ -1793,7 +1830,7 @@ server <- function(input, output, session) {
         if(scenarios$Slot_enabled[i]) {
           slot_label <- ifelse(scenarios$Slot_type[i] == "harvest",
                                "keep", "protect")
-          cat(sprintf("   U=%.2f%%, %s %.1f-%.1f\", L∞=%.0f, K=%.3f\n",
+          cat(sprintf("   U0=%.2f%%, %s %.1f-%.1f\", L∞=%.0f, K=%.3f\n",
                       scenarios$Exploitation[i] * 100,
                       slot_label,
                       scenarios$MLL_inches[i],
@@ -1801,7 +1838,7 @@ server <- function(input, output, session) {
                       scenarios$Linf[i],
                       scenarios$K[i]))
         } else {
-          cat(sprintf("   U=%.2f%%, MLL=%.1f\", L∞=%.0f, K=%.3f\n",
+          cat(sprintf("   U0=%.2f%%, MLL=%.1f\", L∞=%.0f, K=%.3f\n",
                       scenarios$Exploitation[i] * 100,
                       scenarios$MLL_inches[i],
                       scenarios$Linf[i],
@@ -1934,10 +1971,12 @@ server <- function(input, output, session) {
                                         paste0("keep ", MLL_inches, "-", Slot_upper_inches, "\""),
                                         paste0("protect ", MLL_inches, "-", Slot_upper_inches, "\"")),
                                  paste0(MLL_inches, "\" min"))) %>%
-      select(Scenario, Exploitation, Regulation, Linf, K,
-             YPR_mean, SPR_mean, BB0_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean) %>%
+      select(Scenario, Exploitation, any_of(c("Release", "Ueff_mean")), Regulation, Linf, K,
+             YPR_mean, SPR_mean, BB0_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean,
+             any_of(c("Memorable_years", "Trophy_years"))) %>%
       rename(
-        `U (%)` = Exploitation,
+        `U0 (%)` = Exploitation,
+        any_of(c(`Release (%)` = "Release", `U (%)` = "Ueff_mean")),
         `L∞` = Linf,
         `YPR` = YPR_mean,
         `SPR` = SPR_mean,
@@ -1946,9 +1985,12 @@ server <- function(input, output, session) {
         `PSD-M` = PSDM_mean,
         QPR = QPR_mean,
         MPR = MPR_mean,
-        TPR = TPR_mean
+        TPR = TPR_mean,
+        any_of(c(`Years open to harvest before memorable` = "Memorable_years",
+                 `Years open to harvest before trophy` = "Trophy_years"))
       ) %>%
-      mutate(`U (%)` = round(`U (%)` * 100, 1),
+      mutate(`U0 (%)` = round(`U0 (%)` * 100, 1),
+             across(any_of("U (%)"), \(x) round(x * 100, 1)),
              YPR = round(YPR, 4),
              SPR = round(SPR, 4),
              `B/B0` = round(`B/B0`, 4),
@@ -1956,7 +1998,8 @@ server <- function(input, output, session) {
              `PSD-M` = round(`PSD-M`, 4),
              QPR = round(QPR, 4),
              MPR = round(MPR, 4),
-             TPR = round(TPR, 4))
+             TPR = round(TPR, 4),
+             across(starts_with("Years open"), \(x) round(x, 2)))
   }, digits = 4, striped = TRUE, hover = TRUE, bordered = TRUE)
 
   observeEvent(input$run_yield_curve, {
@@ -2033,7 +2076,7 @@ server <- function(input, output, session) {
         rec_rho            = if (identical(input$rec_pattern_type, "ar1")) input$rec_rho else 0,
         rec_pattern        = rec_options(Ymax_yield - min(Ymax_yield, Amax + 20))$rec_pattern,
         progress_fn = function(u_idx, n) incProgress(1/n,
-          detail = paste("U =", round(seq(0, 1, by = 0.1)[u_idx], 2)))
+          detail = paste("U0 =", round(seq(0, 1, by = 0.1)[u_idx], 2)))
       )
       yield_curve_data(curve_results)
     })
@@ -2060,7 +2103,7 @@ server <- function(input, output, session) {
                 name = "Total Yield (kg)", yaxis = "y1") %>%
       add_trace(x = u_msy, y = msy_value, type = "scatter", mode = "markers",
                 marker = list(color = "red", size = 12, symbol = "star"),
-                name = paste0("MSY = ", round(msy_value, 1), " kg at U = ", round(u_msy, 1), "%"),
+                name = paste0("MSY = ", round(msy_value, 1), " kg at U0 = ", round(u_msy, 1), "%"),
                 yaxis = "y1") %>%
       add_ribbons(x = ~U * 100, ymin = ~Recruit_lower, ymax = ~Recruit_upper,
                   fillcolor = "rgba(34, 139, 34, 0.2)", line = list(color = "transparent"),
@@ -2070,7 +2113,7 @@ server <- function(input, output, session) {
                 marker = list(size = 6), name = "Equilibrium Recruitment", yaxis = "y2") %>%
       layout(
         title = "Maximum Sustainable Yield (MSY) Analysis",
-        xaxis = list(title = "Exploitation Rate (%)"),
+        xaxis = list(title = "Capture rate, U0 (%)"),
         yaxis = list(title = "Total Yield (kg)", side = "left", showgrid = FALSE,
                      range = c(0, yield_max)),
         yaxis2 = list(title = "Equilibrium Recruitment (number)", side = "right", overlaying = "y", showgrid = FALSE,
@@ -2092,9 +2135,9 @@ server <- function(input, output, session) {
       geom_ribbon(aes(ymin = YPR_lower, ymax = YPR_upper),
                   alpha = 0.2, fill = "steelblue") +
       geom_point(color = "steelblue", size = 2) +
-      labs(title = "Yield Per Recruit vs Exploitation Rate",
+      labs(title = "Yield Per Recruit vs Capture Rate",
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "YPR (kg)") +
       theme_minimal()
     app_ggplotly(p)
@@ -2114,9 +2157,9 @@ server <- function(input, output, session) {
       geom_hline(yintercept = 0.30, linetype = "dashed", color = "red", size = 1) +
       annotate("text", x = 90, y = 0.42, label = "SPR = 40% (Target)", color = "orange", size = 3) +
       annotate("text", x = 90, y = 0.32, label = "SPR = 30% (Overfishing)", color = "red", size = 3) +
-      labs(title = "Spawning Potential Ratio vs Exploitation Rate",
+      labs(title = "Spawning Potential Ratio vs Capture Rate",
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "SPR") +
       theme_minimal()
     app_ggplotly(p)
@@ -2133,9 +2176,9 @@ server <- function(input, output, session) {
       geom_ribbon(aes(ymin = PSD_lower, ymax = PSD_upper),
                   alpha = 0.2, fill = "seagreen") +
       geom_point(color = "seagreen", size = 2) +
-      labs(title = paste0("PSD (quality ≥", quality_inches, "\") vs Exploitation Rate"),
+      labs(title = paste0("PSD (quality ≥", quality_inches, "\") vs Capture Rate"),
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "PSD") +
       theme_minimal()
     app_ggplotly(p)
@@ -2152,9 +2195,9 @@ server <- function(input, output, session) {
       geom_ribbon(aes(ymin = PSDM_lower, ymax = PSDM_upper),
                   alpha = 0.2, fill = "darkorange") +
       geom_point(color = "darkorange", size = 2) +
-      labs(title = paste0("PSD-M (memorable ≥", memorable_inches, "\") vs Exploitation Rate"),
+      labs(title = paste0("PSD-M (memorable ≥", memorable_inches, "\") vs Capture Rate"),
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "PSD-M") +
       theme_minimal()
     app_ggplotly(p)
@@ -2171,9 +2214,9 @@ server <- function(input, output, session) {
       geom_ribbon(aes(ymin = QPR_lower, ymax = QPR_upper),
                   alpha = 0.2, fill = "mediumseagreen") +
       geom_point(color = "mediumseagreen", size = 2) +
-      labs(title = paste0("Quality Fish per 100 Recruits (quality ≥", quality_inches, "\") vs Exploitation Rate"),
+      labs(title = paste0("Quality Fish per 100 Recruits (quality ≥", quality_inches, "\") vs Capture Rate"),
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "Quality fish per 100 recruits") +
       theme_minimal()
     app_ggplotly(p)
@@ -2190,9 +2233,9 @@ server <- function(input, output, session) {
       geom_ribbon(aes(ymin = MPR_lower, ymax = MPR_upper),
                   alpha = 0.2, fill = "goldenrod") +
       geom_point(color = "goldenrod", size = 2) +
-      labs(title = paste0("Memorable Fish per 100 Recruits (memorable ≥", memorable_inches, "\") vs Exploitation Rate"),
+      labs(title = paste0("Memorable Fish per 100 Recruits (memorable ≥", memorable_inches, "\") vs Capture Rate"),
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "Memorable fish per 100 recruits") +
       theme_minimal()
     app_ggplotly(p)
@@ -2209,9 +2252,9 @@ server <- function(input, output, session) {
       geom_ribbon(aes(ymin = TPR_lower, ymax = TPR_upper),
                   alpha = 0.2, fill = "sienna") +
       geom_point(color = "sienna", size = 2) +
-      labs(title = paste0("Trophy Fish per 100 Recruits (trophy ≥", trophy_inches, "\") vs Exploitation Rate"),
+      labs(title = paste0("Trophy Fish per 100 Recruits (trophy ≥", trophy_inches, "\") vs Capture Rate"),
            subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
-           x = "Exploitation Rate (%)",
+           x = "Capture rate, U0 (%)",
            y = "Trophy fish per 100 recruits") +
       theme_minimal()
     app_ggplotly(p)
@@ -2227,11 +2270,18 @@ server <- function(input, output, session) {
     reach <- data.frame(`Length category` = names(lens), `Length (mm)` = unname(lens),
                         Unfished = 100 * length_reach(a0, lens)$n_reach,
                         `At the current U` = 100 * length_reach(a, lens)$n_reach,
+                        `Years open to harvest before reaching it` = harvest_exposure(a, lens)$years,
                         check.names = FALSE)
+    # FAMS cf is the exploitation rate U = U0 x (1 - release); when only big
+    # fish are released, the rate over all legal fish in a deterministic run
+    r_rel <- if (is.null(input$release_legal)) 0 else input$release_legal / 100
+    who   <- if (is.null(input$release_who)) "all" else input$release_who
+    u_fams <- if (r_rel <= 0 || identical(who, "all")) input$exploitation * (1 - r_rel) else
+      tryCatch(do.call(run_population_simulation, a)$sim_df$Ueff[1], error = function(e) NA_real_)
     fams <- tryCatch(rbind(
-      cbind(Fishery = "Type 1 (regSim)", fams_mortality(input$exploitation, input$nat_mort, type = 1)),
+      cbind(Fishery = "Type 1 (regSim)", fams_mortality(u_fams, input$nat_mort, type = 1)),
       cbind(Fishery = "Type 2 (rFAMS yield per recruit)",
-            fams_mortality(input$exploitation, input$nat_mort, type = 2))),
+            fams_mortality(u_fams, input$nat_mort, type = 2))),
       error = function(e) data.frame(Note = conditionMessage(e)))
     profile_data(list(prof = per_recruit_profile(a), reach = reach, fams = fams))
   })
@@ -2305,8 +2355,8 @@ server <- function(input, output, session) {
       add_trace(x = g$U * 100, y = g$min_length, z = g$SPR, type = "contour", showscale = FALSE,
                 contours = list(start = 0.3, end = 0.3, size = 1, coloring = "none"),
                 line = list(color = "black", width = 3), name = "SPR = 30%", hoverinfo = "skip") %>%
-      layout(title = paste(lab, "by minimum length limit and exploitation rate"),
-             xaxis = list(title = "Exploitation rate, U (%)"),
+      layout(title = paste(lab, "by minimum length limit and capture rate"),
+             xaxis = list(title = "Capture rate, U0 (%)"),
              yaxis = list(title = "Minimum length limit (mm)"))
   })
 

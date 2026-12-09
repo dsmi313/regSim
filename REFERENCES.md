@@ -28,7 +28,9 @@ population responses to a minimum length limit: effects of variable
 recruitment and duration of evaluation. North American Journal of Fisheries
 Management 20:672-682.
 Why: the Beamesderfer and North (1995) 75th-percentile ("high productivity")
-Largemouth Bass growth curve in the southern growth pool.
+Largemouth Bass growth curve in the southern growth pool; empirical
+recruitment CV of 82% for White Crappie (N = 14) and 66% for Largemouth Bass
+(N = 13), the basis for the crappie default of 0.8.
 
 **Allen et al. 2008.** Allen, M.S., C.J. Walters, and R. Myers. 2008.
 Temporal trends in largemouth bass mortality, with fishery implications.
@@ -51,7 +53,9 @@ Journal of Fisheries Management 15:688-704.
 Why: default natural mortality for Largemouth Bass (0.46) and Smallmouth Bass
 (0.43), the Table 2 means; the reason M is not tied to growth for black bass;
 Largemouth Bass state growth records (Table A.2) and mean lengths at age
-refit for t0 (Table A.1); slower growth of northern Largemouth Bass.
+refit for t0 (Table A.1); slower growth of northern Largemouth Bass;
+recruitment SD of 50% of the mean in their variable-recruitment runs, the
+same as the Largemouth Bass default recruitment CV of 0.5.
 
 **Beverton 1992.** Beverton, R.J.H. 1992. Patterns of reproductive strategy
 parameters in some marine teleost fishes. Journal of Fish Biology
@@ -109,6 +113,18 @@ fishing on a Florida black crappie population. North American Journal of
 Fisheries Management 29:1454-1465.
 Why: the 30% SPR reference line (recruitment overfishing).
 
+**Driscoll and Ashe 2023.** Driscoll, M.T., and D.E. Ashe. 2023. 2022
+fisheries management survey report: Sam Rayburn Reservoir. Texas Parks and
+Wildlife Department, Inland Fisheries Division, Performance Report PWD RP
+T3200-1371.
+Why: crappie voluntary release default: 3% of legal crappie released, June
+2022-May 2023 creel (Table 13).
+
+**Fayram 2003.** Fayram, A.H. 2003. A comparison of regulatory and voluntary
+release of muskellunge and walleyes in northern Wisconsin. North American
+Journal of Fisheries Management 23:619-624.
+Why: low voluntary release of Walleye, a food fish (Walleye release default).
+
 **Feltz 2015.** Feltz, N.G. 2015. Factors affecting Largemouth Bass size
 structure at Wheeler and Guntersville reservoirs, Alabama. Master's thesis.
 Auburn University, Auburn, Alabama.
@@ -141,11 +157,19 @@ density of largemouth bass. North American Journal of Fisheries Management
 6:481-489.
 Why: the incremental PSD outputs (PSD S-Q, Q-P, P-M and M-T).
 
+**Gaeta et al. 2013.** Gaeta, J.W., B. Beardmore, A.W. Latzka, B.
+Provencher, and S.R. Carpenter. 2013. Catch-and-release rates of sport fishes
+in northern Wisconsin from an angler diary survey. North American Journal of
+Fisheries Management 33:606-614.
+Why: Walleye among the species released at the lowest rates (Walleye release
+default).
+
 **Glade et al. 2023.** Glade, K.C., A.J. Kennedy, B.J. Miller, B.D. Erb,
 A.L. Thompson, and A.W. Hafs. 2023. Comparisons of Walleye fecundity before,
 during, and after rehabilitation of the Red Lakes fishery. Journal of Fish
 and Wildlife Management 14:400-409.
-Why: Walleye fecundity exponent (Red Lakes, three study years).
+Why: Sample sizes (30 females per year) for the Miller and Erb (2019)
+fits; peer-reviewed report of the same Red Lakes fish.
 
 **Haglund et al. 2016.** Haglund, J.M., D.A. Isermann, and G.G. Sass. 2016.
 Walleye population and fishery responses after elimination of legal harvest
@@ -184,8 +208,8 @@ hierarchical meta-analysis of fish growth: with an example for North
 American largemouth bass, Micropterus salmoides. Ecological Modelling
 178:399-416.
 Why: negative correlation of L-infinity and K among populations (large
-L-infinity paired with low K in the growth presets); slower growth of
-northern Largemouth Bass.
+L-infinity paired with low K in the growth presets and in the growth
+uncertainty option); slower growth of northern Largemouth Bass.
 
 **Henry 2003.** Henry, K.R. 2003. Evaluation of largemouth bass exploitation
 and potential harvest restrictions at Rodman Reservoir, Florida. Master's
@@ -211,7 +235,9 @@ Lmean/Lopt and Lmean/LF=M and their reference values.
 the face of population variability: case histories from western Minnesota.
 North American Journal of Fisheries Management 27:551-568.
 Why: RSD at a chosen length (such as a length limit) and the year-to-year CV
-of size-structure indices as a measure of stability.
+of size-structure indices as a measure of stability; recruitment CV averaged
+112% across 20 Walleye populations (Table 2), in line with the Walleye
+default of 1.1.
 
 **Jensen 1996.** Jensen, A.L. 1996. Beverton and Holt life history
 invariants result from optimal trade-off of reproduction and survival.
@@ -270,16 +296,45 @@ and M.P. Peterson. 2021. Factors related to crappie indices of abundance in a
 large, fluctuating canyon reservoir in Idaho. Northwest Science 95:210-224.
 Why: crappie spawner length (179 mm), behind the 180-mm White Crappie L50.
 
+**Miller and Erb 2019.** Miller, B.J., and B.D. Erb. 2019. Changes in
+Walleye fecundity and egg size before, during, and after rehabilitation of the
+Red Lakes fishery. PINES Journal of Earth and Life Science, Bemidji State
+University.
+Why: Walleye fecundity exponent and eggs per kg (Table 2 linear fits of
+fecundity on weight for 1989, 2004, and 2017; Red Lakes, Minnesota).
+
 **Miranda and Dorr 2000.** Miranda, L.E., and B.S. Dorr. 2000. Size
 selectivity of crappie angling. North American Journal of Fisheries
 Management 20:706-710.
 Why: dome-shaped capture for crappie (Table 2 logistic fits).
 
+**Muoneke 1992.** Muoneke, M.I. 1992. Hooking mortality of white crappie,
+Pomoxis annularis Rafinesque, and spotted bass, Micropterus punctulatus
+(Rafinesque), in Texas reservoirs. Aquaculture and Fisheries Management
+23:87-93.
+Why: the app's default discard mortality of 0.09 (4 of 43 white crappie,
+9.3%, died within 72 h of spring angling), as used by Dotson et al. (2009)
+and Smith et al. (2025).
+
 **Muoneke and Childress 1994.** Muoneke, M.I., and W.M. Childress. 1994.
 Hooking mortality: a review for recreational fisheries. Reviews in Fisheries
 Science 2:123-156.
-Why: the 0.05 Largemouth Bass discard mortality scenario in the case-study
-script.
+Why: cited through Sylvia et al. (2021): catch-and-release mortality of
+non-tournament black bass is generally 5-10%; the 0.05 Largemouth Bass discard
+mortality scenario in the case-study script is the low end.
+
+**Myers et al. 1999.** Myers, R.A., K.G. Bowen, and N.J. Barrowman. 1999.
+Maximum reproductive rate of fish at low population sizes. Canadian Journal
+of Fisheries and Aquatic Sciences 56:2404-2419.
+Why: median steepness with 20th and 80th percentiles by species (Table 1),
+cited in the app's steepness help.
+
+**Myers et al. 2008.** Myers, R., J. Taylor, M. Allen, and T.F. Bonvechio.
+2008. Temporal trends in voluntary release of largemouth bass. North
+American Journal of Fisheries Management 28:428-433.
+Why: Largemouth Bass voluntary release defaults (0.55, and 0.90 for the high
+release scenario): release rates of legal fish since 1998 of 0.43-0.58
+(Toledo Bend) and 0.77-0.81 (Sam Rayburn), and above 0.90 at slot-limit lakes.
 
 **Neal and Lopez-Clayton 2001.** Neal, J.W., and D. Lopez-Clayton. 2001.
 Mortality of largemouth bass during catch-and-release tournaments in a
@@ -304,6 +359,12 @@ Edwards. 2000. Catchability of walleyes to angling in Escanaba Lake,
 Wisconsin, 1980-1995. North American Journal of Fisheries Management
 20:873-881.
 Why: the alternative Walleye dome (560-620 mm) in the sensitivity runs.
+
+**Norman et al. 2022.** Norman, J., D. Smith, and Q. Dean. 2022. Lake Fork
+2021 fisheries management survey report. Texas Parks and Wildlife Department,
+Inland Fisheries Division, Performance Report PWD RP T3200-1293.
+Why: crappie voluntary release default: 6% of legal crappie released,
+2020-2021 creel (Table 12).
 
 **Ogle 2023.** Ogle, D. 2023. FSAdata: Data to Support Fish Stock
 Assessment ('FSA') Package. R package version 0.4.1.
@@ -415,8 +476,17 @@ Allen. 2025. Live-imaging sonar use in Texas crappie fisheries: examining
 population-level responses due to potential increases in exploitation.
 Fisheries 50:151-162.
 Why: the model regSim was first built for; White Crappie fast growth (Texas
-reservoirs); White Crappie weight-length; maturity SD of 20 mm; crappie
-recruitment CV of 0.8; the 30% SPR reference line.
+reservoirs); White Crappie weight-length; maturity SD of 20 mm; 50% capture
+length of 204 mm; maximum age 8; R0 of 10,000; discard mortality 0.09; the
+low exploitation scenario (34%) behind the app's default capture rate of
+0.34 (all Table 1); the 30% SPR reference line.
+
+**Sylvia et al. 2021.** Sylvia, A., S.J. Dinsmore, and M.J. Weber. 2021.
+Tournament and non-tournament anglers have little effect on a largemouth bass
+population compared to natural mortality. Canadian Journal of Fisheries and
+Aquatic Sciences 78:1597-1610.
+Why: reports the 5-10% catch-and-release mortality of non-tournament black
+bass from Muoneke and Childress (1994).
 
 **Then et al. 2015.** Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt.
 2015. Evaluating the predictive performance of empirical estimators of

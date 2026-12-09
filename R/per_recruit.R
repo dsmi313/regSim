@@ -168,6 +168,50 @@ length_reach <- function(args, lengths) {
   data.frame(length = lengths, n_reach = n_reach)
 }
 
+#' Years open to harvest before fish reach lengths of interest
+#'
+#' The mean number of years a fish spends at harvestable lengths before it
+#' first reaches each length, over all the fish that reach it. A recruit is
+#' followed through the growth matrix with natural mortality only; each year
+#' it adds its harvest vulnerability at its length (0 to 1, from the
+#' regulation) to its count, and it leaves the count the year it first
+#' reaches the length (fish in a bin that straddles the length count for the
+#' share of the bin at or above it). The result depends on the regulation
+#' and growth only, not on the exploitation rate, voluntary release or
+#' discard mortality, so it measures how long a regulation leaves fish open
+#' to harvest on their way to a length.
+#'
+#' @param args A list of \code{\link{run_population_simulation}} arguments
+#'   (\code{bin_midpoints}, \code{Growth_matrix}, \code{recruit_dist},
+#'   \code{Vulharv_bins} and \code{S_bins} are used).
+#' @param lengths Lengths of interest (mm).
+#' @return A data.frame with \code{length}, \code{years} (mean years open to
+#'   harvest before reaching the length, \code{NA} if no fish reach it) and
+#'   \code{reach} (share of recruits that reach the length with natural
+#'   mortality only).
+#' @export
+harvest_exposure <- function(args, lengths) {
+  G    <- args$Growth_matrix
+  mids <- args$bin_midpoints
+  w    <- if (length(mids) > 1) mids[2] - mids[1] else 1
+  n_ages <- if (length(dim(G)) == 3L) dim(G)[3] else args$Amax
+  out <- t(vapply(lengths, function(L) {
+    f <- pmin(1, pmax(0, (mids + w / 2 - L) / w))   # share of each bin at or past L
+    n <- args$recruit_dist; e <- rep(0, length(n))  # fish, and their years open to harvest
+    reached <- sum(n * f); years <- 0; n <- n * (1 - f)
+    for (a in seq_len(n_ages)) {
+      Ga <- if (length(dim(G)) == 3L) G[, , a] else G
+      e <- e + args$Vulharv_bins * n
+      n <- n * args$S_bins; e <- e * args$S_bins
+      n <- as.vector(n %*% Ga); e <- as.vector(e %*% Ga)
+      reached <- reached + sum(n * f); years <- years + sum(e * f)
+      n <- n * (1 - f); e <- e * (1 - f)
+    }
+    c(years = if (reached > 0) years / reached else NA_real_, reach = reached)
+  }, numeric(2)))
+  data.frame(length = lengths, years = out[, "years"], reach = out[, "reach"])
+}
+
 #' Outputs over a grid of minimum length limits and exploitation rates
 #'
 #' Runs \code{\link{run_population_simulation}} for every combination of

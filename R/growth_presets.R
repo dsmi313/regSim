@@ -89,7 +89,8 @@ get_growth_preset <- function(species, preset) {
     # elevation). Linf and K pools: Beamesderfer and North (1995, Table A.2)
     # state means (the same values FishBase lists), plus single-lake fits
     # (North: Lake Rebecca MN and a second Ontario FishBase record; South:
-    # Pullen 2024, Lakes Rhodhiss and Glenville NC, and six Florida lakes refit
+    # Pullen 2024 (Neely Henry Reservoir, AL), NCWRC surveys of Lake Rhodhiss
+    # and Glenville Reservoir NC, and six Florida lakes refit
     # from Porak et al. 1986) and, in the South pool, the Beamesderfer and North
     # "high productivity" (75th percentile) curve used by Allen and Pine (2000,
     # p. 673), which is not a single-lake fit. North n = 26, South n = 21.
