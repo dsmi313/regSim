@@ -80,7 +80,9 @@ get_species_preset <- function(species) {
       label = "Loaded Black Crappie parameters (FishBase median)"
     ),
     walleye = list(
-      wl_a = 6.63e-6, wl_b = 3.10, mat_size = 451,
+      # Weight-length: Allen et al. (2013, Fish. Manage. Ecol. 20:247-257,
+      # Table 1), a = 3.52e-9 with W in kg, so 3.52e-6 with W in g, b = 3.18.
+      wl_a = 3.52e-6, wl_b = 3.18, mat_size = 451,
       harvlim = 356,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
