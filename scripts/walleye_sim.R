@@ -47,7 +47,7 @@ source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
 # wl_a = 3.52e-6, wl_b = 3.18  (W in g, L in mm; Allen et al. 2013, Table 1)
-# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984, 63 cm)
+# mat_size = 451 mm (~18 in.; L50, SD 61 mm), memorable_size = 630 mm (Gabelhouse 1984, 63 cm)
 # capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
 # rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 0.95 (eggs_per_kg 57,600)
 sp <- get_species_preset("walleye")
@@ -123,7 +123,7 @@ scen2_slot_upper  <- NA_real_
 scen2_DisMort     <- 0.10
 
 # Scenario 3: Minimum length 508 mm (20 in.)
-# A minimum above L50: about 76% of females are mature at 508 mm.
+# A minimum above L50: about 82% of females are mature at 508 mm.
 scen3_name        <- "Min. 508 mm"
 scen3_Harvlim     <- 508
 scen3_enable_slot <- FALSE

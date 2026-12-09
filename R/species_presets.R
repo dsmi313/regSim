@@ -97,9 +97,10 @@ get_species_preset <- function(species) {
       # population values (57,560 eggs/kg), including Wolfert 1969 and others
       # via Colby et al. 1979 (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: female L50 451 mm, the mean of the compilation in Bozek et al.
-      # (2011, Fig. 7.6). SD 81 mm = 0.18 x L50, the median SD/L50 of the
-      # species with published ogives (no Walleye slope found).
-      fec_exp = 0.95, eggs_per_kg = 57600, female_frac = 0.5, mat_sd = 81,
+      # (2011, Fig. 7.6). SD 61 mm = 0.136 x L50, the median SD/L50 of the
+      # species with published ogives (no Walleye slope found;
+      # analysis/fecundity-maturity/derive_presets.R).
+      fec_exp = 0.95, eggs_per_kg = 57600, female_frac = 0.5, mat_sd = 61,
       # Dome-shaped capture from Serns and Kempinger (1981, TAFS 110:216-220,
       # Table 3): exploitation peaked at 381-431 mm and fell to 81% of peak at
       # 432-507 mm and 65% at 508+ mm. The decline starts at the top of the

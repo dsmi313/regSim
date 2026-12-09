@@ -111,7 +111,7 @@ mat$SD_mm[mat$study == "Smith et al. 2025"] <- 20          # published SDmat
 sd_by_sp <- tapply(mat$SD_mm, mat$species, mean, na.rm = TRUE)
 L50_with_sd <- tapply(ifelse(is.na(mat$SD_mm), NA, mat$L50_mm), mat$species, mean, na.rm = TRUE)
 ratio <- (sd_by_sp / L50_with_sd)[!is.na(sd_by_sp)]
-sd_ratio <- round(median(ratio), 2)   # used where no slope has been published
+sd_ratio <- median(ratio)   # used where no slope has been published
 mat_sum <- data.frame(
   species = names(sd_by_sp),
   n_L50 = as.vector(tapply(!is.na(mat$L50_mm), mat$species, sum)),
