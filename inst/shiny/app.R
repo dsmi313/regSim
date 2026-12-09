@@ -782,11 +782,13 @@ server <- function(input, output, session) {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
     ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
-                                              "eggs_per_kg", "female_frac", "release_legal"))
+                                              "eggs_per_kg", "female_frac", "release_legal",
+                                              "exploitation"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
     updateSliderInput(session, "release_legal", value = 100 * preset$release_legal)
+    updateSliderInput(session, "exploitation", value = preset$exploitation)
     updateCheckboxInput(session, "enable_dome", value = isTRUE(preset$dome_on))
     showNotification(preset$label, type = "message")
   })

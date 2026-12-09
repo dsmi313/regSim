@@ -15,10 +15,12 @@
 #' PSDlit gives the Gabelhouse (1984) metric lengths.
 #'
 #' \code{release_legal} is the default share of legal fish caught that anglers
-#' release voluntarily (0.10 crappie and Walleye, 0.55 Largemouth Bass, 0 for
-#' Smallmouth Bass and the catfishes); with it, \code{U} is the share of
+#' release voluntarily (0.10 crappie, Walleye and the catfishes, 0.55 black
+#' bass); with it, \code{U} is the share of
 #' fully vulnerable fish caught and effective exploitation is about
-#' \code{U * (1 - release_legal)}.
+#' \code{U * (1 - release_legal)}. \code{exploitation} is the default capture
+#' rate U0 (each species' low scenario) and \code{dismort} the default discard
+#' mortality.
 #'
 #' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 #' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
@@ -104,7 +106,10 @@ get_species_preset <- function(species) {
       label = "Loaded Walleye parameters (FishBase and Quist et al. 2003 median)"
     ),
     lmb_north = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
+      # Weight-length: Beamesderfer and North (1995, Table 1) average
+      # productivity, a = 2.75e-6 and b = 3.273 (relative weight 93); using it
+      # for the northern preset is our choice.
+      wl_a = 2.75e-6, wl_b = 3.273, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -116,7 +121,8 @@ get_species_preset <- function(species) {
       # remain independent, user-overridable inputs.
       # Growth = moderate preset in growth_presets.R (median of the northern pool)
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
-      rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
+      # Maximum age 15, as in Beamesderfer and North (1995, Table 1).
+      rec_cv = 0.5, amax = 15, ymax = 135, capsize = 200,
       # Median exponent 0.97 across Kelley (1962, TAFS 91:23-28; 0.86),
       # Brown and Maceina (2002, JAPM 40:28-35; 1.01 and 0.93 from their
       # predicted eggs at 2 and 3 kg in the two arms) and Laarman and
@@ -134,7 +140,10 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (North) parameters (northern growth pool median)"
     ),
     lmb_south = list(
-      wl_a = 8.16e-6, wl_b = 3.10, mat_size = 230,
+      # Weight-length: Beamesderfer and North (1995, Table 1) high
+      # productivity, a = 2.96e-6 and b = 3.273 (relative weight 100); using it
+      # for the southern preset is our choice.
+      wl_a = 2.96e-6, wl_b = 3.273, mat_size = 230,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -146,6 +155,8 @@ get_species_preset <- function(species) {
       # remain independent, user-overridable inputs.
       # Growth = moderate preset in growth_presets.R (median of the southern pool)
       linf = 619, vbk = 0.254, t0 = -0.33, nat_mort = 0.46,
+      # Maximum age 12, shorter than the northern 15: we assumed a shorter
+      # lifespan in warmer conditions.
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       # Exponent as for lmb_north. eggs_per_kg from the only southern wild
       # study: Brown and Maceina (2002), Lake Seminole river arms, 29,100 eggs
@@ -232,6 +243,8 @@ get_species_preset <- function(species) {
   p[c("stock_size", "quality_size", "preferred_size", "memorable_size", "trophy_size")] <-
     as.list(psd_lengths(psd_name[[species]]))
   p$release_legal <- release_default[[species]]
+  p$exploitation  <- u0_default[[species]]
+  p$dismort       <- dismort_default[[species]]
   p
 }
 
@@ -244,11 +257,31 @@ get_species_preset <- function(species) {
 # 2020-2021 creel; Norman et al. 2022, Table 12) of legal crappie released.
 # Walleye: no published legal release rate was found; 10% follows TPWD creel
 # data (D. Smith) and the low voluntary release of a food fish (Fayram 2003,
-# NAJFM 23:619-624; Gaeta et al. 2013, NAJFM 33:606-614). Smallmouth Bass and
-# catfishes: 0 (no default chosen).
+# NAJFM 23:619-624; Gaeta et al. 2013, NAJFM 33:606-614). Smallmouth Bass
+# uses the Largemouth Bass value and the catfishes the Walleye value.
 release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
-                     lmb_north = 0.55, lmb_south = 0.55, smb = 0,
-                     channel_catfish = 0, blue_catfish = 0)
+                     lmb_north = 0.55, lmb_south = 0.55, smb = 0.55,
+                     channel_catfish = 0.10, blue_catfish = 0.10)
+
+# Default capture rate U0, set so the exploitation rate U = U0 x (1 -
+# release_legal) is the low scenario of each case-study script. Crappie: 0.34,
+# the low exploitation scenario of Smith et al. (2025, Table 1). Walleye: U =
+# 0.15 (scripts/walleye_sim.R), 0.15 / 0.90 = 0.167. Largemouth Bass: U = 0.10
+# (scripts/lmb_sim.R), 0.10 / 0.45 = 0.222. Smallmouth Bass uses the
+# Largemouth Bass value and the catfishes the Walleye value.
+u0_default <- c(white_crappie = 0.34, black_crappie = 0.34, walleye = 0.167,
+                lmb_north = 0.222, lmb_south = 0.222, smb = 0.222,
+                channel_catfish = 0.167, blue_catfish = 0.167)
+
+# Default discard mortality. Crappie: 4 of 43 White Crappie died within 72 h
+# (9.3%; Muoneke 1992, Aquac. Fish. Manage. 23:87-93, Table 1). Walleye: 0.10,
+# as in scripts/walleye_sim.R (Payer et al. 1989; Reeves and Bruesewitz 2007).
+# Black bass: 0.05, the low end of the 5-10% catch-and-release mortality of
+# non-tournament black bass (Muoneke and Childress 1994, as cited in Sylvia et
+# al. 2021, CJFAS 78:1597-1610). Catfishes use the Walleye value.
+dismort_default <- c(white_crappie = 0.09, black_crappie = 0.09, walleye = 0.10,
+                     lmb_north = 0.05, lmb_south = 0.05, smb = 0.05,
+                     channel_catfish = 0.10, blue_catfish = 0.10)
 
 # Species name in FSA::PSDlit for each preset
 psd_name <- c(white_crappie = "White Crappie", black_crappie = "Black Crappie",

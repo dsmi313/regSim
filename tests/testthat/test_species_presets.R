@@ -132,8 +132,24 @@ test_that("preset length categories come from FSA's PSDlit", {
   }
 })
 
-test_that("release defaults: 0.10 crappie and Walleye, 0.55 Largemouth Bass", {
+test_that("release defaults: 0.10 crappie, Walleye and catfish, 0.55 black bass", {
   rel <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10, lmb_north = 0.55,
-           lmb_south = 0.55, smb = 0, channel_catfish = 0, blue_catfish = 0)
+           lmb_south = 0.55, smb = 0.55, channel_catfish = 0.10, blue_catfish = 0.10)
   for (sp in names(rel)) expect_equal(get_species_preset(sp)$release_legal, rel[[sp]], info = sp)
+})
+
+test_that("default U0 gives each species' low exploitation rate", {
+  U <- c(walleye = 0.15, lmb_north = 0.10, lmb_south = 0.10, smb = 0.10,
+         channel_catfish = 0.15, blue_catfish = 0.15)
+  for (sp in names(U)) {
+    p <- get_species_preset(sp)
+    expect_equal(p$exploitation * (1 - p$release_legal), U[[sp]], tolerance = 0.002, info = sp)
+  }
+  expect_equal(get_species_preset("white_crappie")$exploitation, 0.34)
+})
+
+test_that("discard mortality defaults", {
+  dm <- c(white_crappie = 0.09, black_crappie = 0.09, walleye = 0.10, lmb_north = 0.05,
+          lmb_south = 0.05, smb = 0.05, channel_catfish = 0.10, blue_catfish = 0.10)
+  for (sp in names(dm)) expect_equal(get_species_preset(sp)$dismort, dm[[sp]], info = sp)
 })
