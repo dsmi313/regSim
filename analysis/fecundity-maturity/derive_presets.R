@@ -119,7 +119,7 @@ mat_sum <- data.frame(
   mean_SD_mm = as.vector(sd_by_sp),
   SD_over_L50 = as.vector(sd_by_sp / L50_with_sd))
 mat_sum$note <- ""
-mat_sum$note[mat_sum$species %in% c("Walleye", "Smallmouth Bass")] <-
+mat_sum$note[mat_sum$species %in% c("Walleye")] <-
   sprintf("No published slope; SD = %.2f x L50 (median SD/L50 of the other species)", sd_ratio)
 
 # ---------------------------------------------------------------------------
@@ -138,7 +138,7 @@ basis <- list(
                 "Feltz thesis (227, 235) with Laarman and Schneider (219)", "Feltz logistic slopes"),
   lmb_south = c("As lmb_north", "Brown and Maceina 2002, river arms", "As lmb_north", "As lmb_north"),
   smb = c("Median of Clady 1970 (via Latta 1975) and Hubert 1976", "Median of Clady 1970 at 12 in and Hubert 1976",
-          "Median of St. Marys River, Lake Nipissing and Latta 1957", "SD/L50 ratio x L50"),
+          "Median of St. Marys River, Lake Nipissing and Latta 1957", "Lake Nipissing, 10% and 90% mature"),
   channel_catfish = c("Median of Helm 1975 and the Monongahela River record", "Helm 1975 at 1 kg",
                       "Kept (studies range 252-608 mm)", "Perry and Carver, 10% and 90% mature"),
   blue_catfish = c("Borrowed from Channel Catfish (no Blue Catfish exponent found)",

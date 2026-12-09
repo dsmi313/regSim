@@ -171,7 +171,9 @@ get_species_preset <- function(species) {
       label = "Loaded Largemouth Bass (South) parameters (southern growth pool median)"
     ),
     smb = list(
-      wl_a = 1.09e-5, wl_b = 3.08, mat_size = 294,
+      # Weight-length: Beamesderfer and North (1995, Table 1) average
+      # productivity, a = 4.36e-6 and b = 3.200 (relative weight 93).
+      wl_a = 4.36e-6, wl_b = 3.200, mat_size = 294,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.39), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -182,15 +184,19 @@ get_species_preset <- function(species) {
       # imply M/K ratios of 4.3-7.2, far above Jensen's 1.5. M and K
       # remain independent, user-overridable inputs.
       linf = 525, vbk = 0.17, t0 = -0.33, nat_mort = 0.43,
-      rec_cv = 0.7, amax = 12, ymax = 132, capsize = 200,
+      # Recruitment CV and maximum age as for lmb_north: Beamesderfer and North
+      # (1995) ran recruitment with SD at 50% of the mean and simulated to age 15.
+      rec_cv = 0.5, amax = 15, ymax = 135, capsize = 200,
       # Median of two exponents: Clady (1970) via Latta (1975, MDNR FRR 1834),
-      # 2.5913 / 3.08 = 0.84 (Michigan), and a log-log refit of the 33 paired
+      # 2.5913 / 3.200 = 0.81 (Michigan), and a log-log refit of the 33 paired
       # egg counts and weights in Hubert (1976, J. Tenn. Acad. Sci. 51:142-144),
-      # 1.105 (Alabama). eggs_per_kg = median of Clady's equation at 12 in
-      # (9,410 per kg with this weight-length relationship) and Hubert's 9,394.
+      # 1.105 (Alabama): 0.957. eggs_per_kg = median of Clady's equation at
+      # 12 in (11,842 per kg with this weight-length relationship) and Hubert's
+      # 9,394: 10,618 (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: L50 294 mm, the median of St. Marys River 270, Lake Nipissing
-      # 294 and Latta 1957 about 318. SD 53 mm = 0.18 x L50 (no Smallmouth slope found).
-      fec_exp = 0.97, eggs_per_kg = 9400, female_frac = 0.5, mat_sd = 53,
+      # 294 and Latta 1957 about 318. SD 20 mm from Lake Nipissing (Table 5):
+      # 10% and 90% of females mature at 268 and 319 mm, (319 - 268) / 2.563.
+      fec_exp = 0.96, eggs_per_kg = 10600, female_frac = 0.5, mat_sd = 20,
       # Dome off; placeholder if turned on: memorable length to L-infinity.
       dome_on = FALSE, dome_start = 430, dome_half = 525,
       label = "Loaded Smallmouth Bass parameters (FishBase median)"
