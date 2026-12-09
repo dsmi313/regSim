@@ -387,10 +387,12 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #' @param Ymax Number of years to simulate.
 #' @param Ro Unfished recruitment (number of age-1 fish).
 #' @param rec_cv Recruitment coefficient of variation. \code{0} is deterministic.
-#' @param U Annual catch rate: the share of fully vulnerable fish caught each
-#'   year. Legal fish not released are harvested, so with voluntary release
-#'   (\code{release_legal}) effective exploitation is about
-#'   \code{U * (1 - release_legal)} (reported as \code{Ueff}).
+#' @param U Annual capture rate (U0 in the app and manuscript, after Allen et
+#'   al. 2009): the share of fully vulnerable fish caught each year. Legal fish
+#'   not released are harvested, so with voluntary release
+#'   (\code{release_legal}) the exploitation rate is
+#'   \code{U * (1 - release_legal)} (reported as \code{Ueff}; U in the app
+#'   and manuscript).
 #' @param DisMort Discard (release) mortality rate.
 #' @param nsim Number of stochastic replicates.
 #' @param enable_ddr Logical; use Beverton-Holt density-dependent recruitment.

@@ -1,5 +1,13 @@
 # regSim 0.4.0
 
+* Capture and exploitation rates follow Allen et al. (2009): the input the
+  app used to call the exploitation rate U is the capture rate U0 (the share
+  of fully vulnerable fish caught each year), and the exploitation rate is
+  U = U0 x (1 - release), the share of legal fish harvested. The sidebar now
+  shows U for the chosen U0 and release as they change, the Results Summary
+  and Compare Scenarios table report U0, release and the run's U, and the
+  `Ueff` output is labeled "Exploitation rate (U)". Column names in the
+  results (`U`, `Ueff`) are unchanged.
 * New `harvest_exposure()`: the mean years a fish spends at lengths the
   regulation lets anglers keep before it first reaches a length, over the
   fish that reach it (natural mortality only). The app reports it for
