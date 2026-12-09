@@ -45,7 +45,9 @@ capture is sigmoid.
 Individual and relative fecundity of black crappie (Pomoxis nigromaculatus)
 in Baldwin Cooling Pond. Transactions of the Illinois State Academy of
 Science 87:145-150.
-Why: Black Crappie eggs per kg.
+Why: a Black Crappie fecundity study listed in the fecundity sheet; not
+used in the preset (Black Crappie fecundity is borrowed from Bunnell et al.
+2005).
 
 **Beamesderfer and North 1995.** Beamesderfer, R.C.P., and J.A. North. 1995.
 Growth, natural mortality, and predicted response to fishing for largemouth
@@ -89,7 +91,8 @@ Why: Channel Catfish weight-length, log10 Ws (g) = -5.800 + 3.294 log10 TL (mm).
 Testing for evidence of maternal effects among individuals and populations
 of white crappie. Transactions of the American Fisheries Society
 134:607-619.
-Why: White Crappie fecundity (exponent and eggs per kg) and maturity by 18 cm.
+Why: crappie fecundity (exponent and eggs per kg for White Crappie, and for
+Black Crappie with its own weight-length) and maturity by 18 cm.
 
 **Clady 1970.** Clady, M.D. 1970. Regulation of fish populations in three
 lightly exploited lakes in northern Michigan. Doctoral dissertation.
@@ -120,7 +123,8 @@ rFAMS articles.
 Benton. 2009. Impacts of commercial gill-net bycatch and recreational
 fishing on a Florida black crappie population. North American Journal of
 Fisheries Management 29:1454-1465.
-Why: the 30% SPR reference line (recruitment overfishing).
+Why: the 30% SPR reference line (recruitment overfishing); Black Crappie
+weight-length (Table 1: a = 2.40991e-6, b = 3.345).
 
 **Driscoll and Ashe 2023.** Driscoll, M.T., and D.E. Ashe. 2023. 2022
 fisheries management survey report: Sam Rayburn Reservoir. Texas Parks and
@@ -226,6 +230,12 @@ and potential harvest restrictions at Rodman Reservoir, Florida. Master's
 thesis. University of Florida, Gainesville.
 Why: cited through Allen et al. (2008): the largest Largemouth Bass were
 exploited more, one reason Largemouth Bass capture is sigmoid.
+
+**Hilling et al. 2018.** Hilling, C.D., A.J. Bunch, R.S. Greenlee, D.J. Orth,
+and Y. Jiao. 2018. Natural mortality and size structure of introduced blue
+catfish in Virginia tidal rivers. Journal of the Southeastern Association of
+Fish and Wildlife Agencies 5:30-38.
+Why: Blue Catfish maximum age (25, the oldest of 9,650 otolith-aged fish).
 
 **Hubert 1976.** Hubert, W.A. 1976. Estimation of the fecundity of
 smallmouth bass, Micropterus dolomieui Lacepede, found in Wilson Dam

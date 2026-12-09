@@ -72,9 +72,18 @@ fec$eggs_per_kg_reported[is("Clady 1970 via Latta 1975")] <- F12 / wt_kg("Smallm
 # Bunnell et al. (2005): F = 0.048 L^4.30 (L in cm). With the White Crappie
 # weight-length relationship F / W^1.27 is nearly constant; its mean over
 # 180-350 mm is the eggs-at-1-kg multiplier used with exponent 1.27.
+# Black Crappie uses the same Bunnell relationship with its own weight-length
+# exponent (no Black Crappie fecundity-length relationship is used).
 L <- seq(180, 350, by = 10)
-bunnell_c <- mean(0.048 * (L / 10)^4.30 / wt_kg("White Crappie", L)^1.27)
+bunnell <- function(sp) {
+  e <- round(4.30 / wl_b(sp), 2)
+  c(exponent = e, eggs_at_1kg = mean(0.048 * (L / 10)^4.30 / wt_kg(sp, L)^e))
+}
+bunnell_wc <- bunnell("White Crappie"); bunnell_bc <- bunnell("Black Crappie")
+bunnell_c <- bunnell_wc[["eggs_at_1kg"]]
 fec$eggs_at_1kg[is("Bunnell et al. 2005")] <- bunnell_c
+cat(sprintf("Bunnell: White Crappie exponent %.2f, eggs at 1 kg %.0f; Black Crappie exponent %.2f, eggs at 1 kg %.0f\n",
+            bunnell_wc[[1]], bunnell_wc[[2]], bunnell_bc[[1]], bunnell_bc[[2]]))
 fec$eggs_per_kg_reported[is("Bunnell et al. 2005")] <- 0.048 * 25^4.30 / wt_kg("White Crappie", 250)
 # Baker and Heidinger (1994): eggs at the mean fish weight (350 g) under the
 # exponent kept for crappie (1.27)
@@ -126,11 +135,12 @@ mat_sum$note[mat_sum$species %in% c("Walleye")] <-
 # 3. Values used in the regSim presets, with their basis
 # ---------------------------------------------------------------------------
 basis <- list(
-  white_crappie = c("Bunnell et al. 2005: 4.30 / 3.38", "Bunnell et al. 2005, mean F / W^1.27 over 180-350 mm",
+  white_crappie = c("Bunnell et al. 2005: 4.30 / 3.375", "Bunnell et al. 2005, mean F / W^1.27 over 180-350 mm",
                     "Bunnell et al. 2005 (all >= 18 cm mature); Meyer et al. 2021 (179 mm); Hammers and Miranda 1991 (175 mm)",
                     "Smith et al. 2025"),
-  black_crappie = c("Kept at the White Crappie value (Baker and Heidinger 1994 fit 1.46 from 11 fish)",
-                    "Baker and Heidinger 1994 at 350 g under exponent 1.27", "As White Crappie", "As White Crappie"),
+  black_crappie = c("Bunnell et al. 2005 (White Crappie): 4.30 / 3.345",
+                    "Bunnell et al. 2005 (White Crappie), mean F / W^1.29 over 180-350 mm with the Black Crappie weight-length",
+                    "As White Crappie", "As White Crappie"),
   walleye = c("Median of study exponents", "Median of study eggs/kg", "Bozek et al. 2011 mean",
               "SD/L50 ratio x L50"),
   lmb_north = c("Median of Kelley 1962, Brown and Maceina 2002, Laarman and Schneider 1985",

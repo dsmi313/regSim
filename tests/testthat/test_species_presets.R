@@ -22,10 +22,10 @@ test_that("black bass use fixed species-median M (Beamesderfer & North 1995)", {
 })
 
 test_that("fecundity exponents and egg multipliers are the data-based values", {
-  fec <- c(white_crappie = 1.27, black_crappie = 1.27, walleye = 0.95,
+  fec <- c(white_crappie = 1.27, black_crappie = 1.29, walleye = 0.95,
            lmb_north = 0.97, lmb_south = 0.97, smb = 0.96,
            channel_catfish = 0.65, blue_catfish = 0.65)
-  eggs <- c(white_crappie = 220000, black_crappie = 545800, walleye = 57600,
+  eggs <- c(white_crappie = 228700, black_crappie = 289800, walleye = 57600,
             lmb_north = 47700, lmb_south = 14600, smb = 10600,
             channel_catfish = 13400, blue_catfish = 8900)
   msd <- c(white_crappie = 20, black_crappie = 20, walleye = 61,

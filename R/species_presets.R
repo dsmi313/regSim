@@ -40,20 +40,24 @@
 get_species_preset <- function(species) {
   presets <- list(
     white_crappie = list(
-      wl_a = 2.40991e-6, wl_b = 3.38, mat_size = 180,
+      # Weight-length: b = 3.375 as in Allen and Miranda (1995) and Smith et
+      # al. (2025, Table 1); a = 2.40991e-6 (Smith et al. give 2.410e-6). The
+      # same a is the Black Crappie value in Dotson et al. (2009, Table 1).
+      wl_a = 2.40991e-6, wl_b = 3.375, mat_size = 180,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.620,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
       # Fecundity = 0.048 L^4.30 (L in cm; Bunnell et al. 2005, TAFS
-      # 134:607-619): 4.30 / 3.38 = 1.27, and 0.048 L^4.30 / W^1.27 is about
-      # 220,000 at every length with this weight-length relationship.
+      # 134:607-619): 4.30 / 3.375 = 1.27, and the mean of 0.048 L^4.30 /
+      # W^1.27 over 180-350 mm is 228,719 with this weight-length relationship
+      # (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: L50 180 mm. Bunnell et al. (2005) found every White Crappie
       # of 18 cm TL or longer sampled in spring mature; Meyer et al. (2021,
       # Northwest Science 95:210-224) used 179 mm as the crappie spawner cutoff;
       # Hammers and Miranda (1991, NAJFM 11:492-498) used 175 mm. SD 20 mm as
       # in Smith et al. (2025).
-      fec_exp = 1.27, eggs_per_kg = 220000, female_frac = 0.5, mat_sd = 20,
+      fec_exp = 1.27, eggs_per_kg = 228700, female_frac = 0.5, mat_sd = 20,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -61,18 +65,20 @@ get_species_preset <- function(species) {
       label = "Loaded White Crappie parameters (Smith et al. 2025)"
     ),
     black_crappie = list(
-      wl_a = 1.10e-5, wl_b = 3.07, mat_size = 180,
+      # Weight-length: Dotson et al. (2009, NAJFM 29:1454-1465, Table 1),
+      # a = 2.40991e-6 and b = 3.345.
+      wl_a = 2.40991e-6, wl_b = 3.345, mat_size = 180,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
       linf = 381, vbk = 0.243, t0 = 0.34, nat_mort = 0.441,
       rec_cv = 0.8, amax = 8, ymax = 128, capsize = 204,
-      # Exponent kept at the White Crappie value. Baker and Heidinger (1994,
-      # Trans. Ill. State Acad. Sci. 87:145-150; 11 females) fit 1.46 on weight
-      # and a mean of 411 ova/g; eggs_per_kg matches their fit at 350 g
-      # (143,900 ova) under exponent 1.27. They counted ova from 0.306 mm.
+      # Fecundity borrowed from White Crappie: Bunnell et al. (2005) F = 0.048
+      # L^4.30 with the Black Crappie weight-length, 4.30 / 3.345 = 1.29, and
+      # the mean of F / W^1.29 over 180-350 mm is 289,816. (Baker and
+      # Heidinger 1994, 11 Black Crappie, fit 1.46 on weight; not used.)
       # Maturity: L50 and SD as for White Crappie (no better Black Crappie data).
-      fec_exp = 1.27, eggs_per_kg = 545800, female_frac = 0.5, mat_sd = 20,
+      fec_exp = 1.29, eggs_per_kg = 289800, female_frac = 0.5, mat_sd = 20,
       # Dome-shaped capture from Miranda and Dorr (2000, NAJFM 20:706-710,
       # Table 2 logistic fits): relative return rate is 99% of peak at about
       # 298 (white) and 307 mm (black) and 50% at 347 and 369 mm.
@@ -213,6 +219,8 @@ get_species_preset <- function(species) {
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
       linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.288,
+      # Assumptions with no source found: recruitment CV 0.4, maximum age 24,
+      # 50% capture length 300 mm.
       rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
       # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb; FishBase
@@ -236,7 +244,11 @@ get_species_preset <- function(species) {
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
       linf = 1300, vbk = 0.079, t0 = -1.32, nat_mort = 0.130,
-      rec_cv = 0.5, amax = 30, ymax = 150, capsize = 300,
+      # Maximum age 25: the oldest of 9,650 otolith-aged Blue Catfish in
+      # Virginia tidal rivers (Hilling et al. 2018, J. Southeast. Assoc. Fish
+      # Wildl. Agencies 5:30-38). Assumptions with no source found: recruitment
+      # CV 0.5, 50% capture length 300 mm.
+      rec_cv = 0.5, amax = 25, ymax = 145, capsize = 300,
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
       # Catfish females (8,863 eggs/kg; Nepal and Fabrizio 2021, NAJFM 41:S180-S194), applied at 1 kg.
