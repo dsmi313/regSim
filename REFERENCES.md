@@ -168,7 +168,8 @@ default).
 A.L. Thompson, and A.W. Hafs. 2023. Comparisons of Walleye fecundity before,
 during, and after rehabilitation of the Red Lakes fishery. Journal of Fish
 and Wildlife Management 14:400-409.
-Why: Walleye fecundity exponent (Red Lakes, three study years).
+Why: Sample sizes (30 females per year) for the Miller and Erb (2019)
+fits; peer-reviewed report of the same Red Lakes fish.
 
 **Haglund et al. 2016.** Haglund, J.M., D.A. Isermann, and G.G. Sass. 2016.
 Walleye population and fishery responses after elimination of legal harvest
@@ -294,6 +295,13 @@ growth.
 and M.P. Peterson. 2021. Factors related to crappie indices of abundance in a
 large, fluctuating canyon reservoir in Idaho. Northwest Science 95:210-224.
 Why: crappie spawner length (179 mm), behind the 180-mm White Crappie L50.
+
+**Miller and Erb 2019.** Miller, B.J., and B.D. Erb. 2019. Changes in
+Walleye fecundity and egg size before, during, and after rehabilitation of the
+Red Lakes fishery. PINES Journal of Earth and Life Science, Bemidji State
+University.
+Why: Walleye fecundity exponent and eggs per kg (Table 2 linear fits of
+fecundity on weight for 1989, 2004, and 2017; Red Lakes, Minnesota).
 
 **Miranda and Dorr 2000.** Miranda, L.E., and B.S. Dorr. 2000. Size
 selectivity of crappie angling. North American Journal of Fisheries

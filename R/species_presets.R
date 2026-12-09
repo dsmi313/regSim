@@ -88,7 +88,8 @@ get_species_preset <- function(species) {
       rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
       # (0.947) over 9 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985
-      # thesis; Glade et al. 2023, Red Lakes). eggs_per_kg = median of 21
+      # thesis; Miller and Erb 2019, Red Lakes, the linear fits in their
+      # Table 2; the same fish are in Glade et al. 2023). eggs_per_kg = median of 21
       # population values (57,560 eggs/kg), including Wolfert 1969 and others
       # via Colby et al. 1979 (analysis/fecundity-maturity/derive_presets.R).
       # Maturity: female L50 451 mm, the mean of the compilation in Bozek et al.
@@ -117,11 +118,12 @@ get_species_preset <- function(species) {
       linf = 591, vbk = 0.185, t0 = 0.05, nat_mort = 0.46,
       rec_cv = 0.5, amax = 12, ymax = 132, capsize = 200,
       # Median exponent 0.97 across Kelley (1962, TAFS 91:23-28; 0.86),
-      # Brown and Maceina (2002, JAPM 40:28-35; 0.97) and Laarman and
+      # Brown and Maceina (2002, JAPM 40:28-35; 1.01 and 0.93 from their
+      # predicted eggs at 2 and 3 kg in the two arms) and Laarman and
       # Schneider (1985, MDNR FRR 1931; 1.06). eggs_per_kg = median of the
       # northern studies (Kelley 29,232; Laarman and Schneider 66,139).
       # Maturity: L50 230 mm (Feltz 2015 thesis, Alabama: 227 and 235 mm;
-      # Laarman and Schneider 1985: about 219). SD 82 mm = mean of Feltz's
+      # Laarman and Schneider 1985 Table 1: about 219 for age-2 females). SD 82 mm = mean of Feltz's
       # logistic slopes (h = 0.018 and 0.029; SD = 1.814 / h).
       fec_exp = 0.97, eggs_per_kg = 47700, female_frac = 0.5, mat_sd = 82,
       # No dome: capture and fishing mortality rates from tag returns did not
