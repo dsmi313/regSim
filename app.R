@@ -405,7 +405,7 @@ ui <- fluidPage(
                  helpText("Years open to harvest before reaching it: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches the length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release."),
                  tableOutput("reach_table"),
                  h4("Mortality rates in FAMS terms"),
-                 helpText("regSim catches U0 of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery. rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U0 and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
+                 helpText("regSim catches U0 of the vulnerable fish at the start of each year, then natural deaths happen: FAMS calls this conditional fishing mortality (cf) in a type-1 fishery (Ricker 1975). rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; u below is the share harvested each year. From rFAMS::seeMorts() with cf = U0 and cm = 1 - exp(-M), using the adult M in the sidebar. F, M and Z are instantaneous rates, A is total annual mortality and v the share dying naturally."),
                  tableOutput("fams_table")
         ),
 
