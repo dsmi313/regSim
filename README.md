@@ -236,16 +236,22 @@ starts with `scripts/deterministic_grid.R`, which runs every regulation with
 constant recruitment across exploitation rates from 0 to 100% (about a minute)
 for the line figures.
 
-- `figures/`: the line figures `fig1_inputs.png` to
-  `fig6_crappie_exposure.png` and `figS1_memorable_exposure.png` and
-  `figS2_trophy_exposure.png`, and six violin figures, two per species
-  (`<species>_spr_ypr.png` and `<species>_psd_mpr_tpr.png`), each with one row
-  per growth rate and the regulations side by side at three exploitation rates
-- `supp figures/`: the two violin figures for every species in every
-  sensitivity run, plus `figure_index.csv`
+Everything goes to `figures/manuscript/` (`scripts/ms_figures.R`), numbered
+as the manuscript cites it:
+
+- `Fig1.png` to `Fig7.png`: the main-text figures
+- `FigS1.png` to `FigS21.png`: the supplementary figures. `FigS1.png` to
+  `FigS6.png` are the violin figures, two per species, and Figures S7 and S8
+  have one page per block (`FigS7_<block>.png` and `FigS8_<block>.png`)
+- `sensitivity_overview.png`: the change from the main settings in each
+  regulation's percent gain over no regulation
 - `deterministic_results.csv`, `exposure_years.csv`,
   `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
-  `supplementary_table_sensitivity_runs.csv`
+  `supplementary_table_sensitivity_runs.csv`: the result tables
+
+`scripts/supplementary_figures.R`, which `sim_everything.R` does not run,
+draws the violin figures for every species in every sensitivity run, plus
+`figure_index.csv`, in `figures/manuscript/supplementary/`.
 
 The figures carry no title text; their captions are in
 `scripts/figure_captions.md`. The figure scripts need the `cowplot`,

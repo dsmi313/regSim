@@ -25,6 +25,5 @@ Collapses the per-year, per-replicate matrices from
 \code{\link{run_population_simulation}} (run with
 \code{collect_full_output = TRUE}) into yearly means, standard deviations, and
 95\% prediction intervals for YPR, SPR, PSD, PSD-M, quality, memorable and
-trophy fish per 100 recruits (QPR, MPR, TPR), and spawning stock
-biomass.
+trophy fish per 100 recruits (QPR, MPR, TPR), and egg production.
 }

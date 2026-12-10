@@ -112,7 +112,7 @@ ui <- fluidPage(
       # Density-Dependent Recruitment (Experimental)
       h4("Recruitment Dynamics (Experimental)", style = "color: orange;"),
       checkboxInput("enable_ddr", "Enable Density-Dependent Recruitment", value = FALSE),
-      helpText(tags$small(tags$em(tags$strong("⚠️ Experimental:"), " When disabled (default), recruitment = constant R0 with stochastic noise (traditional per-recruit model). When enabled, recruitment depends on spawning stock biomass."))),
+      helpText(tags$small(tags$em(tags$strong("⚠️ Experimental:"), " When disabled (default), recruitment = constant R0 with stochastic noise (traditional per-recruit model). When enabled, recruitment depends on egg production the year before."))),
       conditionalPanel(
         condition = "input.enable_ddr == true",
         radioButtons("sr_model", "Stock-recruitment curve:",
@@ -121,10 +121,10 @@ ui <- fluidPage(
         helpText(tags$small(tags$em("Both curves are set by steepness h and pass through unfished recruitment at unfished egg production. Ricker recruitment falls again when egg production is high, so moderate fishing can raise recruitment above R0 (overcompensation)."))),
         sliderInput("steepness", "Steepness (h):",
                     min = 0.5, max = 0.95, value = 0.7, step = 0.01),
-        helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished spawning stock, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to spawning stock). Myers et al. (1999, Table 1) list median steepness, with the 20th and 80th percentiles, for many species."))),
+        helpText(tags$small(tags$em("Steepness h = recruitment at 20% of unfished egg production, as a fraction of unfished recruitment. Higher h = stronger compensation: at h = 0.95 recruitment stays nearly constant until the stock is small; at h = 0.5 recruitment falls off sooner as the stock declines (h = 0.2 would make recruitment proportional to egg production). Myers et al. (1999, Table 1) list median steepness, with the 20th and 80th percentiles, for many species."))),
         br(),
         checkboxInput("enable_depensation", "Enable Depensation (Allee Effects)", value = FALSE),
-        helpText(tags$small(tags$em("When enabled, recruitment is multiplied by (SSB / 0.2 SSB0)^2 when spawning stock falls below 20% of unfished, so it drops off steeply toward zero. Simulates mate-finding failure, predator swamping failure, and other critical thresholds.")))
+        helpText(tags$small(tags$em("When enabled, recruitment is multiplied by (E / 0.2 E0)^2 when egg production E falls below 20% of unfished (E0), so it drops off steeply toward zero. Simulates mate-finding failure, predator swamping failure, and other critical thresholds.")))
       ),
       br(),
 
@@ -233,7 +233,12 @@ ui <- fluidPage(
         numericInput("change_year", "Fished year the new regulation starts:", value = 30, min = 1, max = 100, step = 1),
         sliderInput("exploitation2", "New capture rate (U₀):", min = 0, max = 1, value = 0.34, step = 0.01),
         uiOutput("u2_display"),
-        numericInput("harvlim2", "New minimum harvest size (mm):", value = 305, min = 0, max = 2000),
+        conditionalPanel(
+          condition = "input.enable_slot == true || input.enable_max_limit == false",
+          numericInput("harvlim2", "New minimum harvest size (mm):", value = 305, min = 0, max = 2000)),
+        conditionalPanel(
+          condition = "input.enable_slot == false && input.enable_max_limit == true",
+          helpText(tags$small(tags$em("A maximum length limit has no minimum, so only U₀ changes.")))),
         helpText(tags$small(tags$em("From that year on, U₀ and the minimum length (or the lower edge of a slot) change; any slot or maximum length stays. The Time Series tab marks the change and gives the years each output takes to settle at its new level. The run has 100 fished years and summaries use the last 50, so start the change by year 50 to summarize the new regulation.")))
       ),
 
@@ -578,6 +583,7 @@ server <- function(input, output, session) {
   uncertainty_results <- reactiveVal(NULL)
   uncertainty_ts_data <- reactiveVal(NULL)
   run_info            <- reactiveVal(NULL)   # burn-in and regulation change of the last run
+  run_inputs          <- reactiveVal(NULL)   # sidebar settings when the last simulation ran
   profile_data        <- reactiveVal(NULL)   # Per Recruit tab
   grid_data           <- reactiveVal(NULL)   # Length Limits tab
 
@@ -636,24 +642,33 @@ server <- function(input, output, session) {
                                    memorable = input$memorable_size,
                                    trophy    = input$trophy_size, NULL)
 
-  # Exploitation rate U from the capture rate U0 and voluntary release
-  # (notation of Allen et al. 2009): U = U0 x (1 - release), the share of
+  # Exploitation rate U from the capture rate U₀ and voluntary release
+  # (notation of Allen et al. 2009): U = U₀ x (1 - release), the share of
   # legal fish harvested each year. When only big fish are released, smaller
-  # legal fish keep U = U0, so the rate over all legal fish depends on their
+  # legal fish keep U = U₀, so the rate over all legal fish depends on their
   # sizes and the Results Summary reports it after a run.
-  u_text <- function(u0, what = "Exploitation rate", times = "×") {
+  # inp: the sidebar, or the settings saved with a run (run_inputs()).
+  u_text <- function(u0, what = "Exploitation rate", times = "×", inp = input) {
     if (is.null(u0)) return("")
-    r   <- if (is.null(input$release_legal)) 0 else input$release_legal / 100
-    who <- if (is.null(input$release_who)) "all" else input$release_who
+    r   <- if (is.null(inp$release_legal)) 0 else inp$release_legal / 100
+    who <- if (is.null(inp$release_who)) "all" else inp$release_who
     u   <- u0 * (1 - r)
     if (r <= 0) return(sprintf("%s U = U₀ = %.2f (no voluntary release)", what, u0))
     if (identical(who, "all"))
       return(sprintf("%s U = U₀ %s (1 - release) = %.2f %s (1 - %.2f) = %.2f: %.0f%% of fully vulnerable legal fish harvested each year",
                      what, times, u0, times, r, u, 100 * u))
-    L <- if (identical(who, "memorable")) input$memorable_size else input$trophy_size
+    L <- if (identical(who, "memorable")) inp$memorable_size else inp$trophy_size
     sprintf("%s U = %.2f for legal fish under %.0f mm and U₀ %s (1 - release) = %.2f for fish %.0f mm and longer; the rate over all legal fish depends on their sizes (Results Summary)",
             what, u0, L, times, u, L)
   }
+  # Settings for run_model_checks(): the run's exploitation rate U (not U₀),
+  # and whether recruitment varied (a recruitment pattern; rec_cv covers
+  # noise), which can lift SPR above 1 by chance
+  check_params <- function(results, inp)
+    list(U = if ("Ueff" %in% names(results)) mean(results$Ueff, na.rm = TRUE) else NA_real_,
+         rec_cv = inp$rec_cv,
+         variable_recruitment = !is.null(inp$rec_pattern_type) &&
+           !(inp$rec_pattern_type %in% c("none", "ar1")))
   output$u_display  <- renderUI(helpText(tags$small(tags$strong(u_text(input$exploitation)))))
   output$u2_display <- renderUI(helpText(tags$small(tags$strong(u_text(input$exploitation2, "New exploitation rate")))))
 
@@ -807,7 +822,10 @@ server <- function(input, output, session) {
   # Species parameter presets
   observeEvent(input$species, {
     preset <- get_species_preset(input$species)
-    if (is.null(preset)) return()
+    if (is.null(preset)) {
+      updateSelectInput(session, "growth_preset", selected = "custom")
+      return()
+    }
     ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
                                               "eggs_per_kg", "female_frac", "release_legal",
                                               "exploitation"))
@@ -817,6 +835,8 @@ server <- function(input, output, session) {
     updateSliderInput(session, "release_legal", value = 100 * preset$release_legal)
     updateSliderInput(session, "exploitation", value = preset$exploitation)
     updateCheckboxInput(session, "enable_dome", value = isTRUE(preset$dome_on))
+    # A species' growth values are its moderate growth preset
+    updateSelectInput(session, "growth_preset", selected = "moderate")
     showNotification(preset$label, type = "message")
   })
   
@@ -861,6 +881,8 @@ server <- function(input, output, session) {
   
   # Run simulation when button is clicked
   observeEvent(input$run_sim, {
+    # The settings this run uses, for the summary, plots and saved scenarios
+    inp_run <- reactiveValuesToList(input)
     withProgress(message = 'Running simulation...', value = 0, {
       growth_params <- get_growth_params()
       Amax <- input$amax
@@ -951,6 +973,12 @@ server <- function(input, output, session) {
                              function(nm) as.numeric(transition_years(det[[nm]][, 1], from = from)),
                              numeric(1))
       }
+      # Years open to harvest before memorable and trophy length under this
+      # regulation and growth (natural mortality only), for saved scenarios
+      info$expo <- tryCatch(harvest_exposure(det_args(current_parts()),
+                                             c(input$memorable_size, input$trophy_size))$years,
+                            error = function(e) c(NA_real_, NA_real_))
+      run_inputs(inp_run)
       run_info(info)
 
       burnin_years <- sim_out$burnin_years
@@ -991,7 +1019,7 @@ server <- function(input, output, session) {
               Linf = growth_samps$Linf[k], vbk = growth_samps$vbk[k], t0 = input$t0,
               bin_midpoints = bm_k, length_bins = lb_k, growth_cv = input$growth_cv, Amax = Amax
             )
-            vc_k   <- make_vulnerability_curves(
+            vc_args_k <- list(
               bin_midpoints    = bm_k,
               Capsize          = input$capsize,    Harvlim        = input$harvlim,
               mat_size         = input$mat_size,   memorable_size = input$memorable_size, stock_size = input$stock_size,
@@ -1011,9 +1039,20 @@ server <- function(input, output, session) {
               dome_start       = if (isTRUE(input$enable_dome)) input$dome_start else NULL,
               dome_half        = if (isTRUE(input$enable_dome)) input$dome_half else NULL
             )
+            vc_k <- do.call(make_vulnerability_curves, vc_args_k)
           } else {
             bm_k <- bin_midpoints; lb_k <- length_bins; gm_k <- gm; vc_k <- vc
           }
+          # The regulation change with this draw's growth and capture rate; the
+          # new capture rate gets the same relative draw as the first one
+          reg2_k <- if (is.null(sim_opts$change_year)) NULL else list(
+            U = if (mort_cv > 0 && input$exploitation > 0)
+              min(1, input$exploitation2 * mort_samps$U[k] / input$exploitation) else
+                input$exploitation2,
+            Vulharv_bins = if (growth_cv_unc > 0)
+              do.call(make_vulnerability_curves,
+                      modifyList(vc_args_k, list(Harvlim = input$harvlim2)))$Vulharv_bins else
+                sim_opts$regulation2$Vulharv_bins)
 
           S_bins_k <- exp(-vc_k$M_bins * (mort_samps$nat_mort[k] / input$nat_mort))
 
@@ -1040,8 +1079,8 @@ server <- function(input, output, session) {
             sr_model           = input$sr_model,
             rec_rho            = if (is.null(sim_opts$rec_rho)) 0 else sim_opts$rec_rho,
             rec_pattern        = sim_opts$rec_pattern,
-            change_year        = if (growth_cv_unc > 0) NULL else sim_opts$change_year,
-            regulation2        = if (growth_cv_unc > 0) NULL else sim_opts$regulation2,
+            change_year        = sim_opts$change_year,
+            regulation2        = reg2_k,
             collect_full_output = TRUE
           )
           ypr_list[[k]]  <- sim_k$all_YPR
@@ -1095,48 +1134,56 @@ server <- function(input, output, session) {
   # Summary statistics output
   output$summary_stats <- renderPrint({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     results <- sim_results()
     cat("SIMULATION SUMMARY\n")
     cat("==================\n\n")
     cat("Model Parameters:\n")
-    cat(sprintf("  Capture rate (U₀): %.2f%%\n", input$exploitation * 100))
-    if (isTRUE(input$release_legal > 0))
-      cat(sprintf("  Legal fish released voluntarily: %.0f%%%s\n", input$release_legal,
-                  switch(if (is.null(input$release_who)) "all" else input$release_who,
-                         memorable = sprintf(" of memorable size and larger (%.0f mm)", input$memorable_size),
-                         trophy    = sprintf(" of trophy size and larger (%.0f mm)", input$trophy_size), "")))
-    cat(sprintf("  %s\n", u_text(input$exploitation, times = "x")))
-    if (isTRUE(input$enable_ddr))
+    cat(sprintf("  Capture rate (U₀): %.2f%%\n", inp$exploitation * 100))
+    if (isTRUE(inp$release_legal > 0))
+      cat(sprintf("  Legal fish released voluntarily: %.0f%%%s\n", inp$release_legal,
+                  switch(if (is.null(inp$release_who)) "all" else inp$release_who,
+                         memorable = sprintf(" of memorable size and larger (%.0f mm)", inp$memorable_size),
+                         trophy    = sprintf(" of trophy size and larger (%.0f mm)", inp$trophy_size), "")))
+    cat(sprintf("  %s\n", u_text(inp$exploitation, times = "x", inp = inp)))
+    if (isTRUE(inp$enable_ddr))
       cat(sprintf("  Stock-recruitment: %s, steepness %.2f\n",
-                  if (identical(input$sr_model, "ricker")) "Ricker" else "Beverton-Holt", input$steepness))
-    if (!identical(input$rec_pattern_type, "none"))
-      cat(sprintf("  Recruitment pattern: %s\n", switch(input$rec_pattern_type,
-        ar1 = sprintf("autocorrelated, rho = %.2f", input$rec_rho),
-        nth = sprintf("strong year class every %d years, %.1f times others", as.integer(input$str_every), input$str_size),
-        randint = sprintf("strong year classes about every %d years, %.1f times others", as.integer(input$str_freq), input$str_size2),
+                  if (identical(inp$sr_model, "ricker")) "Ricker" else "Beverton-Holt", inp$steepness))
+    if (!identical(inp$rec_pattern_type, "none"))
+      cat(sprintf("  Recruitment pattern: %s\n", switch(inp$rec_pattern_type,
+        ar1 = sprintf("autocorrelated, rho = %.2f", inp$rec_rho),
+        nth = sprintf("strong year class every %d years, %.1f times others", as.integer(inp$str_every), inp$str_size),
+        randint = sprintf("strong year classes about every %d years, %.1f times others", as.integer(inp$str_freq), inp$str_size2),
         upload = "uploaded series")))
-    if (isTRUE(input$enable_change))
-      cat(sprintf("  Regulation change in fished year %d: U₀ %.2f%%, minimum length %.0f mm\n",
-                  as.integer(input$change_year), input$exploitation2 * 100, input$harvlim2))
-    if(input$enable_slot) {
-      slot_label <- ifelse(input$slot_type == "harvest",
+    if (isTRUE(inp$enable_change))
+      cat(sprintf("  Regulation change in fished year %d: U₀ %.2f%%%s\n",
+                  as.integer(inp$change_year), inp$exploitation2 * 100,
+                  if (isTRUE(inp$enable_slot)) sprintf(", lower slot edge %.0f mm", inp$harvlim2) else
+                    if (isTRUE(inp$enable_max_limit)) "" else
+                      sprintf(", minimum length %.0f mm", inp$harvlim2)))
+    if (isTRUE(inp$enable_slot)) {
+      slot_label <- ifelse(inp$slot_type == "harvest",
                            "Harvest Slot (keep",
                            "Protective Slot (protect")
       cat(sprintf("  %s %.1f - %.1f\"): %.0f - %.0f mm\n",
                   slot_label,
-                  input$harvlim / 25.4,
-                  input$slot_upper / 25.4,
-                  input$harvlim,
-                  input$slot_upper))
+                  inp$harvlim / 25.4,
+                  inp$slot_upper / 25.4,
+                  inp$harvlim,
+                  inp$slot_upper))
+    } else if (isTRUE(inp$enable_max_limit)) {
+      cat(sprintf("  Maximum Length: %.1f\" (%.0f mm); fish from the capture length up to it may be kept\n",
+                  inp$max_harvest_size / 25.4,
+                  inp$max_harvest_size))
     } else {
       cat(sprintf("  Minimum Length: %.1f\" (%.0f mm)\n",
-                  input$harvlim / 25.4,
-                  input$harvlim))
+                  inp$harvlim / 25.4,
+                  inp$harvlim))
     }
-    cat(sprintf("  L∞: %.1f mm\n", input$linf))
-    cat(sprintf("  K: %.3f\n", input$vbk))
-    cat(sprintf("  t0: %.3f\n", input$t0))
-    cat(sprintf("  Number of Simulations: %d\n\n", input$nsim))
+    cat(sprintf("  L∞: %.1f mm\n", inp$linf))
+    cat(sprintf("  K: %.3f\n", inp$vbk))
+    cat(sprintf("  t0: %.3f\n", inp$t0))
+    cat(sprintf("  Number of Simulations: %d\n\n", inp$nsim))
     unc <- uncertainty_results()
     if (is.null(unc)) {
       cat("Results (Mean ± SD):\n")
@@ -1155,7 +1202,7 @@ server <- function(input, output, session) {
       mean_length_inches <- mean_length_mm / 25.4
       cat(sprintf("  Mean Length Harvested: %.1f\" (%.0f mm)\n",
                   mean_length_inches, mean_length_mm))
-      checks <- run_model_checks(results, list(U = input$exploitation, rec_cv = input$rec_cv))
+      checks <- run_model_checks(results, check_params(results, inp))
       if (!checks$pass) {
         cat("\n")
         for (w in checks$warnings) cat(paste0("  ⚠️  WARNING: ", w, "\n"))
@@ -1181,8 +1228,8 @@ server <- function(input, output, session) {
     } else {
       unc_summary <- summarize_uncertainty_results(unc)
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       cat(sprintf("Results with %s uncertainty (median [95%% interval]):\n",
                   paste(unc_parts, collapse = " + ")))
@@ -1211,7 +1258,7 @@ server <- function(input, output, session) {
       cat(sprintf("  Mean Length Harvested: %.1f\" [%.1f\", %.1f\"] (%.0f [%.0f, %.0f] mm)\n",
                   mln_inches[1], mln_inches[2], mln_inches[3],
                   mln_vals[1],   mln_vals[2],   mln_vals[3]))
-      checks <- run_model_checks(results, list(U = input$exploitation, rec_cv = input$rec_cv))
+      checks <- run_model_checks(results, check_params(results, inp))
       if (!checks$pass) {
         cat("\n")
         for (w in checks$warnings) cat(paste0("  ⚠️  WARNING: ", w, "\n"))
@@ -1234,12 +1281,13 @@ server <- function(input, output, session) {
 
   output$ypr_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
@@ -1257,12 +1305,13 @@ server <- function(input, output, session) {
 
   output$spr_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
@@ -1302,17 +1351,18 @@ server <- function(input, output, session) {
 
   output$psd_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     req(any(!is.na(plot_data[["PSD"]])))   # no quality length set
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
-    quality_inches <- round(input$quality_size / 25.4, 1)
+    quality_inches <- round(inp$quality_size / 25.4, 1)
     p <- ggplot(plot_data, aes(x = "", y = PSD)) +
       geom_violin(fill = "seagreen", alpha = 0.7, color = "black") +
       geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
@@ -1327,16 +1377,17 @@ server <- function(input, output, session) {
 
   output$psdm_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
-    memorable_inches <- round(input$memorable_size / 25.4, 1)
+    memorable_inches <- round(inp$memorable_size / 25.4, 1)
     p <- ggplot(plot_data, aes(x = "", y = PSDM)) +
       geom_violin(fill = "orange", alpha = 0.7, color = "black") +
       geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
@@ -1351,17 +1402,18 @@ server <- function(input, output, session) {
 
   output$qpr_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     req(any(!is.na(plot_data[["QPR"]])))   # no quality length set
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
-    quality_inches <- round(input$quality_size / 25.4, 1)
+    quality_inches <- round(inp$quality_size / 25.4, 1)
     p <- ggplot(plot_data, aes(x = "", y = QPR)) +
       geom_violin(fill = "mediumseagreen", alpha = 0.7, color = "black") +
       geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
@@ -1376,16 +1428,17 @@ server <- function(input, output, session) {
 
   output$mpr_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
-    memorable_inches <- round(input$memorable_size / 25.4, 1)
+    memorable_inches <- round(inp$memorable_size / 25.4, 1)
     p <- ggplot(plot_data, aes(x = "", y = MPR)) +
       geom_violin(fill = "goldenrod", alpha = 0.7, color = "black") +
       geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
@@ -1400,17 +1453,18 @@ server <- function(input, output, session) {
 
   output$tpr_plot <- renderPlotly({
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     unc        <- uncertainty_results()
     plot_data  <- if (!is.null(unc)) unc else sim_results()
     req(any(!is.na(plot_data$TPR)))   # no trophy length set
     sub        <- if (!is.null(unc)) {
       unc_parts <- c(
-        if (get_uncertainty_cv(input$mort_uncertainty)   > 0) paste0(input$mort_uncertainty,   " mortality") else NULL,
-        if (get_uncertainty_cv(input$growth_uncertainty) > 0) paste0(input$growth_uncertainty, " growth")   else NULL
+        if (get_uncertainty_cv(inp$mort_uncertainty)   > 0) paste0(inp$mort_uncertainty,   " mortality") else NULL,
+        if (get_uncertainty_cv(inp$growth_uncertainty) > 0) paste0(inp$growth_uncertainty, " growth")   else NULL
       )
       paste0("Distribution across ", paste(unc_parts, collapse = " + "), " uncertainty")
     } else NULL
-    trophy_inches <- round(input$trophy_size / 25.4, 1)
+    trophy_inches <- round(inp$trophy_size / 25.4, 1)
     p <- ggplot(plot_data, aes(x = "", y = TPR)) +
       geom_violin(fill = "sienna", alpha = 0.7, color = "black") +
       geom_boxplot(width = 0.1, fill = "white", alpha = 0.5) +
@@ -1425,6 +1479,7 @@ server <- function(input, output, session) {
 
   output$timeseries_plot <- renderPlotly({
     req(time_series_data())
+    inp <- run_inputs(); req(inp)
     ts_data <- time_series_data()
     burnin_years_plot <- if("burnin_years" %in% names(ts_data)) ts_data$burnin_years[1] else 20
     yr_max  <- max(ts_data$Year)
@@ -1475,10 +1530,10 @@ server <- function(input, output, session) {
            subtitle = paste0("Dashed: 40%/30% thresholds | ", band_lbl),
            x = "", y = "SPR") +
       theme_minimal()
-    memorable_inches <- round(input$memorable_size / 25.4, 1)
+    memorable_inches <- round(inp$memorable_size / 25.4, 1)
     has_psd <- "PSD_mean" %in% names(ts_data)
     if (has_psd) {
-      quality_inches <- round(input$quality_size / 25.4, 1)
+      quality_inches <- round(inp$quality_size / 25.4, 1)
       p2q <- ggplot(ts_data, aes(x = Year, y = PSD_mean)) +
         annotate("rect", xmin = 1, xmax = burnin_years_plot, ymin = -Inf, ymax = Inf,
                  fill = "gray", alpha = 0.2) +
@@ -1578,7 +1633,7 @@ server <- function(input, output, session) {
       layout(
         title  = list(
           text    = paste0("Population Metrics Over Time<br>",
-                           "<sup>Mean across ", input$nsim, " simulations",
+                           "<sup>Mean across ", inp$nsim, " simulations",
                            if (!is.null(unc_ts)) " | Inner: recruitment PI, Outer: + parameter uncertainty" else " with 95% prediction intervals",
                            "</sup>"),
           x       = 0.5,
@@ -1615,23 +1670,24 @@ server <- function(input, output, session) {
 
   output$param_hist_plot <- renderPlotly({
     req(uncertainty_results())
+    inp <- run_inputs(); req(inp)
     unc          <- uncertainty_results()
-    mort_cv      <- get_uncertainty_cv(input$mort_uncertainty)
-    growth_cv_u  <- get_uncertainty_cv(input$growth_uncertainty)
+    mort_cv      <- get_uncertainty_cv(inp$mort_uncertainty)
+    growth_cv_u  <- get_uncertainty_cv(inp$growth_uncertainty)
     plots        <- list()
 
     if (mort_cv > 0) {
       p_m <- ggplot(unc, aes(x = nat_mort)) +
         geom_histogram(fill = "tomato3", alpha = 0.7, bins = 30, color = "white") +
-        geom_vline(xintercept = input$nat_mort, linetype = "dashed", color = "black", size = 0.8) +
+        geom_vline(xintercept = inp$nat_mort, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "Natural Mortality", y = "") + theme_minimal()
       p_u <- ggplot(unc, aes(x = U)) +
         geom_histogram(fill = "steelblue", alpha = 0.7, bins = 30, color = "white") +
-        geom_vline(xintercept = input$exploitation, linetype = "dashed", color = "black", size = 0.8) +
+        geom_vline(xintercept = inp$exploitation, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "Capture rate (U₀)", y = "") + theme_minimal()
       p_dm <- ggplot(unc, aes(x = DisMort)) +
         geom_histogram(fill = "darkorchid", alpha = 0.7, bins = 30, color = "white") +
-        geom_vline(xintercept = input$dismort, linetype = "dashed", color = "black", size = 0.8) +
+        geom_vline(xintercept = inp$dismort, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "Discard Mortality", y = "") + theme_minimal()
       plots <- c(plots, list(app_ggplotly(p_m), app_ggplotly(p_u), app_ggplotly(p_dm)))
     }
@@ -1639,11 +1695,11 @@ server <- function(input, output, session) {
     if (growth_cv_u > 0) {
       p_linf <- ggplot(unc, aes(x = Linf)) +
         geom_histogram(fill = "seagreen", alpha = 0.7, bins = 30, color = "white") +
-        geom_vline(xintercept = input$linf, linetype = "dashed", color = "black", size = 0.8) +
+        geom_vline(xintercept = inp$linf, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "L∞ (mm)", y = "") + theme_minimal()
       p_k <- ggplot(unc, aes(x = vbk)) +
         geom_histogram(fill = "goldenrod3", alpha = 0.7, bins = 30, color = "white") +
-        geom_vline(xintercept = input$vbk, linetype = "dashed", color = "black", size = 0.8) +
+        geom_vline(xintercept = inp$vbk, linetype = "dashed", color = "black", size = 0.8) +
         labs(x = "K", y = "") + theme_minimal()
       plots <- c(plots, list(app_ggplotly(p_linf), app_ggplotly(p_k)))
     }
@@ -1680,6 +1736,7 @@ server <- function(input, output, session) {
 
   output$vulnerability_plot <- renderPlotly({
     req(pop_structure_data())
+    inp <- run_inputs(); req(inp)
     pop_data <- pop_structure_data()
     length_data <- pop_data$length_data
     capture_data <- data.frame(
@@ -1714,7 +1771,7 @@ server <- function(input, output, session) {
       ))
     length_range <- range(length_data$Length, na.rm = TRUE)
     x_max <- ceiling(length_range[2] * 1.05 / 100) * 100
-    memorable_mm <- input$memorable_size
+    memorable_mm <- inp$memorable_size
     vul_cols <- c(VulCapture = "blue", VulHarvest = "red", VulQuality = "seagreen",
                   VulMem = "goldenrod", VulTrophy = "sienna")
     vul_labs <- c(VulCapture = "Capture", VulHarvest = "Harvest", VulQuality = "Quality",
@@ -1731,12 +1788,12 @@ server <- function(input, output, session) {
       annotate("text", x = memorable_mm + 15, y = 0.5, label = "Memorable\nthreshold",
                color = "goldenrod", size = 3, hjust = 0) +
       (if (has_qual) list(
-        geom_vline(xintercept = input$quality_size, linetype = "dashed", color = "seagreen", alpha = 0.6),
-        annotate("text", x = input$quality_size + 15, y = 0.7, label = "Quality\nthreshold",
+        geom_vline(xintercept = inp$quality_size, linetype = "dashed", color = "seagreen", alpha = 0.6),
+        annotate("text", x = inp$quality_size + 15, y = 0.7, label = "Quality\nthreshold",
                  color = "seagreen", size = 3, hjust = 0))) +
       (if (has_tro) list(
-        geom_vline(xintercept = input$trophy_size, linetype = "dashed", color = "sienna", alpha = 0.6),
-        annotate("text", x = input$trophy_size + 15, y = 0.3, label = "Trophy\nthreshold",
+        geom_vline(xintercept = inp$trophy_size, linetype = "dashed", color = "sienna", alpha = 0.6),
+        annotate("text", x = inp$trophy_size + 15, y = 0.3, label = "Trophy\nthreshold",
                  color = "sienna", size = 3, hjust = 0))) +
       scale_x_continuous(limits = c(0, x_max), breaks = seq(0, x_max, by = 100), expand = c(0, 0)) +
       labs(title = "Vulnerability Curves by Length",
@@ -1752,11 +1809,12 @@ server <- function(input, output, session) {
 
   output$length_frequency <- renderPlotly({
     req(pop_structure_data())
+    inp <- run_inputs(); req(inp)
     pop_data <- pop_structure_data()
     length_data <- pop_data$length_data
     length_range <- range(length_data$Length, na.rm = TRUE)
     x_max <- ceiling(length_range[2] * 1.05 / 100) * 100
-    growth_cv <- input$growth_cv
+    growth_cv <- inp$growth_cv
     p <- ggplot(length_data, aes(x = Length)) +
       geom_ribbon(aes(ymin = Abundance_lower, ymax = Abundance_upper),
                   fill = "steelblue", alpha = 0.3) +
@@ -1772,34 +1830,33 @@ server <- function(input, output, session) {
 
   observeEvent(input$save_scenario, {
     req(sim_results())
+    inp <- run_inputs(); req(inp)
     results <- sim_results()
     scenario_name <- if(input$scenario_name != "") {
       input$scenario_name
     } else {
       paste0("Scenario_", nrow(saved_scenarios()) + 1)
     }
-    # Mean years open to harvest before memorable and trophy length under
-    # this regulation and growth (natural mortality only)
-    expo <- tryCatch(harvest_exposure(det_args(current_parts()),
-                                      c(input$memorable_size, input$trophy_size))$years,
-                     error = function(e) c(NA_real_, NA_real_))
+    # Mean years open to harvest before memorable and trophy length, from the run
+    expo <- run_info()$expo
+    if (is.null(expo)) expo <- c(NA_real_, NA_real_)
     new_scenario <- data.frame(
       Scenario = scenario_name,
-      Exploitation = input$exploitation,
-      Release = input$release_legal,
-      Linf = input$linf,
-      K = input$vbk,
-      t0 = input$t0,
-      MLL_mm = input$harvlim,
-      MLL_inches = round(input$harvlim / 25.4, 1),
-      Slot_enabled = input$enable_slot,
-      Slot_type = ifelse(input$enable_slot, input$slot_type, NA),
-      Slot_upper_mm = ifelse(input$enable_slot, input$slot_upper, NA),
-      Slot_upper_inches = ifelse(input$enable_slot, round(input$slot_upper / 25.4, 1), NA),
+      Exploitation = inp$exploitation,
+      Release = inp$release_legal,
+      Linf = inp$linf,
+      K = inp$vbk,
+      t0 = inp$t0,
+      MLL_mm = inp$harvlim,
+      MLL_inches = round(inp$harvlim / 25.4, 1),
+      Slot_enabled = inp$enable_slot,
+      Slot_type = ifelse(inp$enable_slot, inp$slot_type, NA),
+      Slot_upper_mm = ifelse(inp$enable_slot, inp$slot_upper, NA),
+      Slot_upper_inches = ifelse(inp$enable_slot, round(inp$slot_upper / 25.4, 1), NA),
       # A maximum length limit applies only without a slot (the slot wins)
-      Max_enabled = isTRUE(input$enable_max_limit) && !isTRUE(input$enable_slot),
-      Max_inches = if (isTRUE(input$enable_max_limit) && !isTRUE(input$enable_slot))
-        round(input$max_harvest_size / 25.4, 1) else NA_real_,
+      Max_enabled = isTRUE(inp$enable_max_limit) && !isTRUE(inp$enable_slot),
+      Max_inches = if (isTRUE(inp$enable_max_limit) && !isTRUE(inp$enable_slot))
+        round(inp$max_harvest_size / 25.4, 1) else NA_real_,
       YPR_mean = mean(results$YPR, na.rm = TRUE),
       YPR_sd = sd(results$YPR, na.rm = TRUE),
       SPR_mean = mean(results$SPR, na.rm = TRUE),
@@ -2306,7 +2363,7 @@ server <- function(input, output, session) {
                         `At the current U` = 100 * length_reach(a, lens)$n_reach,
                         `Years open to harvest before reaching it` = harvest_exposure(a, lens)$years,
                         check.names = FALSE)
-    # FAMS cf is the exploitation rate U = U0 x (1 - release); when only big
+    # FAMS cf is the exploitation rate U = U₀ x (1 - release); when only big
     # fish are released, the rate over all legal fish in a deterministic run
     r_rel <- if (is.null(input$release_legal)) 0 else input$release_legal / 100
     who   <- if (is.null(input$release_who)) "all" else input$release_who
@@ -2355,7 +2412,12 @@ server <- function(input, output, session) {
     updateNumericInput(session, "grid_L_hi", value = 10 * floor(0.9 * input$linf / 10))
   })
   observeEvent(input$run_grid, {
-    lens <- seq(input$grid_L_lo, input$grid_L_hi, by = input$grid_L_by)
+    lim <- c(input$grid_L_lo, input$grid_L_hi, input$grid_L_by)
+    if (length(lim) != 3 || any(!is.finite(lim)) || lim[3] <= 0 || lim[2] <= lim[1]) {
+      showNotification("Set the shortest limit below the longest and a step above 0.", type = "error")
+      return()
+    }
+    lens <- seq(lim[1], lim[2], by = lim[3])
     if (length(lens) < 2 || length(lens) > 100) {
       showNotification("Choose 2 to 100 limits (check the shortest, longest and step).", type = "error")
       return()

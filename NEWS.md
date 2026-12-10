@@ -1,5 +1,28 @@
 # regSim 0.2.0
 
+* A slot's lower edge is the limit itself, even below the 50% capture
+  length. It was moved up to the capture length (`max(Harvlim, Capsize)`),
+  so a protective slot starting below that length let anglers keep fish it
+  should protect, and a harvest slot kept none of them. The case-study slots
+  start above their capture lengths; the capture length x 1.25 sensitivity
+  runs change for the Walleye 356 to 457 mm slot (its edge was 375 mm) and,
+  by 1 mm, the crappie 254 to 356 mm slot.
+* App fixes from a code review: the Results Summary, plots, and saved
+  scenarios describe the settings the run used, not the sidebar as it is
+  when they are shown or saved; the summary labels maximum length limits,
+  and Regulation Change hides the new minimum length under a maximum limit,
+  which has no minimum; the growth preset menu returns to Moderate when the
+  species changes, matching the values it loads; uncertainty runs keep the
+  regulation change (growth uncertainty dropped it), and the new U₀ gets
+  the same relative draw as U₀; and the Length Limits tab checks its range
+  before running instead of closing the session.
+* `run_model_checks()` checks the exploitation rate U (the app passed U₀)
+  and skips the SPR above 1.0 check when recruitment varies, since SPR can
+  then top 1.0 by chance. The recruitment help says egg production, which
+  the stock-recruitment curves use, not spawning stock biomass.
+* `install_packages.R --dev` installs FSA and rFAMS, which the app needs;
+  the test setup finds the package from `tests/testthat`; and the README
+  lists the current figure files.
 * Fishing deaths are additive: each year the share of fish killed by fishing
   is harvest plus dead discards, U x Vharv + (U₀ x Vcap - U x Vharv) x D,
   since a fish is caught at most once a year and is either kept or released.

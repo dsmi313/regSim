@@ -4,8 +4,7 @@
 #' \code{\link{run_population_simulation}} (run with
 #' \code{collect_full_output = TRUE}) into yearly means, standard deviations, and
 #' 95\% prediction intervals for YPR, SPR, PSD, PSD-M, quality, memorable and
-#' trophy fish per 100 recruits (QPR, MPR, TPR), and spawning stock
-#' biomass.
+#' trophy fish per 100 recruits (QPR, MPR, TPR), and egg production.
 #'
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_YPR}, \code{all_SPR},

@@ -257,8 +257,10 @@ make_vulnerability_curves <- function(bin_midpoints,
   if (enable_slot) {
     # Both slot edges use SD = 1% of the edge length, like the capture and
     # minimum length curves, so regulations sharing a limit treat it alike.
-    Effective_min        <- max(Harvlim, Capsize)
-    Vulharv_above_min    <- 1 / (1 + exp(-(bin_midpoints - Effective_min) / (Effective_min * 0.01)))
+    # The lower edge is the limit itself, even below the 50% capture length:
+    # fish there are kept or protected in proportion to their capture
+    # vulnerability, as under a minimum length limit.
+    Vulharv_above_min    <- 1 / (1 + exp(-(bin_midpoints - Harvlim) / HarvlimSD))
     Vulharv_below_max    <- 1 / (1 + exp( (bin_midpoints - slot_upper)    / (slot_upper    * 0.01)))
     # "traditional" is accepted as the pre-0.2.0 name for a harvest slot.
     if (slot_type %in% c("harvest", "traditional")) {
@@ -399,7 +401,7 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #' @param steepness Beverton-Holt steepness \eqn{h} (used when
 #'   \code{enable_ddr = TRUE}).
 #' @param enable_depensation Logical; apply depensation below 20\% of unfished
-#'   spawning stock biomass.
+#'   egg production.
 #' @param enable_ddg Logical; experimental density-dependent growth. Each year
 #'   the asymptotic length is multiplied by \eqn{m = \tau / (1 + \eta N)},
 #'   where \eqn{N} is the total number of fish at the start of the year and

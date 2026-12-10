@@ -114,3 +114,13 @@ test_that("species-level growth equals the moderate preset for every species", {
                  c(gp$linf, gp$vbk, gp$t0, gp$nat_mort), info = sp)
   }
 })
+
+test_that("every species preset carries its moderate growth preset", {
+  # The app sets the growth preset menu to Moderate when the species changes
+  for (sp in c("white_crappie", "black_crappie", "walleye", "lmb_north", "lmb_south",
+               "smb", "channel_catfish", "blue_catfish")) {
+    p  <- get_species_preset(sp)
+    gp <- get_growth_preset(sp, "moderate")
+    for (nm in names(gp)) expect_equal(p[[nm]], gp[[nm]], info = paste(sp, nm))
+  }
+})

@@ -80,7 +80,7 @@ and manuscript).}
 \code{enable_ddr = TRUE}).}
 
 \item{enable_depensation}{Logical; apply depensation below 20\% of unfished
-spawning stock biomass.}
+egg production.}
 
 \item{enable_ddg}{Logical; experimental density-dependent growth. Each year
 the asymptotic length is multiplied by \eqn{m = \tau / (1 + \eta N)},

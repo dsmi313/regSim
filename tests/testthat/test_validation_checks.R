@@ -43,3 +43,12 @@ test_that("run_model_checks handles NA SPR gracefully", {
   df  <- data.frame(SPR = rep(NA_real_, 10))
   expect_no_error(run_model_checks(df))
 })
+
+test_that("run_model_checks skips SPR > 1.0 when recruitment varies", {
+  # Recruitment noise or a recruitment pattern can lift SPR above 1 by chance
+  df <- data.frame(SPR = rep(1.02, 20))
+  expect_true(run_model_checks(df, list(rec_cv = 0.8))$pass)
+  expect_true(run_model_checks(df, list(rec_cv = 0, variable_recruitment = TRUE))$pass)
+  expect_false(run_model_checks(df, list(rec_cv = 0))$pass)
+  expect_true(run_model_checks(data.frame(SPR = 1), list(rec_cv = 0))$pass)
+})
