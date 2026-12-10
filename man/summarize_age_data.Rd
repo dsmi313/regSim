@@ -17,5 +17,5 @@ A data.frame with one row per age class.
 }
 \description{
 Collapses the per-replicate equilibrium abundance-at-age matrix into an age
-distribution data frame with mean, median, and a 95\% prediction interval.
+distribution data frame with mean, median, and a central 95\% interval (2.5th and 97.5th percentiles).
 }

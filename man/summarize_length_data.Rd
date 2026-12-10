@@ -27,5 +27,5 @@ A data.frame with one row per length bin. \code{VulMem} is the share
 \description{
 Collapses the per-replicate equilibrium abundance-at-length matrix into a
 length-frequency data frame with mean, median, SD, interquartile range, and a
-95\% prediction interval, joined to the selectivity curves for plotting.
+central 95\% interval (2.5th and 97.5th percentiles), joined to the selectivity curves for plotting.
 }

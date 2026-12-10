@@ -314,19 +314,20 @@ ui <- fluidPage(
         tabPanel("Time Series",
                  br(),
                  uiOutput("change_info"),
+                 helpText("SPR above 1 means egg production exceeds the unfished reference. Good recruitment years can produce this result; density-dependent recruitment or growth can also contribute."),
                  plotlyOutput("timeseries_plot", height = "1750px")
         ),
         
         tabPanel("Population Structure",
                  br(),
                  h4("Age Distribution at Equilibrium"),
-                 helpText("Shows the number of fish in each age class at equilibrium. Ages are tracked directly from recruited cohorts through the simulation (no back-calculation).",
+                 helpText("Shows fish in each age class in the final simulated year, after survival from the previous year, growth, and recruitment, and before that year's fishing. Ages are tracked directly from recruited cohorts (no back-calculation).",
                           tags$br(),
-                          tags$strong("Bars show median abundance across simulations."), "Shaded area shows a 95% prediction interval (median ± 1.96 × SD) capturing recruitment and growth variability."),
+                          tags$strong("Bars show mean abundance across simulations."), "Shaded area shows the 2.5th–97.5th percentiles across simulations."),
                  plotlyOutput("pop_structure", height = "500px"),
                  br(),
                  h4("Length-Frequency Distribution"),
-                 helpText("Shows the distribution of fish lengths in the equilibrium population. Bars show mean abundance, shaded area shows 95% prediction interval (mean ± 1.96 × SD).",
+                 helpText("Shows fish lengths in the final simulated year, after survival from the previous year, growth, and recruitment, and before that year's fishing. Bars show mean abundance; the shaded area shows the 2.5th–97.5th percentiles across simulations.",
                           tags$br(),
                           tags$strong("Tip:"), " If year-class modes appear too sharply delineated compared to your data, increase the Growth CV parameter."),
                  plotlyOutput("length_frequency", height = "400px"),
@@ -384,8 +385,8 @@ ui <- fluidPage(
                    h4("Yield Per Recruit vs Capture Rate"),
                    helpText(ital("Shows how YPR and SPR respond to different capture rates (*U*₀) with current growth and selectivity parameters."),
                             tags$br(),
-                            tags$strong("Shaded bands show where 95% of population outcomes fall"),
-                            "due to stochastic recruitment variability (not uncertainty in the mean estimate).",
+                            tags$strong("Shaded bands show mean ± 1.96 × SD across simulations"),
+                            "to show variability among simulated outcomes. Bounds are limited to valid ranges where applicable; the bands are not empirical 95% intervals.",
                             tags$br(),
                             "Reference lines show common SPR reference points: 40%, a common management target (Harford et al. 2019; Prince and Hordyk 2019), and 30%, below which recruitment overfishing is a concern (Dotson et al. 2009; Smith et al. 2025).")
                  ),
@@ -415,7 +416,7 @@ ui <- fluidPage(
 
         tabPanel("Length Limits",
                  br(),
-                 helpText(ital("An output over a grid of minimum length limits and capture rates (*U*₀) with the current settings and constant recruitment, the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here.")),
+                 helpText(ital("An output over a grid of minimum length limits and capture rates (*U*₀) with the current settings and deterministic recruitment (no random recruitment variation). Recruitment can still change with stock size when density-dependent recruitment is enabled. This is the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here.")),
                  fluidRow(
                    column(3, numericInput("grid_L_lo", "Shortest limit (mm):", value = 0, min = 0, step = 10)),
                    column(3, numericInput("grid_L_hi", "Longest limit (mm):", value = 310, min = 10, step = 10)),
@@ -497,7 +498,7 @@ ui <- fluidPage(
                    tags$li(strong("SPR:"), "Spawning Potential Ratio - stock egg production relative to the unfished equilibrium, with each year's eggs counted after that year's harvest and dead discards; values > 1 occur in favourable recruitment years"),
                    tags$li(strong("B/B0:"), "Biomass of all fish relative to the unfished equilibrium, the mean of the yearly ratios over the final 50 years"),
                    tags$li(strong("Equilibrium Recruitment:"), "Recruits at equilibrium under DDR"),
-                   tags$li(strong("Population Structure:"), "Age and length distributions with 95% prediction intervals"),
+                   tags$li(strong("Population Structure:"), "Age and length distributions with simulation variability bands"),
                    tags$li(strong("PSD:"), "Proportional size distribution: the proportion of stock-size fish that are quality size (Neumann et al. 2012), with length categories from FSA's PSDlit table (Gabelhouse 1984 for every preset species)"),
                    tags$li(strong("PSD-M:"), "Proportional size distribution of memorable-size fish: the proportion of stock-size fish that are memorable size (Gabelhouse 1984 lengths from FSA's PSDlit; Neumann et al. 2012)"),
                    tags$li(strong("QPR:"), "Quality fish per 100 recruits: quality-size fish in the population, summed over the final 50 years and divided by unfished recruitment (Ro) over the same years (Gabelhouse 1984 quality length by default)."),
@@ -691,7 +692,8 @@ server <- function(input, output, session) {
     list(U = if ("Ueff" %in% names(results)) mean(results$Ueff, na.rm = TRUE) else NA_real_,
          rec_cv = inp$rec_cv,
          variable_recruitment = !is.null(inp$rec_pattern_type) &&
-           !(inp$rec_pattern_type %in% c("none", "ar1")))
+           !(inp$rec_pattern_type %in% c("none", "ar1")),
+         enable_ddr = isTRUE(inp$enable_ddr), enable_ddg = isTRUE(inp$enable_ddg))
   output$u_display  <- renderUI(helpText(tags$small(tags$strong(ital(u_text(input$exploitation))))))
   output$u2_display <- renderUI(helpText(tags$small(tags$strong(ital(u_text(input$exploitation2, "New exploitation rate"))))))
 
@@ -1529,9 +1531,9 @@ server <- function(input, output, session) {
     unc    <- uncertainty_results()
     unc_ts <- uncertainty_ts_data()
     band_lbl <- if (!is.null(unc_ts))
-      "Inner: recruitment PI | Outer: + parameter uncertainty"
+      "Inner: mean ± 1.96 SD | Outer: 2.5th–97.5th percentiles with parameter uncertainty"
     else
-      "Band: 95% recruitment PI"
+      "Band: mean ± 1.96 SD across simulations"
 
     # Inner ribbon = recruitment PI from ts_data; outer ribbon (when uncertainty
     # is on) = combined per-year band from unc_ts, drawn first so it sits behind.
@@ -1653,7 +1655,7 @@ server <- function(input, output, session) {
         geom_vline(xintercept = burnin_years_plot, linetype = "dotted", color = "gray40", alpha = 0.7) +
         (if (!is.null(ref)) geom_hline(yintercept = ref, linetype = "dashed", color = "gray40", alpha = 0.7)) +
         chg +
-        labs(title = title, subtitle = "Band: 95% recruitment PI", x = "", y = ylab) +
+        labs(title = title, subtitle = "Band: mean ± 1.96 SD across simulations", x = "", y = ylab) +
         theme_minimal()
     has_bb0 <- "BB0_mean" %in% names(ts_data)
     has_rec <- "Recruit_mean" %in% names(ts_data)
@@ -1672,7 +1674,7 @@ server <- function(input, output, session) {
         title  = list(
           text    = paste0("Population Metrics Over Time<br>",
                            "<sup>Mean across ", inp$nsim, " simulations",
-                           if (!is.null(unc_ts)) " | Inner: recruitment PI, Outer: + parameter uncertainty" else " with 95% prediction intervals",
+                           if (!is.null(unc_ts)) " | Inner: mean ± 1.96 SD; outer: 2.5th–97.5th percentiles with parameter uncertainty" else " with mean ± 1.96 SD bands",
                            "</sup>"),
           x       = 0.5,
           xanchor = "center"
@@ -1750,23 +1752,23 @@ server <- function(input, output, session) {
     req(pop_structure_data())
     pop_data <- pop_structure_data()
     age_data <- pop_data$age_data
-    max_age <- max(age_data$Age[age_data$Abundance_median > 0.1], na.rm = TRUE)
+    max_age <- max(age_data$Age[age_data$Abundance_mean > 0.1], na.rm = TRUE)
     all_ages <- data.frame(Age = 1:max_age)
     age_data <- all_ages %>%
       left_join(age_data, by = "Age") %>%
       mutate(
-        Abundance_median = replace_na(Abundance_median, 0),
+        Abundance_mean = replace_na(Abundance_mean, 0),
         Abundance_lower = replace_na(Abundance_lower, 0),
         Abundance_upper = replace_na(Abundance_upper, 0)
       )
     p <- ggplot(age_data, aes(x = Age)) +
       geom_ribbon(aes(ymin = Abundance_lower, ymax = Abundance_upper),
                   fill = "steelblue", alpha = 0.3) +
-      geom_col(aes(y = Abundance_median), fill = "steelblue", alpha = 0.7, width = 0.8) +
-      geom_line(aes(y = Abundance_median), color = "darkblue", size = 1) +
+      geom_col(aes(y = Abundance_mean), fill = "steelblue", alpha = 0.7, width = 0.8) +
+      geom_line(aes(y = Abundance_mean), color = "darkblue", size = 1) +
       scale_x_continuous(breaks = 1:max_age, limits = c(0.5, max_age + 0.5)) +
       labs(title = "Age Distribution at Equilibrium",
-           subtitle = "Bars show median abundance. Shaded area shows 95% prediction interval across simulations (median ± 1.96 × SD).",
+           subtitle = "Bars show mean abundance; shading shows the 2.5th–97.5th percentiles.",
            x = "Age (years)", y = "Abundance") +
       theme_minimal()
     app_ggplotly(p)
@@ -1860,7 +1862,7 @@ server <- function(input, output, session) {
       geom_line(aes(y = Abundance_mean), color = "darkblue", size = 1) +
       scale_x_continuous(limits = c(0, x_max), breaks = seq(0, x_max, by = 100), expand = c(0, 0)) +
       labs(title = paste0("Length-Frequency Distribution (Equilibrium) - Growth CV = ", growth_cv),
-           subtitle = "Shaded area shows 95% prediction interval (mean ± 1.96 × SD)",
+           subtitle = "Bars show mean abundance; shading shows the 2.5th–97.5th percentiles.",
            x = "Total Length (mm)", y = "Abundance") +
       theme_minimal()
     app_ggplotly(p)
@@ -1870,10 +1872,17 @@ server <- function(input, output, session) {
     req(sim_results())
     inp <- run_inputs(); req(inp)
     results <- sim_results()
-    scenario_name <- if(input$scenario_name != "") {
-      input$scenario_name
-    } else {
-      paste0("Scenario_", nrow(saved_scenarios()) + 1)
+    existing_names <- if (nrow(saved_scenarios()) > 0) saved_scenarios()$Scenario else character()
+    name_key <- function(x) tolower(trimws(x))
+    scenario_name <- trimws(input$scenario_name)
+    if (!nzchar(scenario_name)) {
+      next_id <- 1L
+      while (name_key(paste0("Scenario_", next_id)) %in% name_key(existing_names))
+        next_id <- next_id + 1L
+      scenario_name <- paste0("Scenario_", next_id)
+    } else if (name_key(scenario_name) %in% name_key(existing_names)) {
+      showNotification("That scenario name is already in use. Choose a different name.", type = "error")
+      return()
     }
     # Mean years open to harvest before memorable and trophy length, from the run
     expo <- run_info()$expo
@@ -2231,7 +2240,7 @@ server <- function(input, output, session) {
     p <- plot_ly(curve_data) %>%
       add_ribbons(x = ~U * 100, ymin = ~TotalYield_lower, ymax = ~TotalYield_upper,
                   fillcolor = "rgba(70, 130, 180, 0.2)", line = list(color = "transparent"),
-                  showlegend = FALSE, name = "Total Yield 95% PI") %>%
+                  showlegend = FALSE, name = "Total yield mean ± 1.96 SD") %>%
       add_trace(x = ~U * 100, y = ~TotalYield_mean, type = "scatter", mode = "lines+markers",
                 line = list(color = "steelblue", width = 3), marker = list(size = 6),
                 name = "Total Yield (kg)", yaxis = "y1") %>%
@@ -2241,7 +2250,7 @@ server <- function(input, output, session) {
                 yaxis = "y1") %>%
       add_ribbons(x = ~U * 100, ymin = ~Recruit_lower, ymax = ~Recruit_upper,
                   fillcolor = "rgba(34, 139, 34, 0.2)", line = list(color = "transparent"),
-                  showlegend = FALSE, name = "Recruitment 95% PI", yaxis = "y2") %>%
+                  showlegend = FALSE, name = "Recruitment mean ± 1.96 SD", yaxis = "y2") %>%
       add_trace(x = ~U * 100, y = ~Recruit_mean, type = "scatter", mode = "lines+markers",
                 line = list(color = "forestgreen", width = 3, dash = "dash"),
                 marker = list(size = 6), name = "Equilibrium Recruitment", yaxis = "y2") %>%
@@ -2270,7 +2279,7 @@ server <- function(input, output, session) {
                   alpha = 0.2, fill = "steelblue") +
       geom_point(color = "steelblue", size = 2) +
       labs(title = "Yield Per Recruit vs Capture Rate",
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "YPR (kg)") +
       theme_minimal()
@@ -2292,7 +2301,7 @@ server <- function(input, output, session) {
       annotate("text", x = 90, y = 0.42, label = "SPR = 40% (Target)", color = "orange", size = 3) +
       annotate("text", x = 90, y = 0.32, label = "SPR = 30% (Overfishing)", color = "red", size = 3) +
       labs(title = "Spawning Potential Ratio vs Capture Rate",
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "SPR") +
       theme_minimal()
@@ -2311,7 +2320,7 @@ server <- function(input, output, session) {
                   alpha = 0.2, fill = "seagreen") +
       geom_point(color = "seagreen", size = 2) +
       labs(title = paste0("PSD (quality ≥", quality_inches, "\") vs Capture Rate"),
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "PSD") +
       theme_minimal()
@@ -2330,7 +2339,7 @@ server <- function(input, output, session) {
                   alpha = 0.2, fill = "darkorange") +
       geom_point(color = "darkorange", size = 2) +
       labs(title = paste0("PSD-M (memorable ≥", memorable_inches, "\") vs Capture Rate"),
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "PSD-M") +
       theme_minimal()
@@ -2349,7 +2358,7 @@ server <- function(input, output, session) {
                   alpha = 0.2, fill = "mediumseagreen") +
       geom_point(color = "mediumseagreen", size = 2) +
       labs(title = paste0("Quality Fish per 100 Recruits (quality ≥", quality_inches, "\") vs Capture Rate"),
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "Quality fish per 100 recruits") +
       theme_minimal()
@@ -2368,7 +2377,7 @@ server <- function(input, output, session) {
                   alpha = 0.2, fill = "goldenrod") +
       geom_point(color = "goldenrod", size = 2) +
       labs(title = paste0("Memorable Fish per 100 Recruits (memorable ≥", memorable_inches, "\") vs Capture Rate"),
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "Memorable fish per 100 recruits") +
       theme_minimal()
@@ -2387,7 +2396,7 @@ server <- function(input, output, session) {
                   alpha = 0.2, fill = "sienna") +
       geom_point(color = "sienna", size = 2) +
       labs(title = paste0("Trophy Fish per 100 Recruits (trophy ≥", trophy_inches, "\") vs Capture Rate"),
-           subtitle = "Shaded band: 95% of population outcomes due to recruitment variability",
+           subtitle = "Shaded band: mean ± 1.96 SD across simulations (bounded where applicable)",
            x = "Capture rate, <i>U</i>₀ (%)",
            y = "Trophy fish per 100 recruits") +
       theme_minimal()
