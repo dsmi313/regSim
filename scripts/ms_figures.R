@@ -407,13 +407,9 @@ extra_design <- tibble::tribble(
   "M_multiplier 1.25", "Multiply the growth-specific natural mortality input by 1.25.", "Sensitivity to the natural mortality assumption",
   "maturity_multiplier 1.25", "Multiply the length at maturity and the maturity ogive spread by 1.25.", "Sensitivity to the size at which fish mature",
   "capture_multiplier 1.25", "Multiply the capture length parameter (Capsize) by 1.25.", "Sensitivity to size at capture",
-  "DD recruitment steepness 0.5", "Enable Beverton-Holt recruitment with steepness 0.5.", "Sensitivity to recruitment steepness",
-  "DD recruitment steepness 0.9", "Enable Beverton-Holt recruitment with steepness 0.9.", "Sensitivity to recruitment steepness",
   "DD recruitment", "Enable Beverton-Holt recruitment with steepness 0.7.", "Effect of recruitment responding to egg production",
   "DD growth", "Enable density-dependent growth with tau = 1.11.", "Effect of growth responding to abundance",
-  "DD recruitment and growth", "Enable Beverton-Holt recruitment (steepness 0.7) and density-dependent growth (tau = 1.11).", "Joint effects of density dependence in recruitment and growth",
-  "DD growth tau 1.25", "Enable density-dependent growth with tau = 1.25.", "Sensitivity to the strength of density-dependent growth",
-  "DD recruitment and growth tau 1.25", "Enable Beverton-Holt recruitment (steepness 0.7) and density-dependent growth (tau = 1.25).", "Sensitivity to growth compensation when recruitment is density dependent"
+  "DD recruitment and growth", "Enable Beverton-Holt recruitment (steepness 0.7) and density-dependent growth (tau = 1.11).", "Joint effects of density dependence in recruitment and growth"
 ) |>
   mutate(Species = "White Crappie, Walleye, Largemouth Bass",
          `Growth scenarios` = "Slow, moderate, fast")

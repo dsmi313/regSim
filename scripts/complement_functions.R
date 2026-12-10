@@ -692,30 +692,27 @@ fig_c_regulation_change <- function(runs) {
 }
 
 
-# Added option: Ricker stock-recruitment beside Beverton-Holt. (a) Recruits
-# against eggs, both relative to unfished, at steepness 0.5, 0.7 and 0.9.
-# (b) Walleye at its main minimum length, deterministic, with density-
-# dependent recruitment at steepness 0.7: SPR and yield per recruit against U.
+# Density-dependent recruitment: one Beverton-Holt setting, steepness 0.7,
+# the same for every species. (a) Recruits against eggs, both relative to
+# unfished. (b) Walleye at its main minimum length, deterministic, with and
+# without it: SPR and yield per recruit against U.
 fig_c_sr <- function(k = "walleye") {
   E <- seq(0, 2, by = 0.01)
-  sr <- do.call(rbind, lapply(c(0.5, 0.7, 0.9), function(h) rbind(
-    data.frame(h = h, model = "Beverton-Holt", E = E, R = 4 * h * E / ((1 - h) + (5 * h - 1) * E)),
-    data.frame(h = h, model = "Ricker", E = E, R = E * exp(log(5 * h) / 0.8 * (1 - E))))))
-  sr$h <- factor(paste("h =", sr$h))
-  pa <- ggplot(sr, aes(E, R, colour = h, linetype = model)) +
+  h <- 0.7
+  sr <- data.frame(h = factor(paste("Beverton-Holt, h =", h)), E = E,
+                   R = 4 * h * E / ((1 - h) + (5 * h - 1) * E))
+  pa <- ggplot(sr, aes(E, R, colour = h)) +
     geom_abline(slope = 1, intercept = 0, colour = "grey80") +
     geom_vline(xintercept = c(0.2, 1), colour = "grey85") +
     geom_line(linewidth = 0.7) +
-    scale_colour_manual(values = c("#c6dbef", "#6baed6", "#08519c"), name = NULL) +
-    scale_linetype_manual(values = c(1, 2), name = NULL) +
+    scale_colour_manual(values = "#08519c", name = NULL) +
     scale_x_continuous("Eggs relative to unfished") +
     scale_y_continuous("Recruits relative to unfished", limits = c(0, NA)) +
     labs(title = "(a) Stock-recruitment curves") + th_cmp() +
     theme(legend.box = "vertical", legend.spacing.y = unit(0, "lines"))
   base <- cmp_inputs(k, Harvlim = cmp_limit[[k]])
   runs <- list("No density dependence" = list(),
-               "Beverton-Holt, h 0.7" = list(enable_ddr = TRUE, steepness = 0.7),
-               "Ricker, h 0.7" = list(enable_ddr = TRUE, steepness = 0.7, sr_model = "ricker"))
+               "Beverton-Holt, h 0.7" = list(enable_ddr = TRUE, steepness = 0.7))
   d <- do.call(rbind, lapply(names(runs), function(nm) {
     s <- sweep_U(c(base[setdiff(names(base), names(runs[[nm]]))], runs[[nm]]))
     rbind(data.frame(model = nm, U = s$U, metric = "SPR", value = s$SPR),
@@ -726,8 +723,8 @@ fig_c_sr <- function(k = "walleye") {
   d$metric <- factor(d$metric, c("SPR", "YPR (kg per unfished recruit)", "Recruits relative to unfished"))
   pb <- ggplot(d, aes(U, value, colour = model, linetype = model)) + geom_line(linewidth = 0.7) +
     facet_wrap(~ metric, scales = "free_y", nrow = 1) +
-    scale_colour_manual(values = c("grey45", "#08519c", "#d94801"), name = NULL) +
-    scale_linetype_manual(values = c(3, 1, 2), name = NULL) +
+    scale_colour_manual(values = c("grey45", "#08519c"), name = NULL) +
+    scale_linetype_manual(values = c(3, 1), name = NULL) +
     pct_U + scale_y_continuous(NULL, limits = c(0, NA)) +
     labs(title = sprintf("(b) %s, %d mm minimum length, deterministic", species_name[[k]], cmp_limit[[k]])) +
     th_cmp()

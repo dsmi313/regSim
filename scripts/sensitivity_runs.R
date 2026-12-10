@@ -320,17 +320,6 @@ for (species in c("white_crappie", "walleye", "lmb_south")) {
       save_extra(do.call(run_sensitivity, args))
     }
   }
-  for (h in c(0.5, 0.9)) {
-    args <- c(list(label = paste("DD recruitment steepness", h)), base,
-              list(enable_ddr = TRUE, steepness = h))
-    save_extra(do.call(run_sensitivity, args))
-  }
-  for (both in c(FALSE, TRUE)) {
-    label <- if (both) "DD recruitment and growth tau 1.25" else "DD growth tau 1.25"
-    args <- c(list(label = label), base,
-              list(enable_ddr = both, enable_ddg = TRUE, ddg_tau = 1.25))
-    save_extra(do.call(run_sensitivity, args))
-  }
 }
 
 sensitivity_df <- bind_rows(
