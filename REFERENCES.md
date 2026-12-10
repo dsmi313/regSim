@@ -7,7 +7,7 @@ uses it for.
 Arlinghaus. 2020. Saving large fish through harvest slots outperforms the
 classical minimum-length limit when the aim is to achieve multiple harvest and
 catch-related fisheries objectives. Fish and Fisheries 21:483-510.
-Google Scholar: https://scholar.google.com/scholar?q=Saving%20large%20fish%20through%20harvest%20slots%20outperforms%20the%20classical%20minimum-length%20limit%20when%20the%20aim%20is%20to%20achieve%20multiple%20harvest%20and%20catch-related%20fisheries%20objectives%20Ahrens
+Google Scholar: https://scholar.google.com/scholar?hl=en&as_sdt=0%2C13&q=Saving+large+fish+through+harvest+slots+outperforms+the+classical+minimum-length+limit+when+the+aim+is+to+achieve+multiple+harvest+and+catch-related&btnG=
 Why: form of the experimental density-dependent growth option and its tau
 (default 1.11, range 1 to 1.5); the angler catch outputs (fish caught and
 trophy fish caught per recruit).
