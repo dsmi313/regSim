@@ -1,5 +1,7 @@
-# regSim 0.4.0
+# regSim 0.2.0
 
+* The app writes the capture rate as U₀ (U with subscript 0) in every
+  label, help text, table, and plot.
 * App text corrections from a citation review: weight-length coefficients
   give weight in grams (the app said kg; the model converts to kg); the
   growth uncertainty option keeps L-infinity x K at its nominal value, which
@@ -85,7 +87,7 @@
   (1984) as the source for every preset species. The lengths are the same as
   before, so no results change. The Guy et al. (2007) citation is removed;
   PSD terminology is credited to Neumann et al. (2012).
-* Fix: `run_yield_curve()` total yield is YPR x Ro. Since 0.3.0 YPR is per
+* Fix: `run_yield_curve()` total yield is YPR x Ro. YPR is now per
   unfished recruit, so YPR x Recruit counted lost recruitment twice in the
   MSY plot.
 * App (both copies): length categories from FSA's PSDlit, natural mortality
@@ -107,8 +109,6 @@
 * Help pages (`man/`), a pkgdown configuration with an article on building on
   rFAMS and FSA, and `inst/CITATION`.
 
-# regSim 0.3.0
-
 * Per-recruit outputs are now per unfished recruit: YPR, QPR, MPR, TPR and the
   pooled per-recruit outputs (PPR, HPR, CPR and others) divide by unfished
   recruitment (Ro) times the number of summary years, not by the recruits the
@@ -119,10 +119,8 @@
   recruitment, means are about the same and replicate spread now includes
   recruitment variation. `sim_df` gains an `Ro` column so saved results show
   which definition they use; the `Recruit` column is still the mean recruits
-  produced. Results saved by 0.2.0 can be converted with
+  produced. Results saved before this change can be converted with
   YPR x Recruit / Ro (the same for QPR, MPR and TPR).
-
-# regSim 0.2.0
 
 * Citation check (no model values changed). Crappie M = K is now credited to
   Smith et al. (2025), where the mean of several M estimators was roughly K

@@ -28,7 +28,8 @@
 #   C16_m_estimates.png         rFAMS est_natmort: every FSA::metaM() method for
 #                               each growth rate (scripts/m_estimates.R)
 #
-# Needs regSim 0.4.0 or later, rFAMS, FSA (0.10.0 or later) and FSAdata.
+# Needs the current regSim (scripts/install_regsim.R), rFAMS, FSA (0.10.0 or
+# later) and FSAdata.
 # Takes several minutes (the isopleth grids and the 500-replicate runs).
 
 # Work from the regSim folder: stay there if R is already in it, otherwise go
@@ -48,8 +49,9 @@ local({
   if (length(miss))
     stop("These figures need ", paste(miss, collapse = ", "), ". Install with install.packages(c(",
          paste0('"', miss, '"', collapse = ", "), ")).")
-  if (utils::packageVersion("regSim") < "0.4.0")
-    stop("These figures need regSim 0.4.0 or later: run scripts/install_regsim.R")
+  if (!"release_legal" %in% names(formals(regSim::run_population_simulation)) ||
+      !"natural_mortality_estimates" %in% getNamespaceExports("regSim"))
+    stop("These figures need the current regSim: run scripts/install_regsim.R")
 })
 
 suppressMessages(source("scripts/figure_functions.R"))

@@ -16,7 +16,7 @@
 #   "all"          both.
 #
 # Yield and the per-recruit counts (YPR, QPR, MPR, TPR and the other
-# per-recruit outputs) are per unfished recruit (Ro), as regSim 0.3.0 reports
+# per-recruit outputs) are per unfished recruit (Ro), as regSim reports
 # them. Results saved by earlier versions are converted as they are read
 # (to_per_R0() in figure_functions.R); without density-dependent recruitment
 # and with constant recruitment nothing changes.

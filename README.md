@@ -3,7 +3,7 @@
 An interactive Shiny app for fisheries regulation analysis: yield per recruit,
 spawning potential ratio, size structure, and MSY-type yield curves.
 
-Version 0.4.0. See `NEWS.md` for changes.
+Version 0.2.0. See `NEWS.md` for changes.
 
 ## Why this matters
 
