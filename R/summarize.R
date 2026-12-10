@@ -82,7 +82,7 @@ summarize_timeseries <- function(sim_out, Ymax) {
 #'
 #' Collapses the per-replicate equilibrium abundance-at-length matrix into a
 #' length-frequency data frame with mean, median, SD, interquartile range, and a
-#' 95\% prediction interval, joined to the selectivity curves for plotting.
+#' central 95\% interval (2.5th and 97.5th percentiles), joined to the selectivity curves for plotting.
 #'
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_Abundance}).
@@ -116,10 +116,8 @@ summarize_length_data <- function(sim_out, bin_midpoints, vc) {
   )
   if (!is.null(vc$trophy_bins)) length_data$VulTrophy <- vc$trophy_bins
   if (!is.null(vc$quality_bins)) length_data$VulQuality <- vc$quality_bins
-  length_data$Abundance_lower <- pmax(0,
-    length_data$Abundance_mean - 1.96 * length_data$Abundance_sd)
-  length_data$Abundance_upper <-
-    length_data$Abundance_mean + 1.96 * length_data$Abundance_sd
+  length_data$Abundance_lower <- apply(sim_out$all_Abundance, 1, quantile, probs = 0.025, na.rm = TRUE)
+  length_data$Abundance_upper <- apply(sim_out$all_Abundance, 1, quantile, probs = 0.975, na.rm = TRUE)
   length_data
 }
 
@@ -127,14 +125,14 @@ summarize_length_data <- function(sim_out, bin_midpoints, vc) {
 #' Summarise equilibrium age distribution
 #'
 #' Collapses the per-replicate equilibrium abundance-at-age matrix into an age
-#' distribution data frame with mean, median, and a 95\% prediction interval.
+#' distribution data frame with mean, median, and a central 95\% interval (2.5th and 97.5th percentiles).
 #'
 #' @param sim_out The list returned by \code{\link{run_population_simulation}}
 #'   with full output (must contain \code{all_AgeAbundance}).
 #' @param Amax Maximum age class (years).
 #'
 #' @return A data.frame with one row per age class.
-#' @importFrom stats sd median
+#' @importFrom stats sd median quantile
 #' @export
 summarize_age_data <- function(sim_out, Amax) {
   age_data <- data.frame(
@@ -143,8 +141,7 @@ summarize_age_data <- function(sim_out, Amax) {
     Abundance_median = apply(sim_out$all_AgeAbundance, 1, median, na.rm = TRUE),
     Abundance_sd     = apply(sim_out$all_AgeAbundance, 1, sd,     na.rm = TRUE)
   )
-  age_data$Abundance_lower <- pmax(0,
-    age_data$Abundance_median - 1.96 * age_data$Abundance_sd)
-  age_data$Abundance_upper <- age_data$Abundance_median + 1.96 * age_data$Abundance_sd
+  age_data$Abundance_lower <- apply(sim_out$all_AgeAbundance, 1, quantile, probs = 0.025, na.rm = TRUE)
+  age_data$Abundance_upper <- apply(sim_out$all_AgeAbundance, 1, quantile, probs = 0.975, na.rm = TRUE)
   age_data
 }

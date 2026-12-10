@@ -329,11 +329,11 @@ ui <- fluidPage(
                  h4("Age Distribution at Equilibrium"),
                  helpText("Shows fish in each age class in the final simulated year, after survival from the previous year, growth, and recruitment, and before that year's fishing. Ages are tracked directly from recruited cohorts (no back-calculation).",
                           tags$br(),
-                          tags$strong("Bars show median abundance across simulations."), "Shaded area shows median ± 1.96 × SD across simulations, with the lower bound limited to zero."),
+                          tags$strong("Bars show mean abundance across simulations."), "Shaded area shows the 2.5th–97.5th percentiles across simulations."),
                  plotlyOutput("pop_structure", height = "500px"),
                  br(),
                  h4("Length-Frequency Distribution"),
-                 helpText("Shows fish lengths in the final simulated year, after survival from the previous year, growth, and recruitment, and before that year's fishing. Bars show mean abundance; the shaded area shows mean ± 1.96 × SD across simulations, with the lower bound limited to zero.",
+                 helpText("Shows fish lengths in the final simulated year, after survival from the previous year, growth, and recruitment, and before that year's fishing. Bars show mean abundance; the shaded area shows the 2.5th–97.5th percentiles across simulations.",
                           tags$br(),
                           tags$strong("Tip:"), " If year-class modes appear too sharply delineated compared to your data, increase the Growth CV parameter."),
                  plotlyOutput("length_frequency", height = "400px"),
@@ -422,7 +422,7 @@ ui <- fluidPage(
 
         tabPanel("Length Limits",
                  br(),
-                 helpText(ital("An output over a grid of minimum length limits and capture rates (*U*₀) with the current settings and constant recruitment, the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here.")),
+                 helpText(ital("An output over a grid of minimum length limits and capture rates (*U*₀) with the current settings and deterministic recruitment (no random recruitment variation). Recruitment can still change with stock size when density-dependent recruitment is enabled. This is the regSim counterpart of the yield isopleths in the rFAMS minimum length article. The black line is SPR = 30%. Only the minimum length varies; a slot or maximum length limit set in the sidebar is ignored here.")),
                  fluidRow(
                    column(3, numericInput("grid_L_lo", "Shortest limit (mm):", value = 0, min = 0, step = 10)),
                    column(3, numericInput("grid_L_hi", "Longest limit (mm):", value = 310, min = 10, step = 10)),
@@ -1757,23 +1757,23 @@ server <- function(input, output, session) {
     req(pop_structure_data())
     pop_data <- pop_structure_data()
     age_data <- pop_data$age_data
-    max_age <- max(age_data$Age[age_data$Abundance_median > 0.1], na.rm = TRUE)
+    max_age <- max(age_data$Age[age_data$Abundance_mean > 0.1], na.rm = TRUE)
     all_ages <- data.frame(Age = 1:max_age)
     age_data <- all_ages %>%
       left_join(age_data, by = "Age") %>%
       mutate(
-        Abundance_median = replace_na(Abundance_median, 0),
+        Abundance_mean = replace_na(Abundance_mean, 0),
         Abundance_lower = replace_na(Abundance_lower, 0),
         Abundance_upper = replace_na(Abundance_upper, 0)
       )
     p <- ggplot(age_data, aes(x = Age)) +
       geom_ribbon(aes(ymin = Abundance_lower, ymax = Abundance_upper),
                   fill = "steelblue", alpha = 0.3) +
-      geom_col(aes(y = Abundance_median), fill = "steelblue", alpha = 0.7, width = 0.8) +
-      geom_line(aes(y = Abundance_median), color = "darkblue", size = 1) +
+      geom_col(aes(y = Abundance_mean), fill = "steelblue", alpha = 0.7, width = 0.8) +
+      geom_line(aes(y = Abundance_mean), color = "darkblue", size = 1) +
       scale_x_continuous(breaks = 1:max_age, limits = c(0.5, max_age + 0.5)) +
       labs(title = "Age Distribution at Equilibrium",
-           subtitle = "Bars show median abundance; shading shows median ± 1.96 × SD (lower bound limited to zero).",
+           subtitle = "Bars show mean abundance; shading shows the 2.5th–97.5th percentiles.",
            x = "Age (years)", y = "Abundance") +
       theme_minimal()
     app_ggplotly(p)
@@ -1867,7 +1867,7 @@ server <- function(input, output, session) {
       geom_line(aes(y = Abundance_mean), color = "darkblue", size = 1) +
       scale_x_continuous(limits = c(0, x_max), breaks = seq(0, x_max, by = 100), expand = c(0, 0)) +
       labs(title = paste0("Length-Frequency Distribution (Equilibrium) - Growth CV = ", growth_cv),
-           subtitle = "Shading shows mean ± 1.96 × SD (lower bound limited to zero).",
+           subtitle = "Bars show mean abundance; shading shows the 2.5th–97.5th percentiles.",
            x = "Total Length (mm)", y = "Abundance") +
       theme_minimal()
     app_ggplotly(p)

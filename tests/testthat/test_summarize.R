@@ -120,3 +120,16 @@ test_that("summarize_age_data returns one row per age with clamped lower bound",
   expect_equal(ad$Abundance_mean, rowMeans(s$all_AgeAbundance))
   expect_true(all(ad$Abundance_lower >= 0))
 })
+
+test_that("population structure intervals use empirical percentiles", {
+  s <- make_fake_sim_out(L_bins = 1, Amax = 1, nsim = 4)
+  s$all_Abundance <- matrix(c(0, 1, 2, 100), nrow = 1)
+  s$all_AgeAbundance <- matrix(c(0, 1, 2, 100), nrow = 1)
+  ld <- summarize_length_data(s, bin_midpoints = 50, vc = fake_vc(1))
+  ad <- summarize_age_data(s, Amax = 1)
+  for (result in list(ld, ad)) {
+    expect_equal(result$Abundance_mean, 25.75)
+    expect_equal(result$Abundance_lower, 0.075)
+    expect_equal(result$Abundance_upper, 92.65)
+  }
+})
