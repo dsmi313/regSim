@@ -44,7 +44,7 @@ ui <- fluidPage(
       h5("Weight-Length Relationship: W = a × L^b"),
       helpText(tags$small(tags$em("W in g, L in mm (the model converts weight to kg)"))),
       numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
-      numericInput("wl_b", "b (exponent):", value = 3.38, min = 2.5, max = 4.0, step = 0.01),
+      numericInput("wl_b", "b (exponent):", value = 3.375, min = 2.5, max = 4.0, step = 0.001),
       
       numericInput("mat_size", "Length at 50% Maturity (mm):", value = 200, min = 50, max = 800, step = 10),
       numericInput("mat_sd", "SD of Length at Maturity (mm):", value = 20, min = 1, max = 200, step = 1),
@@ -144,7 +144,7 @@ ui <- fluidPage(
       numericInput("t0", "t0:", value = 0.197, min = -3.0, max = 2.0, step = 0.001),
       
       numericInput("growth_cv", "Growth CV (length at age):", value = 0.15, min = 0.0, max = 1.0, step = 0.05),
-      helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
+      helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15, based on Texas crappie length-at-age data; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
       fileInput("growth_file", "Fit growth from your fish (CSV):", accept = c(".csv", "text/csv")),
       helpText(tags$small(tags$em("Columns age and length (mm), plus weight (g) for the weight-length fit. Growth is fitted with FSA::findGrowthStarts() and FSA::makeGrowthFun(), as in the rFAMS growth article; the growth CV is the spread of lengths around the fitted curve."))),
       uiOutput("erie_example_ui"),
@@ -431,12 +431,12 @@ ui <- fluidPage(
                  shiny::tags$p("The model includes presets for multiple species with standardized parameters:"),
                  tags$ul(
                    tags$li(strong("White Crappie:"), "Parameters from Smith et al. (2025); slow and moderate growth from Allen and Miranda (1995), fast growth from Texas reservoirs (Smith et al. 2025)"),
-                   tags$li(strong("Black Crappie:"), "FishBase median weight-length and growth parameters"),
+                   tags$li(strong("Black Crappie:"), "Growth from FishBase medians; weight-length from Dotson et al. (2009)"),
                    tags$li(strong("Walleye:"), "Growth from 44 FishBase records and the 74 populations in Quist et al. (2003, Table A.1)"),
                    tags$li(strong("Largemouth Bass (North) and (South):"), "Separate northern and southern growth presets (see below)"),
-                   tags$li(strong("Smallmouth Bass:"), "FishBase median parameters"),
-                   tags$li(strong("Channel Catfish:"), "FishBase median parameters"),
-                   tags$li(strong("Blue Catfish:"), "FishBase median parameters"),
+                   tags$li(strong("Smallmouth Bass:"), "Growth from FishBase medians"),
+                   tags$li(strong("Channel Catfish:"), "Growth from FishBase medians"),
+                   tags$li(strong("Blue Catfish:"), "Growth from FishBase medians"),
                    tags$li(strong("Custom:"), "Enter your own species-specific parameters")
                  ),
                  shiny::tags$p("Growth presets for Black Crappie, Walleye, Smallmouth Bass and the catfishes are quartiles of published von Bertalanffy estimates: slow pairs the 75th percentile of Linf with the 25th percentile of K and t0, moderate uses the medians, and fast pairs the 25th percentile of Linf with the 75th percentile of K and t0. Linf and K are negatively correlated among populations, so large Linf goes with low K. inst/extdata/growth_records.csv in the regSim repository lists every record, and inst/extdata/growth_defaults.R builds the presets from it."),
@@ -459,10 +459,10 @@ ui <- fluidPage(
                    tags$li(strong("Length bins:"), "10mm bins tracking fish by total length (TL)"),
                    tags$li(strong("Growth variability:"), "Individual variation in growth using mechanistic von Bertalanffy with coefficient of variation (CV)"),
                    tags$li(strong("Growth transition matrix:"), "Age-specific movement between length bins that holds the CV of length at age constant; fish keep their relative size, so some grow past Linf"),
-                   tags$li(strong("Weight-length relationships:"), "Species-specific allometric relationships (W = a × L^b) from FishBase medians (White Crappie from Smith et al. 2025)"),
+                   tags$li(strong("Weight-length relationships:"), "W = a × L^b (W in g, L in mm): White Crappie from Smith et al. (2025); Black Crappie from Dotson et al. (2009); Walleye from Allen et al. (2013); Largemouth Bass from Beamesderfer and North (1995; average productivity North, high productivity South); Smallmouth Bass from Beamesderfer and North (1995; average productivity); Channel Catfish and Blue Catfish from the standard-weight equations of Brown et al. (1995) and Muoneke and Pope (1999)"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt or Ricker stock-recruitment with configurable steepness"),
                    tags$li(strong("Recruitment patterns:"), "Independent lognormal years, autocorrelated years, strong year classes from rFAMS::genRecruits(), or an uploaded series"),
-                   tags$li(strong("Voluntary release:"), "A share of legal fish released by choice, dying at the discard mortality rate. Anglers catch a share U0 of fully vulnerable fish each year (the capture rate); the exploitation rate, the share of legal fish harvested, is U = U0 × (1 - release) (notation of Allen et al. 2009)"),
+                   tags$li(strong("Voluntary release:"), "A share of legal fish released by choice, dying at the discard mortality rate. Anglers catch a share U0 of fully vulnerable fish each year (the capture rate); the exploitation rate, the share of legal fish harvested, is U = U0 × (1 - release) (notation of Allen et al. 2009). Species defaults: crappie, Channel Catfish and Blue Catfish use the median share of legal fish released across nine Texas Parks and Wildlife Department creel surveys; Largemouth and Smallmouth Bass use 0.55 (Myers et al. 2008); Walleye, with no published rate, borrows the conservative crappie value (0.10) from another harvest-oriented fishery, since anglers keep Walleye as food fish (Fayram 2003; Gaeta et al. 2013)"),
                    tags$li(strong("Regulation change:"), "A new capture rate and minimum length part way through a run, with the years each output takes to settle"),
                    tags$li(strong("Built on rFAMS and FSA:"), "Natural mortality estimates (rFAMS::est_natmort(), FSA::metaM()), FAMS mortality conversions (rFAMS::seeMorts()), strong year classes (rFAMS::genRecruits()), growth fits (FSA::findGrowthStarts(), FSA::makeGrowthFun()) and Gabelhouse length categories (FSA::psdVal()) come from these packages rather than being re-implemented"),
                     tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
@@ -505,32 +505,52 @@ ui <- fluidPage(
                  shiny::tags$p("Allen, M.S., R.N.M. Ahrens, M.J. Hansen, and R. Arlinghaus. 2013. Dynamic angling effort influences the value of minimum-length limits to prevent recruitment overfishing. Fisheries Management and Ecology 20:247-257. (Capture spread of 10% of the 50% capture length.)"),
                  shiny::tags$p("Allen, M.S. and L.E. Miranda. 1995. An evaluation of the value of harvest restrictions in managing crappie fisheries. North American Journal of Fisheries Management 15:766-772. (White Crappie slow and moderate growth.)"),
                  shiny::tags$p("Allen, M.S. and W.E. Pine III. 2000. Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation. North American Journal of Fisheries Management 20:672-682. (Beamesderfer and North 75th-percentile Largemouth Bass growth curve in the southern growth option.)"),
+                 shiny::tags$p("Ashe, D. 2025. Lake Livingston 2024 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division. (Crappie and catfish voluntary release defaults.)"),
+                 shiny::tags$p("Baird, M.S. 2024. Whitney Reservoir, 2023 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1398. (Crappie and catfish voluntary release defaults.)"),
                  shiny::tags$p("Beamesderfer, R.C.P. and J.A. North. 1995. Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America. North American Journal of Fisheries Management 15:688-704. (Source of the fixed default M for largemouth and smallmouth bass, and of the Largemouth Bass state growth records.)"),
+                 shiny::tags$p("Brown, M.L., F. Jaramillo, Jr., D.M. Gatlin III, and B.R. Murphy. 1995. A revised standard weight (Ws) equation for channel catfish. Journal of Freshwater Ecology 10(3). https://doi.org/10.1080/02705060.1995.9663448 (Channel Catfish weight-length.)"),
+                 shiny::tags$p("Bunnell, D.B., M.A. Scantland, and R.A. Stein. 2005. Testing for evidence of maternal effects among individuals and populations of white crappie. Transactions of the American Fisheries Society 134:607-619. (Crappie fecundity and length at maturity.)"),
                  shiny::tags$p("Doll, J.C., and D.H. Ogle. 2026. rFAMS: Fisheries Analysis and Modeling Simulator. R package version 0.0.5. ",
                    a(href = "https://CRAN.R-project.org/package=rFAMS", "https://CRAN.R-project.org/package=rFAMS"),
                    " (Natural mortality estimates, FAMS mortality conversions, strong year classes, and the yield-per-recruit benchmark.)"),
                  shiny::tags$p("Dotson, J.R., M.S. Allen, W.E. Johnson, and J. Benton. 2009. Impacts of commercial gill-net bycatch and recreational fishing on a Florida black crappie population. North American Journal of Fisheries Management 29:1454-1465. (30% SPR reference point.)"),
+                 shiny::tags$p("Driscoll, M.T., and D.E. Ashe. 2023. 2022 fisheries management survey report: Sam Rayburn Reservoir. Texas Parks and Wildlife Department, Inland Fisheries Division, Performance Report PWD RP T3200-1371. (Crappie and catfish voluntary release defaults.)"),
+                 shiny::tags$p("Fayram, A.H. 2003. A comparison of regulatory and voluntary release of muskellunge and walleyes in northern Wisconsin. North American Journal of Fisheries Management 23:619-624. (Walleye voluntary release default: anglers keep Walleye as food fish.)"),
                  shiny::tags$p("Froese, R. and D. Pauly. Editors. 2024. FishBase. World Wide Web electronic publication. ",
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
                  shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285. (Stock, quality, preferred, memorable and trophy lengths for every species preset.)"),
+                 shiny::tags$p("Gaeta, J.W., B. Beardmore, A.W. Latzka, B. Provencher, and S.R. Carpenter. 2013. Catch-and-release rates of sport fishes in northern Wisconsin from an angler diary survey. North American Journal of Fisheries Management 33:606-614. (Walleye voluntary release default: Walleye were among the species released least.)"),
                  shiny::tags$p("Harford, W.J., S.R. Sagarese, and M. Karnauskas. 2019. Coping with information gaps in stock productivity for rebuilding and achieving maximum sustainable yield for grouper-snapper fisheries. Fish and Fisheries 20:303-321. (40% SPR target.)"),
                  shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416. (Negative correlation of L-infinity and K among populations, used for the growth presets and growth uncertainty; slower growth of northern Largemouth Bass.)"),
+                 shiny::tags$p("Hilling, C.D., A.J. Bunch, R.S. Greenlee, D.J. Orth, and Y. Jiao. 2018. Natural mortality and size structure of introduced blue catfish in Virginia tidal rivers. Journal of the Southeastern Association of Fish and Wildlife Agencies 5:30-38. (Blue Catfish maximum age, 25.)"),
+                 shiny::tags$p("Huber, C., and J. Clayton. 2023. Meredith Reservoir 2022 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1335. (Crappie and Channel Catfish voluntary release defaults.)"),
                  shiny::tags$p("Kerns, J.A., M.S. Allen, J.R. Dotson, and J.E. Hightower. 2015. Estimating regional fishing mortality for freshwater systems: a Florida Largemouth Bass example. North American Journal of Fisheries Management 35:681-689. (Source for sigmoid Largemouth Bass capture: rates did not differ between 350 to 500 mm and longer fish.)"),
                  shiny::tags$p("Lorenzen, K. 2022. Size- and age-dependent natural mortality in fish populations: biology, models, implications, and a generalized length-inverse mortality paradigm. Fisheries Research 255:106454. (Length-inverse natural mortality.)"),
                  shiny::tags$p("Lorenzen, K. and K. Enberg. 2002. Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons. Proceedings of the Royal Society of London B 269:49-54. (Source of the 1.11 tau that Ahrens et al. 2020 used for density-dependent growth.)"),
+                 shiny::tags$p("Mauk, R., and W. Dutter. 2023. Possum Kingdom Reservoir, 2022 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1362. (Crappie and catfish voluntary release defaults.)"),
+                 shiny::tags$p("McDonald, D., and S. Dorsey. 2024. Choke Canyon Reservoir, 2023 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1269. (Crappie and catfish voluntary release defaults.)"),
+                 shiny::tags$p("Muoneke, M.I. 1992. Hooking mortality of white crappie, Pomoxis annularis Rafinesque, and spotted bass, Micropterus punctulatus (Rafinesque), in Texas reservoirs. Aquaculture and Fisheries Management 23:87-93. (Crappie discard mortality, 0.09.)"),
+                 shiny::tags$p("Muoneke, M.I., and K.L. Pope. 1999. Development and evaluation of a standard weight (Ws) equation for blue catfish. North American Journal of Fisheries Management 19:878-879. (Blue Catfish weight-length.)"),
                  shiny::tags$p("Myers, R.A., K.G. Bowen, and N.J. Barrowman. 1999. Maximum reproductive rate of fish at low population sizes. Canadian Journal of Fisheries and Aquatic Sciences 56:2404-2419. (Median steepness by species.)"),
+                 shiny::tags$p("Myers, R., J. Taylor, M. Allen, and T.F. Bonvechio. 2008. Temporal trends in voluntary release of largemouth bass. North American Journal of Fisheries Management 28:428-433. (Black bass voluntary release default, 0.55.)"),
                  shiny::tags$p("Miranda, L.E., and B.S. Dorr. 2000. Size selectivity of crappie angling. North American Journal of Fisheries Management 20:706-710. (Source of the default crappie dome.)"),
                  shiny::tags$p("Neumann, R.M., C.S. Guy, and D.W. Willis. 2012. Length, weight, and associated indices. Pages 637-676 in A.V. Zale, D.L. Parrish, and T.M. Sutton, editors. Fisheries techniques, 3rd edition. American Fisheries Society, Bethesda, Maryland. (PSD terminology.)"),
+                 shiny::tags$p("Norman, J., and D. Smith. 2023. Lake Tawakoni 2022 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1381. (Crappie and catfish voluntary release defaults.)"),
+                 shiny::tags$p("Norman, J., D. Smith, and Q. Dean. 2022. Lake Fork 2021 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, Performance Report PWD RP T3200-1293. (Crappie and Channel Catfish voluntary release defaults.)"),
                  shiny::tags$p("Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno. 2026. FSA: Simple Fisheries Stock Assessment Methods. R package version 0.10.2. ",
                    a(href = "https://CRAN.R-project.org/package=FSA", "https://CRAN.R-project.org/package=FSA"),
                    " (Growth fits, natural mortality methods including the default M for crappie, Walleye and catfish, and the PSDlit length categories used for every species.)"),
+                 shiny::tags$p("Payer, R.D., R.B. Pierce, and D.L. Pereira. 1989. Hooking mortality of walleyes caught on live and artificial baits. North American Journal of Fisheries Management 9:188-192. (Walleye discard mortality.)"),
                  shiny::tags$p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215. (Six Florida Largemouth Bass growth records in the southern growth option.)"),
                  shiny::tags$p("Prince, J. and A. Hordyk. 2019. What to do when you have almost nothing: a simple quantitative prescription for managing extremely data-poor fisheries. Fish and Fisheries 20:224-238. (40% SPR target.)"),
                  shiny::tags$p("Quist, M.C., C.S. Guy, R.D. Schultz, and J.L. Stephen. 2003. Latitudinal comparisons of walleye growth in North America and factors influencing growth of walleyes in Kansas reservoirs. North American Journal of Fisheries Management 23:677-692. (Walleye growth records.)"),
+                 shiny::tags$p("Reeves, K.A., and R.E. Bruesewitz. 2007. Factors influencing the hooking mortality of walleyes caught by recreational anglers on Mille Lacs, Minnesota. North American Journal of Fisheries Management 27:443-452. (Walleye discard mortality.)"),
                  shiny::tags$p("Ricker, W.E. 1975. Computation and interpretation of biological statistics of fish populations. Bulletin of the Fisheries Research Board of Canada 191. (Type-1 and type-2 fisheries, as defined in rFAMS::seeMorts().)"),
                  shiny::tags$p("Rochet, M.-J. 2000. Does the concept of spawning per recruit make sense? ICES Journal of Marine Science 57:1160-1174. (With density-dependent growth on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit.)"),
                  shiny::tags$p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
+                 shiny::tags$p("Sylvia, A., S.J. Dinsmore, and M.J. Weber. 2021. Tournament and non-tournament anglers have little effect on a largemouth bass population compared to natural mortality. Canadian Journal of Fisheries and Aquatic Sciences 78:1597-1610. (Black bass discard mortality, 0.05: the low end of 5-10% from Muoneke and Childress 1994.)"),
                  shiny::tags$p("Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt. 2015. Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species. ICES Journal of Marine Science 72:82-92. (Modified Pauly length equation for the default M of crappie, Walleye and catfish.)"),
+                 shiny::tags$p("Tibbs, J., and M.S. Baird. 2023. Belton Reservoir, 2022 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1247. (Crappie and catfish voluntary release defaults.)"),
                  shiny::tags$p("Walters, C.J. and J.R. Post. 1993. Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments. Transactions of the American Fisheries Society 122:34-45. (Hyperbolic density-dependent growth in which only L-infinity changes with density.)"),
         )
       )
@@ -782,11 +802,13 @@ server <- function(input, output, session) {
     preset <- get_species_preset(input$species)
     if (is.null(preset)) return()
     ui_fields <- setdiff(names(preset), c("label", "fec_exp", "dome_on",
-                                              "eggs_per_kg", "female_frac", "release_legal"))
+                                              "eggs_per_kg", "female_frac", "release_legal",
+                                              "exploitation"))
     for (field in ui_fields) {
       updateNumericInput(session, field, value = preset[[field]])
     }
     updateSliderInput(session, "release_legal", value = 100 * preset$release_legal)
+    updateSliderInput(session, "exploitation", value = preset$exploitation)
     updateCheckboxInput(session, "enable_dome", value = isTRUE(preset$dome_on))
     showNotification(preset$label, type = "message")
   })

@@ -22,21 +22,31 @@ test_that("black bass use fixed species-median M (Beamesderfer & North 1995)", {
 })
 
 test_that("fecundity exponents and egg multipliers are the data-based values", {
-  fec <- c(white_crappie = 1.27, black_crappie = 1.27, walleye = 0.95,
-           lmb_north = 0.97, lmb_south = 0.97, smb = 0.97,
+  fec <- c(white_crappie = 1.27, black_crappie = 1.29, walleye = 0.95,
+           lmb_north = 0.97, lmb_south = 0.97, smb = 0.96,
            channel_catfish = 0.65, blue_catfish = 0.65)
-  eggs <- c(white_crappie = 220000, black_crappie = 545800, walleye = 57600,
-            lmb_north = 47700, lmb_south = 14600, smb = 9400,
-            channel_catfish = 12600, blue_catfish = 8900)
-  msd <- c(white_crappie = 20, black_crappie = 20, walleye = 81,
-           lmb_north = 82, lmb_south = 82, smb = 53,
+  eggs <- c(white_crappie = 228700, black_crappie = 289800, walleye = 57600,
+            lmb_north = 47700, lmb_south = 14600, smb = 10600,
+            channel_catfish = 13400, blue_catfish = 8900)
+  msd <- c(white_crappie = 20, black_crappie = 20, walleye = 61,
+           lmb_north = 82, lmb_south = 82, smb = 20,
            channel_catfish = 67, blue_catfish = 90)
+  # L50: Smallmouth Bass is the median of Lake Nipissing (294) and Latta 1957 (318)
+  l50 <- c(white_crappie = 180, black_crappie = 180, walleye = 451,
+           lmb_north = 230, lmb_south = 230, smb = 306,
+           channel_catfish = 288, blue_catfish = 575)
+  # Minimum length limits from the literature (analysis/defaults_sources.R)
+  mll <- c(white_crappie = 254, black_crappie = 254, walleye = 381,
+           lmb_north = 356, lmb_south = 356, smb = 356,
+           channel_catfish = 330, blue_catfish = 330)
   for (sp in names(fec)) {
     p <- get_species_preset(sp)
     expect_equal(p$fec_exp, fec[[sp]], info = sp)
     expect_equal(p$eggs_per_kg, eggs[[sp]], info = sp)
     expect_equal(p$female_frac, 0.5, info = sp)
     expect_equal(p$mat_sd, msd[[sp]], info = sp)
+    expect_equal(p$mat_size, l50[[sp]], info = sp)
+    expect_equal(p$harvlim, mll[[sp]], info = sp)
   }
 })
 
@@ -132,8 +142,24 @@ test_that("preset length categories come from FSA's PSDlit", {
   }
 })
 
-test_that("release defaults: 0.10 crappie and Walleye, 0.55 Largemouth Bass", {
+test_that("release defaults: crappie and Walleye 0.10, black bass 0.55, catfish from TPWD creels", {
   rel <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10, lmb_north = 0.55,
-           lmb_south = 0.55, smb = 0, channel_catfish = 0, blue_catfish = 0)
+           lmb_south = 0.55, smb = 0.55, channel_catfish = 0.25, blue_catfish = 0.05)
   for (sp in names(rel)) expect_equal(get_species_preset(sp)$release_legal, rel[[sp]], info = sp)
+})
+
+test_that("default U0 gives each species' low exploitation rate", {
+  U <- c(walleye = 0.15, lmb_north = 0.10, lmb_south = 0.10, smb = 0.10,
+         channel_catfish = 0.15, blue_catfish = 0.15)
+  for (sp in names(U)) {
+    p <- get_species_preset(sp)
+    expect_lt(abs(p$exploitation * (1 - p$release_legal) - U[[sp]]), 0.003, label = sp)
+  }
+  expect_equal(get_species_preset("white_crappie")$exploitation, 0.34)
+})
+
+test_that("discard mortality defaults", {
+  dm <- c(white_crappie = 0.09, black_crappie = 0.09, walleye = 0.10, lmb_north = 0.05,
+          lmb_south = 0.05, smb = 0.05, channel_catfish = 0.10, blue_catfish = 0.10)
+  for (sp in names(dm)) expect_equal(get_species_preset(sp)$dismort, dm[[sp]], info = sp)
 })

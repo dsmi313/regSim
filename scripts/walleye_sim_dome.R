@@ -20,11 +20,12 @@
 # ~34% at Escanaba Lake over several decades before harvest elimination.
 # Upper range represents heavily exploited systems.
 #
-# DisMort = 0.10: Payer et al. (1989, NAJFM 9:188-192) reported 5-10%
-# hooking mortality for walleye on artificial lures and leeches respectively.
-# Reeves and Bruesewitz (2007, NAJFM 27:443-452) reported 0-12% depending
-# on season and water temperature. Value of 0.10 is conservative and represents
-# warm-water open-water conditions.
+# DisMort = 0.10: Payer et al. (1989, NAJFM 9:188-192) found 5% hooking
+# mortality of walleyes released by anglers in Klawitter's Pond (10% on
+# leeches, 0% on artificial lures) and 16% in Clubhouse Pond, unadjusted for
+# natural mortality. Reeves and Bruesewitz (2007, NAJFM 27:443-452) found 0%
+# in May, below 20 C, and 12.2% in July-August at Mille Lacs. 0.10 is within
+# that range, toward the warm-water end.
 #
 # To combine with other species:
 #   all_sims <- dplyr::bind_rows(crappie_simulations_df,
@@ -50,10 +51,10 @@ library(dplyr)
 source("scripts/sim_setup.R")
 
 # ── Species preset ────────────────────────────────────────────────────────────
-# wl_a = 6.63e-6, wl_b = 3.10  (W in kg, L in mm)
-# mat_size = 451 mm (~18 in.; L50, SD 81 mm), memorable_size = 630 mm (Gabelhouse 1984, 63 cm)
+# wl_a = 3.52e-6, wl_b = 3.18  (W in g, L in mm; Allen et al. 2013, Table 1)
+# mat_size = 451 mm (~18 in.; L50, SD 61 mm), memorable_size = 630 mm (Gabelhouse 1984, 63 cm)
 # capsize = 300 mm (50% capture vulnerability; Allen et al. 2013)
-# rec_cv = 1.1, amax = 15, ymax = 135, fec_exp = 0.95 (eggs_per_kg 57,600)
+# rec_cv = 1.1, amax = 14, ymax = 134, fec_exp = 0.95 (eggs_per_kg 57,600)
 sp <- get_species_preset("walleye")
 
 # Capture vulnerability shape. cap_spread is the spread of the capture
@@ -105,7 +106,7 @@ set.seed(2026)
 # ── Regulation scenario parameters ───────────────────────────────────────────
 # Five regulations that differ in where harvest falls relative to length at
 # maturity (L50 451 mm). Every scenario uses 10% release mortality:
-# conservative; Payer et al. 1989 (5-10%), Reeves and Bruesewitz 2007 (0-12%).
+# conservative; Payer et al. 1989 (0-16%), Reeves and Bruesewitz 2007 (0-12.2%).
 
 # Scenario 1: No regulation. Every fish caught can be harvested, so nothing
 # is released and release mortality has no effect. Reference regulation for
@@ -127,7 +128,7 @@ scen2_slot_upper  <- NA_real_
 scen2_DisMort     <- 0.10
 
 # Scenario 3: Minimum length 508 mm (20 in.)
-# A minimum above L50: about 76% of females are mature at 508 mm.
+# A minimum above L50: about 82% of females are mature at 508 mm.
 scen3_name        <- "Min. 508 mm"
 scen3_Harvlim     <- 508
 scen3_enable_slot <- FALSE
