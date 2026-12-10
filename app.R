@@ -592,12 +592,15 @@ server <- function(input, output, session) {
   grid_data           <- reactiveVal(NULL)   # Length Limits tab
 
   # Table headers with the parameter symbols in italics
+  # (exact matches, since a regular expression with U₀ or L∞ fails in an R
+  # session without UTF-8)
   ital_cols <- function(x) {
-    x <- sub("^(U|K|M|cm|cf|F|Z|A|u|v)$", "*\\1*", x)
-    x <- sub("^U₀", "*U*₀", x)
-    x <- sub("^U \\(", "*U* (", x)
-    x <- sub("^L∞$", "*L*∞", x)
-    x <- sub("At the current U$", "At the current *U*", x)
+    sym <- x %in% c("U", "K", "M", "cm", "cf", "F", "Z", "A", "u", "v")
+    x[sym] <- paste0("*", x[sym], "*")
+    x[x == "U₀ (%)"] <- "*U*₀ (%)"
+    x[x == "U (%)"] <- "*U* (%)"
+    x[x == "L∞"] <- "*L*∞"
+    x[x == "At the current U"] <- "At the current *U*"
     # One header per name (HTML() would paste them into one)
     gsub("\\*([^*]+)\\*", "<i>\\1</i>", htmltools::htmlEscape(x))
   }
