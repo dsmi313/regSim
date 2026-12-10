@@ -52,10 +52,10 @@ ui <- fluidPage(
                               "Custom" = "custom"),
                   selected = "white_crappie"),
       
-      h5("Weight-Length Relationship: W = a × L^b"),
+      h5(ital("Weight-Length Relationship: *W* = *a* × *L*^*b*")),
       helpText(tags$small(tags$em("W in g, L in mm (the model converts weight to kg)"))),
-      numericInput("wl_a", "a (coefficient):", value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
-      numericInput("wl_b", "b (exponent):", value = 3.375, min = 2.5, max = 4.0, step = 0.001),
+      numericInput("wl_a", ital("*a* (coefficient):"), value = 2.40991e-6, min = 1e-8, max = 1e-3, step = 1e-7),
+      numericInput("wl_b", ital("*b* (exponent):"), value = 3.375, min = 2.5, max = 4.0, step = 0.001),
       
       numericInput("mat_size", "Length at 50% Maturity (mm):", value = 200, min = 50, max = 800, step = 10),
       numericInput("mat_sd", "SD of Length at Maturity (mm):", value = 20, min = 1, max = 200, step = 1),
@@ -87,7 +87,7 @@ ui <- fluidPage(
                   selected = "none"),
       conditionalPanel(
         condition = "input.rec_pattern_type == 'ar1'",
-        sliderInput("rec_rho", "Correlation between successive years (rho):",
+        sliderInput("rec_rho", ital("Correlation between successive years (*ρ*):"),
                     min = -0.9, max = 0.9, value = 0.5, step = 0.05)
       ),
       conditionalPanel(
@@ -249,7 +249,7 @@ ui <- fluidPage(
       # Mortality Parameters
       h4("Mortality"),
       helpText(tags$small(tags$em("Proportion of released fish that die"))),
-      numericInput("dismort", "Discard Mortality Rate:",
+      numericInput("dismort", ital("Discard Mortality Rate (*D*):"),
                    value = 0.09, min = 0.0, max = 1.0, step = 0.01),
       
       # Simulation Parameters
@@ -1168,7 +1168,7 @@ server <- function(input, output, session) {
                   if (identical(inp$sr_model, "ricker")) "Ricker" else "Beverton-Holt", inp$steepness))
     if (!identical(inp$rec_pattern_type, "none"))
       cat(sprintf("  Recruitment pattern: %s\n", switch(inp$rec_pattern_type,
-        ar1 = sprintf("autocorrelated, rho = %.2f", inp$rec_rho),
+        ar1 = sprintf("autocorrelated, *ρ* = %.2f", inp$rec_rho),
         nth = sprintf("strong year class every %d years, %.1f times others", as.integer(inp$str_every), inp$str_size),
         randint = sprintf("strong year classes about every %d years, %.1f times others", as.integer(inp$str_freq), inp$str_size2),
         upload = "uploaded series")))
