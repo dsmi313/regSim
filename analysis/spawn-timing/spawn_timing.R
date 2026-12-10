@@ -86,9 +86,9 @@ res$change <- res$SPR_eggs_after_harvest - res$SPR_eggs_before_harvest
 res$crosses_30 <- res$SPR_eggs_before_harvest >= 0.30 & res$SPR_eggs_after_harvest < 0.30
 write.csv(res, file.path(out_dir, "spr_spawn_timing.csv"), row.names = FALSE)
 
-cat("SPR with eggs counted after the harvest pulse minus SPR as regSim counts them\n")
+cat("SPR with eggs counted after the harvest minus SPR with eggs counted before it\n")
 print(aggregate(change ~ species, res, function(x) round(c(min = min(x), median = median(x), max = max(x)), 3)))
-cat("\nRuns at or above 30% SPR as counted that fall below 30% with spawning after harvest:\n")
+cat("\nRuns at or above 30% SPR with eggs counted before the harvest that fall below 30% with eggs counted after it:\n")
 print(aggregate(crosses_30 ~ species, res, function(x) paste(sum(x), "of", length(x))))
 cat("\nThose runs:\n")
 print(res[res$crosses_30, c("species", "growth", "scenario", "U", "release",
