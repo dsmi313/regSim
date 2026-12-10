@@ -23,7 +23,9 @@
 #                        length to L-infinity). No data support a dome for
 #                        largemouth bass; this shows what one would do.
 #   "DD recruitment"     All three species. Beverton-Holt recruitment with
-#                        steepness 0.7 (the regSim default; recruitment falls
+#                        steepness 0.7 (the regSim default; Walleye in Myers
+#                        et al. 1999, Table 1: median 0.67, 0.70 from the
+#                        expected lifetime reproductive rate; recruitment falls
 #                        as egg production falls), instead of recruitment
 #                        independent of spawners. SPR is then egg production
 #                        relative to the unfished equilibrium.
