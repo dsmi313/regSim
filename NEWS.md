@@ -10,6 +10,10 @@
   at or above 30% SPR fall below it (`analysis/spawn-timing/`).
   `scripts/deterministic_grid.R` counts the Walleye eggs for Figure 3 the
   same way.
+* The black bass default capture rate U₀ is 0.22, close to the annual
+  capture rate of 23% that Kerns et al. (2015) estimated in central Florida.
+  It had been derived by reading the 0.10 catch rate in `scripts/lmb_sim.R`
+  as an exploitation rate; 0.10, 0.25, and 0.50 there are catch rates (U₀).
 * A slot's lower edge is the limit itself, even below the 50% capture
   length. It was moved up to the capture length (`max(Harvlim, Capsize)`),
   so a protective slot starting below that length let anglers keep fish it
