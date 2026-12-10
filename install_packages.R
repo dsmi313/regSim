@@ -22,7 +22,7 @@ if (!dev_mode) {
   remotes::install_github("dsmi313/regSim")
   message("Done. Launch the app with: regSim::run_app()")
 } else {
-  packages  <- c("shiny", "dplyr", "tidyr", "ggplot2", "plotly")
+  packages  <- c("shiny", "dplyr", "tidyr", "ggplot2", "plotly", "FSA", "rFAMS")
   installed <- rownames(installed.packages())
   missing   <- setdiff(packages, installed)
   if (length(missing) > 0) {

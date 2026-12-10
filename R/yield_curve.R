@@ -117,7 +117,7 @@ run_yield_curve <- function(bin_midpoints, length_bins,
       row[[paste0(m, "_sd")]]   <- if (ok) sd(x,   na.rm = TRUE) else NA_real_
       row[[paste0(m, "_n")]]    <- sum(!is.na(x))
     }
-    # YPR is per unfished recruit (regSim 0.3.0), so yearly harvest is YPR
+    # YPR is per unfished recruit, so yearly harvest is YPR
     # times Ro; lost recruitment is already in YPR.
     total_yield_vals     <- df$YPR * df$Ro
     row$Recruit_mean     <- mean(df$Recruit, na.rm = TRUE)

@@ -11,7 +11,10 @@ if (!requireNamespace("regSim", quietly = TRUE)) {
     pkg_root <- normalizePath(file.path(dirname(this_file), "..", ".."),
                               mustWork = FALSE)
   } else {
-    pkg_root <- getwd()   # fallback for devtools::test() run from package root
+    # testthat runs from tests/testthat; devtools::test() can run from the
+    # package root
+    pkg_root <- if (file.exists(file.path("..", "..", "R", "model_core.R")))
+      normalizePath(file.path("..", "..")) else getwd()
   }
 
   source(file.path(pkg_root, "R", "species_presets.R"))

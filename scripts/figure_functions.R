@@ -67,7 +67,7 @@ drop_retired_walleye <- function(df, species = df$species) {
   df
 }
 
-# Per-recruit outputs per unfished recruit. regSim 0.3.0 divides yield and the
+# Per-recruit outputs per unfished recruit. regSim divides yield and the
 # per-recruit counts by unfished recruitment (Ro); results saved by earlier
 # versions divided by the recruits each replicate produced and have no Ro
 # column. Those are converted exactly: multiply by mean recruits (Recruit,

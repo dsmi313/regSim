@@ -783,3 +783,21 @@ test_that("density-dependent batches match the original replicate loop", {
     expect_identical(batch_seed, .Random.seed)
   }
 })
+
+test_that("a slot's lower edge below the 50% capture length is the limit itself", {
+  # Fish between the lower edge and the capture length are kept under a
+  # harvest slot and protected under a protective slot, in proportion to
+  # their capture vulnerability, as under a minimum length limit.
+  g     <- make_wc_grid()
+  L     <- g$bin_midpoints
+  arg   <- list(L, 204, 150, 180, 305, 2.40991e-6, 3.38, 0.374, 1.27, cap_spread = 0.10)
+  mll   <- do.call(make_vulnerability_curves, arg)
+  hslot <- do.call(make_vulnerability_curves, c(arg, enable_slot = TRUE,
+                                               slot_type = "harvest", slot_upper = 1e5))
+  pslot <- do.call(make_vulnerability_curves, c(arg, enable_slot = TRUE,
+                                               slot_type = "protective", slot_upper = 250))
+  expect_equal(hslot$Vulharv_bins, mll$Vulharv_bins, tolerance = 1e-6)
+  i <- which(L > 160 & L < 200)
+  expect_true(all(hslot$Vulharv_bins[i] > 0.05))
+  expect_true(all(pslot$Vulharv_bins[i] < 1e-4))
+})

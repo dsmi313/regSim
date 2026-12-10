@@ -11,7 +11,11 @@ run_model_checks(sim_df, params = list())
 \code{sim_df} element returned by \code{\link{run_population_simulation}}).}
 
 \item{params}{Optional named list of parameter values to check; recognised
-keys are \code{U} (exploitation rate) and \code{rec_cv}.}
+keys are \code{U} (the exploitation rate U, the share of legal fish
+harvested, not the capture rate U0), \code{rec_cv}, and
+\code{variable_recruitment} (\code{TRUE} for a recruitment pattern,
+such as strong year classes). A \code{rec_cv} above 0 or
+\code{variable_recruitment = TRUE} skips the SPR above 1.0 check.}
 }
 \value{
 A list with \code{pass} (logical; \code{TRUE} when no warnings were
@@ -20,5 +24,8 @@ A list with \code{pass} (logical; \code{TRUE} when no warnings were
 \description{
 Flags biologically implausible or numerically suspect outcomes: spawning
 potential ratio below the 0.30 overfishing threshold or above 1.0,
-exploitation rates above 0.80, and recruitment CV above 1.5.
+exploitation rates above 0.80, and recruitment CV above 1.5. Recruitment
+that varies from year to year can lift a lightly fished stock's SPR above
+1.0 by chance, so the SPR above 1.0 check applies only to runs with
+constant recruitment.
 }

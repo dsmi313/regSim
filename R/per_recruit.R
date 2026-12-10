@@ -117,7 +117,7 @@ per_recruit_profile <- function(args) {
   vh   <- args$Vulharv_bins * (1 - release_share(args$bin_midpoints, rel, args$release_length))
   vcap <- args$Vulcap_bins
   U <- args$U; D <- args$DisMort
-  surv <- args$S_bins * (1 - vh * U) * (1 - (vcap - vh) * U * D)
+  surv <- args$S_bins * (1 - vh * U - (vcap - vh) * U * D)   # harvest + dead discards
   v <- cohort_matrix(args$Growth_matrix, args$recruit_dist, surv, args$Amax)
   w <- cbind(N = 1, biomass = args$Wt_bins, harvest = vh * U,
              yield = args$Wt_bins * vh * U, dead_discards = (vcap - vh) * U * D)
@@ -147,7 +147,7 @@ length_reach <- function(args, lengths) {
   vh   <- args$Vulharv_bins * (1 - release_share(args$bin_midpoints, rel, args$release_length))
   vcap <- args$Vulcap_bins
   U <- args$U; D <- args$DisMort
-  surv <- args$S_bins * (1 - vh * U) * (1 - (vcap - vh) * U * D)
+  surv <- args$S_bins * (1 - vh * U - (vcap - vh) * U * D)   # harvest + dead discards
   mids <- args$bin_midpoints
   w    <- if (length(mids) > 1) mids[2] - mids[1] else 1
   G <- args$Growth_matrix

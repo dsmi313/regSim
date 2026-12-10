@@ -1,5 +1,64 @@
-# regSim 0.4.0
+# regSim 0.2.0
 
+* Eggs are counted after the year's harvest and dead discards: fish spawn
+  after fishing and before natural deaths, so SPR, egg production
+  (`all_EggProd`), and the egg production behind density-dependent
+  recruitment count only the fish that survive fishing that year. Eggs came
+  from the population before the year's harvest. SPR is lower in every fished
+  run: at the case-study main settings by a median of 0.13 for White
+  Crappie, 0.04 for Walleye, and 0.05 for Largemouth Bass, and 21 of 180 runs
+  at or above 30% SPR fall below it (`analysis/spawn-timing/`).
+  `scripts/deterministic_grid.R` counts the Walleye eggs for Figure 3 the
+  same way.
+* The black bass default capture rate U₀ is 0.22, close to the annual
+  capture rate of 23% that Kerns et al. (2015) estimated in central Florida.
+  It had been derived by reading the 0.10 catch rate in `scripts/lmb_sim.R`
+  as an exploitation rate; 0.10, 0.25, and 0.50 there are catch rates (U₀).
+* A slot's lower edge is the limit itself, even below the 50% capture
+  length. It was moved up to the capture length (`max(Harvlim, Capsize)`),
+  so a protective slot starting below that length let anglers keep fish it
+  should protect, and a harvest slot kept none of them. The case-study slots
+  start above their capture lengths; the capture length x 1.25 sensitivity
+  runs change for the Walleye 356 to 457 mm slot (its edge was 375 mm) and,
+  by 1 mm, the crappie 254 to 356 mm slot.
+* App fixes from a code review: the Results Summary, plots, and saved
+  scenarios describe the settings the run used, not the sidebar as it is
+  when they are shown or saved; the summary labels maximum length limits,
+  and Regulation Change hides the new minimum length under a maximum limit,
+  which has no minimum; the growth preset menu returns to Moderate when the
+  species changes, matching the values it loads; uncertainty runs keep the
+  regulation change (growth uncertainty dropped it), and the new U₀ gets
+  the same relative draw as U₀; and the Length Limits tab checks its range
+  before running instead of closing the session.
+* `run_model_checks()` checks the exploitation rate U (the app passed U₀)
+  and skips the SPR above 1.0 check when recruitment varies, since SPR can
+  then top 1.0 by chance. The recruitment help says egg production, which
+  the stock-recruitment curves use, not spawning stock biomass.
+* Years to Simulate works: it sets the total years, the unfished burn-in of
+  maximum age + 20 years plus the fished years (the app had ignored it and
+  always ran maximum age + 120).
+* The app fills in outputs it left blank: a Preferred Size input (set by
+  the species presets and the FSA length lookup) gives PSD-P, PPR, and the
+  incremental PSDs, and L-infinity and K give the length-based indicators
+  of the harvest. RSD-X, which needs a length the app doesn't ask for, is
+  left out of the downloaded results.
+* The app sets parameter symbols in italics (U₀, U, M, K, L∞, t₀, R₀, h, τ,
+  and the FAMS rates), including in the Results Summary.
+* `install_packages.R --dev` installs FSA and rFAMS, which the app needs;
+  the test setup finds the package from `tests/testthat`; and the README
+  lists the current figure files.
+* Fishing deaths are additive: each year the share of fish killed by fishing
+  is harvest plus dead discards, U x Vharv + (U₀ x Vcap - U x Vharv) x D,
+  since a fish is caught at most once a year and is either kept or released.
+  The survival terms were multiplied before (the form of Allen et al. 2009,
+  Eq. 6), which undercounted fishing deaths by harvest x dead discards and
+  disagreed with the dead discards output (DPR). Results change slightly:
+  little at the default settings, most with high capture rates, voluntary
+  release and discard mortality together.
+* Compare Scenarios labels a maximum length limit as a maximum (12" max); it
+  showed the minimum length.
+* The app writes the capture rate as U₀ (U with subscript 0) in every
+  label, help text, table, and plot.
 * App text corrections from a citation review: weight-length coefficients
   give weight in grams (the app said kg; the model converts to kg); the
   growth uncertainty option keeps L-infinity x K at its nominal value, which
@@ -85,7 +144,7 @@
   (1984) as the source for every preset species. The lengths are the same as
   before, so no results change. The Guy et al. (2007) citation is removed;
   PSD terminology is credited to Neumann et al. (2012).
-* Fix: `run_yield_curve()` total yield is YPR x Ro. Since 0.3.0 YPR is per
+* Fix: `run_yield_curve()` total yield is YPR x Ro. YPR is now per
   unfished recruit, so YPR x Recruit counted lost recruitment twice in the
   MSY plot.
 * App (both copies): length categories from FSA's PSDlit, natural mortality
@@ -107,8 +166,6 @@
 * Help pages (`man/`), a pkgdown configuration with an article on building on
   rFAMS and FSA, and `inst/CITATION`.
 
-# regSim 0.3.0
-
 * Per-recruit outputs are now per unfished recruit: YPR, QPR, MPR, TPR and the
   pooled per-recruit outputs (PPR, HPR, CPR and others) divide by unfished
   recruitment (Ro) times the number of summary years, not by the recruits the
@@ -119,10 +176,8 @@
   recruitment, means are about the same and replicate spread now includes
   recruitment variation. `sim_df` gains an `Ro` column so saved results show
   which definition they use; the `Recruit` column is still the mean recruits
-  produced. Results saved by 0.2.0 can be converted with
+  produced. Results saved before this change can be converted with
   YPR x Recruit / Ro (the same for QPR, MPR and TPR).
-
-# regSim 0.2.0
 
 * Citation check (no model values changed). Crappie M = K is now credited to
   Smith et al. (2025), where the mean of several M estimators was roughly K

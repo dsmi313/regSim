@@ -23,8 +23,10 @@ release voluntarily (0.10 crappie and Walleye, 0.25 Channel Catfish, 0.05
 Blue Catfish, 0.55 black bass); with it, \code{U} is the share of
 fully vulnerable fish caught and effective exploitation is about
 \code{U * (1 - release_legal)}. \code{exploitation} is the default capture
-rate U0 (each species' low scenario) and \code{dismort} the default discard
-mortality.
+rate U0 (the low scenario of the case-study scripts for crappie and Walleye,
+and the Walleye scenario for catfish; 0.22 for black bass, after the 23\%
+annual capture rate of Kerns et al. 2015) and \code{dismort} the default
+discard mortality.
 
 Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye

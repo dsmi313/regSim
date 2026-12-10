@@ -323,7 +323,7 @@ invariants result from optimal trade-off of reproduction and survival.
 Canadian Journal of Fisheries and Aquatic Sciences 53:820-822.
 Google Scholar: https://scholar.google.com/scholar?q=Beverton%20and%20Holt%20life%20history%20invariants%20result%20from%20optimal%20trade-off%20of%20reproduction%20and%20survival%20Jensen
 Why: the M/K ratio of 1.5, which the black bass notes compare with Idaho
-catch-curve M/K ratios. It set Walleye and catfish M before regSim 0.4.0.
+catch-curve M/K ratios. It set Walleye and catfish M in earlier versions of the presets.
 
 **Kelley 1962.** Kelley, J.W. 1962. Sexual maturity and fecundity of the
 largemouth bass in Maine. Transactions of the American Fisheries Society

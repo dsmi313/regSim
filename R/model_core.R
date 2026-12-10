@@ -257,8 +257,10 @@ make_vulnerability_curves <- function(bin_midpoints,
   if (enable_slot) {
     # Both slot edges use SD = 1% of the edge length, like the capture and
     # minimum length curves, so regulations sharing a limit treat it alike.
-    Effective_min        <- max(Harvlim, Capsize)
-    Vulharv_above_min    <- 1 / (1 + exp(-(bin_midpoints - Effective_min) / (Effective_min * 0.01)))
+    # The lower edge is the limit itself, even below the 50% capture length:
+    # fish there are kept or protected in proportion to their capture
+    # vulnerability, as under a minimum length limit.
+    Vulharv_above_min    <- 1 / (1 + exp(-(bin_midpoints - Harvlim) / HarvlimSD))
     Vulharv_below_max    <- 1 / (1 + exp( (bin_midpoints - slot_upper)    / (slot_upper    * 0.01)))
     # "traditional" is accepted as the pre-0.2.0 name for a harvest slot.
     if (slot_type %in% c("harvest", "traditional")) {
@@ -399,7 +401,7 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #' @param steepness Beverton-Holt steepness \eqn{h} (used when
 #'   \code{enable_ddr = TRUE}).
 #' @param enable_depensation Logical; apply depensation below 20\% of unfished
-#'   spawning stock biomass.
+#'   egg production.
 #' @param enable_ddg Logical; experimental density-dependent growth. Each year
 #'   the asymptotic length is multiplied by \eqn{m = \tau / (1 + \eta N)},
 #'   where \eqn{N} is the total number of fish at the start of the year and
@@ -494,7 +496,10 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
 #'   \code{MeanLengthHarvested}, \code{Recruit}) and \code{burnin_years}. \code{SPR} is stock egg
 #'   production relative to the unfished equilibrium; values above 1 occur in
-#'   favourable recruitment years. \code{MPR} is memorable-size fish in the
+#'   favourable recruitment years. Fish spawn after the year's harvest and
+#'   dead discards and before natural deaths, so a fished year's eggs come
+#'   from the fish that survive fishing that year (\code{all_EggProd} and the
+#'   egg production behind density-dependent recruitment too). \code{MPR} is memorable-size fish in the
 #'   population per 100 recruits: memorable-size fish summed over the final 50
 #'   years, divided by recruits over the same years, times 100 (a ratio of
 #'   sums, like \code{YPR}). \code{TPR} is the same for trophy-size fish
@@ -655,9 +660,15 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   }
 
   # --- Fishing mortality derived quantities -----------------------------------
+  # A fish is caught at most once a year and is either harvested or released,
+  # so the share killed by fishing is harvest plus dead discards (additive).
   F_bins            <- Vulharv_bins * U
   Release_mort_bins <- (Vulcap_bins - Vulharv_bins) * U * DisMort
-  Survival_bins     <- S_bins * (1 - F_bins) * (1 - Release_mort_bins)
+  Survival_bins     <- S_bins * (1 - F_bins - Release_mort_bins)
+  # Fish spawn after the year's harvest and dead discards and before natural
+  # deaths, so a fished year's eggs come from the fish that survive fishing.
+  # Burn-in years have no fishing and use Fec_bins.
+  Fec_fished_bins   <- Fec_bins * (1 - F_bins - Release_mort_bins)
 
   sigmaR       <- sqrt(log(rec_cv ^ 2 + 1))
   burnin_years <- min(Ymax, Amax + 20)
@@ -724,13 +735,16 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     reg1 <- list(Survival_bins = Survival_bins, Survival_mat = Survival_mat,
                  harvest_weight_bins = harvest_weight_bins,
                  harvest_number_bins = harvest_number_bins,
-                 catch_number_bins = catch_number_bins)
-    Surv2 <- S_bins * (1 - Vulharv2 * U2) * (1 - (Vulcap2 - Vulharv2) * U2 * DisMort2)
+                 catch_number_bins = catch_number_bins,
+                 Fec_fished_bins = Fec_fished_bins)
+    fished2 <- 1 - Vulharv2 * U2 - (Vulcap2 - Vulharv2) * U2 * DisMort2
+    Surv2 <- S_bins * fished2
     reg2 <- list(Survival_bins = Surv2,
                  Survival_mat = matrix(Surv2, nrow = Amax, ncol = L_bins, byrow = TRUE),
                  harvest_weight_bins = Wt_bins * Vulharv2 * U2,
                  harvest_number_bins = Vulharv2 * U2,
-                 catch_number_bins = Vulcap2 * U2)
+                 catch_number_bins = Vulcap2 * U2,
+                 Fec_fished_bins = Fec_bins * fished2)
     change_at <- fish_start + as.integer(change_year) - 1L
     if (change_at > Ymax)
       warning("change_year is after the last simulated year; the regulation never changes.")
@@ -880,7 +894,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       G_a         <- if (is.null(G_list)) Growth_matrix else G_list[[a]]
       v[a + 1L, ] <- (v[a, ] * Survival_bins) %*% G_a
     }
-    kern <- v %*% cbind(eggs      = Fec_bins,
+    kern <- v %*% cbind(eggs      = Fec_fished_bins,
                         yield     = harvest_weight_bins,
                         memorable = trophyvul_bins,
                         trophy    = trophy_bins,
@@ -1020,7 +1034,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
         }
         N <- matrix(0, nc, L_bins)
         for (a in seq_len(Amax)) N <- N + state[(a - 1L) * nc + seq_len(nc), , drop = FALSE]
-        eggs <- rowSums(N * rep(Fec_bins, each = nc))
+        eggs <- rowSums(N * rep(Fec_fished_bins, each = nc))
         if (i >= last_start) {
           wt <- function(x) rowSums(N * rep(x, each = nc))
           yld <- wt(harvest_weight_bins); mem <- wt(trophyvul_bins)
@@ -1132,7 +1146,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
           age_len[1, ]      <- Rcapacity[i] * recruit_dist
         }
         N_cur             <- colSums(age_len)
-        eggs_cur          <- sum(N_cur * Fec_bins)
+        eggs_cur          <- sum(N_cur * Fec_fished_bins)
 
         if (i >= last_50_start) {
           yld_i       <- sum(harvest_weight_bins * N_cur)
@@ -1260,7 +1274,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     start_year <- min(burnin_years + 1L, Ymax)
     for (i in start_year:Ymax) {
       if (isTRUE(enable_ddr)) {
-        eggs_prev <- max(0, sum(N[i - 1, ] * Fec_bins))
+        # Last year's eggs: after its harvest in a fished year, unfished in
+        # the last burn-in year
+        eggs_prev <- max(0, eggs_t[i - 1])
         R_BH  <- max(1, sr_fun(eggs_prev))
         if (isTRUE(enable_depensation) && eggs_prev < 0.2 * SSB0) {
           R_BH <- R_BH * (eggs_prev / (0.2 * SSB0)) ^ 2
@@ -1292,10 +1308,11 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       if (has_change && i == change_at) list2env(reg2, envir = sim_env)
       N[i, ]                <- colSums(age_len)
       Yield[i]              <- sum(harvest_weight_bins * N[i, ])
-      eggs_t[i]        <- sum(N[i, ] * Fec_bins)
+      eggs_t[i]        <- sum(N[i, ] * Fec_fished_bins)   # after this year's fishing
 
-      # SPR = stock egg production relative to the unfished equilibrium.
-      # Values > 1 occur in favourable recruitment years (biologically meaningful).
+      # SPR = stock egg production (after this year's fishing) relative to the
+      # unfished equilibrium. Values > 1 occur in favourable recruitment years
+      # (biologically meaningful).
       SPRt[i]          <- eggs_t[i] / SPR_denom
       Mem[i]           <- sum(trophyvul_bins * N[i, ])
       Qual[i]          <- sum(quality_bins * N[i, ])
