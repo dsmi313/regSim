@@ -52,3 +52,11 @@ test_that("run_model_checks skips SPR > 1.0 when recruitment varies", {
   expect_false(run_model_checks(df, list(rec_cv = 0))$pass)
   expect_true(run_model_checks(data.frame(SPR = 1), list(rec_cv = 0))$pass)
 })
+
+test_that("density dependence permits SPR above the unfished reference", {
+  df <- data.frame(SPR = rep(1.05, 20))
+  expect_true(run_model_checks(df, list(rec_cv = 0, enable_ddr = TRUE))$pass)
+  expect_true(run_model_checks(df, list(rec_cv = 0, enable_ddg = TRUE))$pass)
+  expect_false(run_model_checks(df, list(rec_cv = 0, enable_ddr = FALSE,
+                                         enable_ddg = FALSE))$pass)
+})

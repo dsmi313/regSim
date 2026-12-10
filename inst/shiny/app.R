@@ -314,6 +314,7 @@ ui <- fluidPage(
         tabPanel("Time Series",
                  br(),
                  uiOutput("change_info"),
+                 helpText("SPR above 1 means egg production exceeds the unfished reference. Good recruitment years can produce this result; density-dependent recruitment or growth can also contribute."),
                  plotlyOutput("timeseries_plot", height = "1750px")
         ),
         
@@ -691,7 +692,8 @@ server <- function(input, output, session) {
     list(U = if ("Ueff" %in% names(results)) mean(results$Ueff, na.rm = TRUE) else NA_real_,
          rec_cv = inp$rec_cv,
          variable_recruitment = !is.null(inp$rec_pattern_type) &&
-           !(inp$rec_pattern_type %in% c("none", "ar1")))
+           !(inp$rec_pattern_type %in% c("none", "ar1")),
+         enable_ddr = isTRUE(inp$enable_ddr), enable_ddg = isTRUE(inp$enable_ddg))
   output$u_display  <- renderUI(helpText(tags$small(tags$strong(ital(u_text(input$exploitation))))))
   output$u2_display <- renderUI(helpText(tags$small(tags$strong(ital(u_text(input$exploitation2, "New exploitation rate"))))))
 
@@ -1870,10 +1872,17 @@ server <- function(input, output, session) {
     req(sim_results())
     inp <- run_inputs(); req(inp)
     results <- sim_results()
-    scenario_name <- if(input$scenario_name != "") {
-      input$scenario_name
-    } else {
-      paste0("Scenario_", nrow(saved_scenarios()) + 1)
+    existing_names <- if (nrow(saved_scenarios()) > 0) saved_scenarios()$Scenario else character()
+    name_key <- function(x) tolower(trimws(x))
+    scenario_name <- trimws(input$scenario_name)
+    if (!nzchar(scenario_name)) {
+      next_id <- 1L
+      while (name_key(paste0("Scenario_", next_id)) %in% name_key(existing_names))
+        next_id <- next_id + 1L
+      scenario_name <- paste0("Scenario_", next_id)
+    } else if (name_key(scenario_name) %in% name_key(existing_names)) {
+      showNotification("That scenario name is already in use. Choose a different name.", type = "error")
+      return()
     }
     # Mean years open to harvest before memorable and trophy length, from the run
     expo <- run_info()$expo
