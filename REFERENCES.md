@@ -27,7 +27,7 @@ Google Scholar: https://scholar.google.com/scholar?q=Detecting%20fish%20populati
 Why: the Beamesderfer and North (1995) 75th-percentile ("high productivity")
 Largemouth Bass growth curve in the southern growth pool; empirical
 recruitment CV of 82% for White Crappie (N = 14) and 66% for Largemouth Bass
-(N = 13), the basis for the crappie default of 0.8.
+(N = 13), the basis for the crappie default of 0.8. Also the crappie and Largemouth Bass minimum length defaults (they modeled 254 mm for White Crappie and 356 mm among the bass limits).
 
 **Allen et al. 2008.** Allen, M.S., C.J. Walters, and R. Myers. 2008.
 Temporal trends in largemouth bass mortality, with fishery implications.
@@ -163,13 +163,13 @@ T3200-1371.
 PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1371_2022.pdf
 Why: one of the nine TPWD creel surveys behind the crappie and catfish
 voluntary release defaults (Table 13 crappie and Table 10 catfishes, three
-creels each).
+creels each). Also the crappie and Largemouth Bass minimum length defaults (Table 3: 10-inch crappie and 14-inch Largemouth Bass minimums).
 
 **Fayram 2003.** Fayram, A.H. 2003. A comparison of regulatory and voluntary
 release of muskellunge and walleyes in northern Wisconsin. North American
 Journal of Fisheries Management 23:619-624.
 Google Scholar: https://scholar.google.com/scholar?q=A%20comparison%20of%20regulatory%20and%20voluntary%20release%20of%20muskellunge%20and%20walleyes%20in%20northern%20Wisconsin%20Fayram
-Why: low voluntary release of Walleye, a food fish (Walleye release default).
+Why: low voluntary release of Walleye, a food fish (Walleye release default). Also the Walleye minimum length default (lakes with a 15-in minimum).
 
 **Feltz 2015.** Feltz, N.G. 2015. Factors affecting Largemouth Bass size
 structure at Wheeler and Guntersville reservoirs, Alabama. Master's thesis.
@@ -259,7 +259,7 @@ Iowa Fisheries Research Technical Series 75-1.
 PDF: https://publications.iowa.gov/8560/1/iafisheries751.pdf
 Why: Channel Catfish fecundity (ova on weight, 277 fish): the fecundity
 exponent for both catfishes and the Channel Catfish eggs per kg (reported mean of 6,088
-ova per lb, 13,422 per kg).
+ova per lb, 13,422 per kg). Also the Channel Catfish minimum length default (13-in legal size limit, 330 mm), borrowed for Blue Catfish.
 
 **Helser and Lai 2004.** Helser, T.E., and H.-L. Lai. 2004. A Bayesian
 hierarchical meta-analysis of fish growth: with an example for North
@@ -316,7 +316,7 @@ Google Scholar: https://scholar.google.com/scholar?q=Evaluating%20walleye%20leng
 Why: RSD at a chosen length (such as a length limit) and the year-to-year CV
 of size-structure indices as a measure of stability; recruitment CV averaged
 112% across 20 Walleye populations (Table 2), in line with the Walleye
-default of 1.1.
+default of 1.1. Also the Walleye minimum length default (381-mm limit at Lac Qui Parle, Table 1).
 
 **Jensen 1996.** Jensen, A.L. 1996. Beverton and Holt life history
 invariants result from optimal trade-off of reproduction and survival.
@@ -669,7 +669,7 @@ Inland Fisheries Division, PWD RP T3200-1247.
 PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1247_2022.pdf
 Why: one of the nine TPWD creel surveys behind the crappie and catfish
 voluntary release defaults. Its one Smallmouth Bass creel (100% of legal fish
-released) is not used for the Smallmouth Bass default.
+released) is not used for the Smallmouth Bass default. Also the Smallmouth Bass minimum length default (Table 2: 14-inch minimum for Largemouth and Smallmouth Bass).
 
 **Walters and Post 1993.** Walters, C.J., and J.R. Post. 1993.
 Density-dependent growth and competitive asymmetries in size-structured fish

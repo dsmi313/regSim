@@ -222,10 +222,18 @@ for (k in names(species)) {
   r[[23]] <- row(k, "Discard mortality", p$dismort, "proportion of released fish", dm[1], dm[2], dm[3], dm[4])
 
   # Minimum length (set by species where the preset has one)
-  if (!is.null(p$harvlim)) {
-    r[[20]] <- row(k, "Minimum harvest length", p$harvlim, "mm", "Assumption", "None",
-                   "Starting regulation scenario; the user changes it.", "n/a")
-  }
+  mll <- switch(k,
+    white_crappie = , black_crappie = c("Reported", "Driscoll and Ashe 2023, Table 3; Allen and Pine 2000",
+      "10-inch minimum for White and Black Crappie at all nine TPWD creel reservoirs; Allen and Pine modeled 254 mm for White Crappie.", "Yes"),
+    walleye = c("Reported", "Fayram 2003; Isermann 2007, Table 1",
+      "15 in (381 mm): Fayram's northern Wisconsin lakes with a 15-in minimum; Isermann's Lac Qui Parle limit.", "Yes"),
+    lmb_north = , lmb_south = c("Reported", "Allen and Pine 2000; Driscoll and Ashe 2023, Table 3",
+      "14 in (356 mm): one of the limits Allen and Pine modeled; the Largemouth Bass limit at 8 of 9 TPWD creel reservoirs.", "Yes"),
+    smb = c("Reported", "Tibbs and Baird 2023, Table 2",
+      "14-inch minimum for Largemouth and Smallmouth Bass (Belton; also Possum Kingdom, Whitney, and Meredith).", "Yes"),
+    channel_catfish = c("Reported", "Helm 1975", "13-inch (330 mm) legal size limit for upper Mississippi River Channel Catfish. Most TPWD creel reservoirs have no catfish minimum.", "Yes"),
+    blue_catfish = c("Borrowed", "Helm 1975 (Channel Catfish)", "Channel Catfish value; no Blue Catfish minimum found.", "n/a"))
+  r[[20]] <- row(k, "Minimum harvest length", p$harvlim, "mm", mll[1], mll[2], mll[3], mll[4])
   # Length categories
   r[[21]] <- row(k, "Stock, quality, preferred, memorable, trophy",
                  0, "mm", "Reported", "Gabelhouse 1984, through FSA::psdVal()", "", "Yes")
@@ -240,7 +248,7 @@ shared <- data.frame(
   Units = c("mm", "age-1 fish", "CV of length at age"),
   Basis = c("Reported", "Reported", "Derived"),
   Source = c("Smith et al. 2025, Table 1", "Smith et al. 2025, Table 1", "Texas crappie length-at-age data (D. Smith, unpublished)"),
-  Notes = c("254 mm (10 in), the Texas statewide crappie limit modeled by Smith et al. 2025; crappie keep it, other species load their own.",
+  Notes = c("254 mm (10 in), the Texas statewide crappie limit modeled by Smith et al. 2025; each species preset loads its own.",
             "Population scale only.", "Unpublished, so not checked here."),
   Checked = c("Yes", "Yes", "n/a"), stringsAsFactors = FALSE)
 shared$Link <- vapply(shared$Source, link_for, "")

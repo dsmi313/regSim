@@ -44,6 +44,9 @@ get_species_preset <- function(species) {
       # al. (2025, Table 1); a = 2.40991e-6 (Smith et al. give 2.410e-6). The
       # same a is the Black Crappie value in Dotson et al. (2009, Table 1).
       wl_a = 2.40991e-6, wl_b = 3.375, mat_size = 180,
+      # Minimum length: 254 mm (10 in), the crappie limit at all nine TPWD creel
+      # reservoirs (e.g., Driscoll and Ashe 2023, Table 3); Allen and Pine (2000).
+      harvlim = 254,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       linf = 353, vbk = 0.374, t0 = 0.197, nat_mort = 0.620,
@@ -68,6 +71,9 @@ get_species_preset <- function(species) {
       # Weight-length: Dotson et al. (2009, NAJFM 29:1454-1465, Table 1),
       # a = 2.40991e-6 and b = 3.345.
       wl_a = 2.40991e-6, wl_b = 3.345, mat_size = 180,
+      # Minimum length: 254 mm (10 in), the crappie limit at all nine TPWD creel
+      # reservoirs (e.g., Driscoll and Ashe 2023, Table 3); Allen and Pine (2000).
+      harvlim = 254,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
@@ -89,7 +95,9 @@ get_species_preset <- function(species) {
       # Weight-length: Allen et al. (2013, Fish. Manage. Ecol. 20:247-257,
       # Table 1), a = 3.52e-9 with W in kg, so 3.52e-6 with W in g, b = 3.18.
       wl_a = 3.52e-6, wl_b = 3.18, mat_size = 451,
-      harvlim = 356,
+      # Minimum length 381 mm (15 in): Fayram (2003) lakes with a 15-in minimum;
+      # Isermann (2007, Table 1) Lac Qui Parle 381 mm.
+      harvlim = 381,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of 44 FishBase
@@ -122,7 +130,7 @@ get_species_preset <- function(species) {
       # productivity, a = 2.75e-6 and b = 3.273 (relative weight 93); using it
       # for the northern preset is our choice.
       wl_a = 2.75e-6, wl_b = 3.273, mat_size = 230,
-      harvlim = 305,
+      harvlim = 356,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
@@ -156,7 +164,7 @@ get_species_preset <- function(species) {
       # productivity, a = 2.96e-6 and b = 3.273 (relative weight 100); using it
       # for the southern preset is our choice.
       wl_a = 2.96e-6, wl_b = 3.273, mat_size = 230,
-      harvlim = 305,
+      harvlim = 356,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.42), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
@@ -186,7 +194,7 @@ get_species_preset <- function(species) {
       # Weight-length: Beamesderfer and North (1995, Table 1) average
       # productivity, a = 4.36e-6 and b = 3.200 (relative weight 93).
       wl_a = 4.36e-6, wl_b = 3.200, mat_size = 306,
-      harvlim = 305,
+      harvlim = 356,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.39), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
       # find a significant relationship between natural mortality and growth
@@ -218,7 +226,7 @@ get_species_preset <- function(species) {
       # Weight-length: standard weight of Brown et al. (1995, J. Freshw. Ecol.
       # 10(3)): log10 Ws (g) = -5.800 + 3.294 log10 TL (mm).
       wl_a = 10^-5.800, wl_b = 3.294, mat_size = 288,
-      harvlim = 305,
+      harvlim = 330,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
@@ -243,7 +251,7 @@ get_species_preset <- function(species) {
       # Weight-length: standard weight of Muoneke and Pope (1999, NAJFM
       # 19:878-879): log10 Ws (g) = -6.067 + 3.400 log10 TL (mm).
       wl_a = 10^-6.067, wl_b = 3.400, mat_size = 575,
-      harvlim = 305,
+      harvlim = 330,
       # nat_mort from growth: Then et al. (2015) PaulyLNoT in FSA::metaM(),
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)

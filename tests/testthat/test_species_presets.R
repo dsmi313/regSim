@@ -35,6 +35,10 @@ test_that("fecundity exponents and egg multipliers are the data-based values", {
   l50 <- c(white_crappie = 180, black_crappie = 180, walleye = 451,
            lmb_north = 230, lmb_south = 230, smb = 306,
            channel_catfish = 288, blue_catfish = 575)
+  # Minimum length limits from the literature (analysis/defaults_sources.R)
+  mll <- c(white_crappie = 254, black_crappie = 254, walleye = 381,
+           lmb_north = 356, lmb_south = 356, smb = 356,
+           channel_catfish = 330, blue_catfish = 330)
   for (sp in names(fec)) {
     p <- get_species_preset(sp)
     expect_equal(p$fec_exp, fec[[sp]], info = sp)
@@ -42,6 +46,7 @@ test_that("fecundity exponents and egg multipliers are the data-based values", {
     expect_equal(p$female_frac, 0.5, info = sp)
     expect_equal(p$mat_sd, msd[[sp]], info = sp)
     expect_equal(p$mat_size, l50[[sp]], info = sp)
+    expect_equal(p$harvlim, mll[[sp]], info = sp)
   }
 })
 
