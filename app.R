@@ -67,15 +67,15 @@ ui <- fluidPage(
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 1500, step = 5),
       numericInput("trophy_size", "Trophy Size (mm):", value = 380, min = 100, max = 1500, step = 5),
       helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Neumann et al. 2012). Each species preset takes these lengths from FSA's PSDlit table, which gives the Gabelhouse (1984) lengths for every preset species."))),
-      helpText(tags$small(tags$em("QPR, MPR and TPR = quality-, memorable- and trophy-size fish in the population per 100 unfished recruits (final 50 years)."))),
+      helpText(tags$small(tags$em("QPR, MPR, and TPR = quality-, memorable-, and trophy-size fish in the population per 100 unfished recruits (final 50 years)."))),
       selectizeInput("psd_species", "Length categories from FSA for another species:", choices = NULL,
                      options = list(placeholder = "Choose a species")),
-      helpText(tags$small(tags$em("Fills stock, quality, memorable and trophy sizes from FSA::psdVal() (Ogle et al.) for any species in PSDlit, for example for a Custom species."))),
+      helpText(tags$small(tags$em("Fills stock, quality, preferred, memorable, and trophy sizes from FSA::psdVal() (Ogle et al.) for any species in PSDlit, for example for a Custom species."))),
       
       numericInput("nat_mort", ital("Natural Mortality (*M*):"), value = 0.35, min = 0.05, max = 1.0, step = 0.01),
       helpText(tags$small(tags$em("Length-dependent natural mortality follows Lorenzen (2022), with M inversely proportional to fish length: smaller fish have higher M. The entered value is the annual instantaneous M calibrated to the abundance-weighted mean for stock-size and larger fish in the unfished population. Annual survival at each length is exp(-M)."))),
       actionLink("show_m_estimates", "Natural mortality estimates from rFAMS and FSA"),
-      helpText(tags$small(tags$em("Estimates of adult M from the growth parameters, maximum age and weight-length exponent entered here, with rFAMS::est_natmort(), which uses FSA::metaM()."))),
+      helpText(tags$small(tags$em("Estimates of adult M from the growth parameters, maximum age, and weight-length exponent entered here, with rFAMS::est_natmort(), which uses FSA::metaM()."))),
       
       numericInput("rec_cv", "Recruitment CV:", value = 0.8, min = 0.0, max = 1.5, step = 0.05),
       helpText(tags$small(tags$em("Coefficient of variation for stochastic recruitment (0 = deterministic, higher = more variable)"))),
@@ -175,7 +175,7 @@ ui <- fluidPage(
                               "Memorable size and larger" = "memorable",
                               "Trophy size and larger" = "trophy"),
                   selected = "all"),
-      helpText(tags$small(tags$em("Share of legal fish that anglers catch and choose to release, either at any legal size or only big fish (memorable or trophy size and larger, using the lengths above). Released fish die at the discard mortality rate, like fish released because of a length limit, so catch stays the same, harvest falls and dead discards rise."))),
+      helpText(tags$small(tags$em("Share of legal fish that anglers catch and choose to release, either at any legal size or only big fish (memorable or trophy size and larger, using the lengths above). Released fish die at the discard mortality rate, like fish released because of a length limit, so catch stays the same, harvest falls, and dead discards rise."))),
       uiOutput("u_display"),
       
       # Vulnerability Parameters
@@ -407,7 +407,7 @@ ui <- fluidPage(
         
         tabPanel("Per Recruit",
                  br(),
-                 helpText("Numbers, biomass, harvest and yield per 100 recruits by age and by length at equilibrium with the current settings and constant recruitment (regSim::per_recruit_profile()), the length-structured counterpart of the results by age from the rFAMS dynamic pool model. Fish reaching a length are counted the first year they reach it (regSim::length_reach()), like the nAt outputs of rFAMS::yprBH_MinLL(); with growth variation, some fish reach lengths their cohort's mean never does."),
+                 helpText("Numbers, biomass, harvest, and yield per 100 recruits by age and by length at equilibrium with the current settings and constant recruitment (regSim::per_recruit_profile()), the length-structured counterpart of the results by age from the rFAMS dynamic pool model. Fish reaching a length are counted the first year they reach it (regSim::length_reach()), like the nAt outputs of rFAMS::yprBH_MinLL(); with growth variation, some fish reach lengths their cohort's mean never does."),
                  actionButton("run_profile", "Compute per-recruit profile", class = "btn-primary"),
                  br(), br(),
                  plotlyOutput("profile_age", height = "430px"),
@@ -416,7 +416,7 @@ ui <- fluidPage(
                  helpText("Years open to harvest before reaching it: the mean years a fish spends at lengths the regulation lets anglers keep before it first reaches the length, over all the fish that reach it, following fish with natural mortality only (regSim::harvest_exposure()). It depends on the regulation and growth, not on the exploitation rate or voluntary release."),
                  tableOutput("reach_table"),
                  h4("Mortality rates in FAMS terms"),
-                 helpText(ital("regSim harvests a share *U* of the legal fish at the start of each year (the exploitation rate, *U*₀ × (1 - release)), then natural deaths happen: FAMS calls this conditional fishing mortality (*cf*) in a type-1 fishery (Ricker 1975). rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; *u* below is the share harvested each year. From rFAMS::seeMorts() with *cf* = *U* and *cm* = 1 - exp(-*M*), using the adult *M* in the sidebar. When only memorable or trophy fish are released, *U* is the rate over all legal fish in a run with the current settings. Deaths of released fish are not included. *F*, *M* and *Z* are instantaneous rates, *A* is total annual mortality and *v* the share dying naturally.")),
+                 helpText(ital("regSim harvests a share *U* of the legal fish at the start of each year (the exploitation rate, *U*₀ × (1 - release)), then natural deaths happen: FAMS calls this conditional fishing mortality (*cf*) in a type-1 fishery (Ricker 1975). rFAMS yield per recruit instead spreads fishing through the year alongside natural deaths (a type-2 fishery), so the same rate harvests fewer fish there; *u* below is the share harvested each year. From rFAMS::seeMorts() with *cf* = *U* and *cm* = 1 - exp(-*M*), using the adult *M* in the sidebar. When only memorable or trophy fish are released, *U* is the rate over all legal fish in a run with the current settings. Deaths of released fish are not included. *F*, *M*, and *Z* are instantaneous rates, *A* is total annual mortality, and *v* the share dying naturally.")),
                  tableOutput("fams_table")
         ),
 
@@ -457,7 +457,7 @@ ui <- fluidPage(
                    tags$li(strong("Blue Catfish:"), "Growth from FishBase medians"),
                    tags$li(strong("Custom:"), "Enter your own species-specific parameters")
                  ),
-                 shiny::tags$p(ital("Growth presets for Black Crappie, Walleye, Smallmouth Bass and the catfishes are quartiles of published von Bertalanffy estimates: slow pairs the 75th percentile of *L*∞ with the 25th percentile of *K* and *t*₀, moderate uses the medians, and fast pairs the 25th percentile of *L*∞ with the 75th percentile of *K* and *t*₀. *L*∞ and *K* are negatively correlated among populations, so large *L*∞ goes with low *K*. inst/extdata/growth_records.csv in the regSim repository lists every record, and inst/extdata/growth_defaults.R builds the presets from it.")),
+                 shiny::tags$p(ital("Growth presets for Black Crappie, Walleye, Smallmouth Bass, and the catfishes are quartiles of published von Bertalanffy estimates: slow pairs the 75th percentile of *L*∞ with the 25th percentile of *K* and *t*₀, moderate uses the medians, and fast pairs the 25th percentile of *L*∞ with the 75th percentile of *K* and *t*₀. *L*∞ and *K* are negatively correlated among populations, so large *L*∞ goes with low *K*. inst/extdata/growth_records.csv in the regSim repository lists every record, and inst/extdata/growth_defaults.R builds the presets from it.")),
                  br(),
                  h4("Largemouth Bass growth presets: North and South"),
                  shiny::tags$p("Largemouth Bass grow differently with latitude: southern populations grow faster in their first years, and northern populations grow slower and live longer (Beamesderfer and North 1995; Helser and Lai 2004). The app therefore offers two Largemouth Bass options. Choose the one closest to your water body."),
@@ -480,13 +480,13 @@ ui <- fluidPage(
                    tags$li(strong("Weight-length relationships:"), "W = a × L^b (W in g, L in mm): White Crappie from Smith et al. (2025); Black Crappie from Dotson et al. (2009); Walleye from Allen et al. (2013); Largemouth Bass from Beamesderfer and North (1995; average productivity North, high productivity South); Smallmouth Bass from Beamesderfer and North (1995; average productivity); Channel Catfish and Blue Catfish from the standard-weight equations of Brown et al. (1995) and Muoneke and Pope (1999)"),
                    tags$li(strong("Density-dependent recruitment (DDR):"), "Optional Beverton-Holt or Ricker stock-recruitment with configurable steepness"),
                    tags$li(strong("Recruitment patterns:"), "Independent lognormal years, autocorrelated years, strong year classes from rFAMS::genRecruits(), or an uploaded series"),
-                   tags$li(strong("Voluntary release:"), ital("A share of legal fish released by choice, dying at the discard mortality rate. Anglers catch a share *U*₀ of fully vulnerable fish each year (the capture rate); the exploitation rate, the share of legal fish harvested, is *U* = *U*₀ × (1 - release) (notation of Allen et al. 2009). Species defaults: crappie, Channel Catfish and Blue Catfish use the median share of legal fish released across nine Texas Parks and Wildlife Department creel surveys; Largemouth and Smallmouth Bass use 0.55 (Myers et al. 2008); Walleye, with no published rate, borrows the conservative crappie value (0.10) from another harvest-oriented fishery, since anglers keep Walleye as food fish (Fayram 2003; Gaeta et al. 2013)")),
+                   tags$li(strong("Voluntary release:"), ital("A share of legal fish released by choice, dying at the discard mortality rate. Anglers catch a share *U*₀ of fully vulnerable fish each year (the capture rate); the exploitation rate, the share of legal fish harvested, is *U* = *U*₀ × (1 - release) (notation of Allen et al. 2009). Species defaults: crappie, Channel Catfish, and Blue Catfish use the median share of legal fish released across nine Texas Parks and Wildlife Department creel surveys; Largemouth and Smallmouth Bass use 0.55 (Myers et al. 2008); Walleye, with no published rate, borrows the conservative crappie value (0.10) from another harvest-oriented fishery, since anglers keep Walleye as food fish (Fayram 2003; Gaeta et al. 2013)")),
                    tags$li(strong("Regulation change:"), "A new capture rate and minimum length part way through a run, with the years each output takes to settle"),
                    tags$li(strong("Built on rFAMS and FSA:"), "Natural mortality estimates (rFAMS::est_natmort(), FSA::metaM()), FAMS mortality conversions (rFAMS::seeMorts()), strong year classes (rFAMS::genRecruits()), growth fits (FSA::findGrowthStarts(), FSA::makeGrowthFun()) and Gabelhouse length categories (FSA::psdVal()) come from these packages rather than being re-implemented"),
                     tags$li(strong("Density-dependent growth (experimental):"), "Optional yearly change in L-infinity with total fish, in the hyperbolic form of Walters and Post (1993) as used by Ahrens et al. (2020); anchored so unfished density gives the preset growth, and natural mortality follows through length-based M. With it on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit (Rochet 2000)."),
                    tags$li(strong("Size-based selectivity:"), "Logistic vulnerability curves for capture and harvest. Harvest edges are near knife-edge (spread 1% of the limit). Capture spread is adjustable (Allen et al. 2013 used 10%), and an optional dome lowers capture vulnerability for the largest fish. The dome is on by default for crappie (Miranda and Dorr 2000) and Walleye (Serns and Kempinger 1981); Largemouth Bass capture stays sigmoid (Kerns et al. 2015)"),
                    tags$li(strong("Regulations:"), "Harvest slot limits, protective slots, and maximum length limits"),
-                   tags$li(strong("Mortality:"), ital("Natural mortality (*M*) and configurable discard mortality. Default *M*: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same *M* is used for northern and southern largemouth bass); crappie, Walleye and catfish use Then et al.'s (2015) modified Pauly length equation (PaulyLNoT in FSA::metaM(): *M* = 4.118 *K*^0.73 *L*∞^-0.33, *L*∞ in cm), so *M* changes with growth. *M* is always a directly editable input.")),
+                   tags$li(strong("Mortality:"), ital("Natural mortality (*M*) and configurable discard mortality. Default *M*: black bass (largemouth = 0.46, smallmouth = 0.43) use fixed literature values (Beamesderfer & North 1995, Table 2 means; the same *M* is used for northern and southern largemouth bass); crappie, Walleye, and catfish use Then et al.'s (2015) modified Pauly length equation (PaulyLNoT in FSA::metaM(): *M* = 4.118 *K*^0.73 *L*∞^-0.33, *L*∞ in cm), so *M* changes with growth. *M* is always a directly editable input.")),
                    tags$li(strong("Stochastic recruitment:"), "Lognormal variability with species-specific CV"),
                    tags$li(strong("Natural mortality:"), ital("Length-inverse (Lorenzen 2022): *M* falls in proportion to 1/length, "),
                            ital("scaled so unfished stock-size and larger fish average the adult *M* entered")),
@@ -536,7 +536,7 @@ ui <- fluidPage(
                  shiny::tags$p("Fayram, A.H. 2003. A comparison of regulatory and voluntary release of muskellunge and walleyes in northern Wisconsin. North American Journal of Fisheries Management 23:619-624. (Walleye voluntary release default: anglers keep Walleye as food fish.)"),
                  shiny::tags$p("Froese, R. and D. Pauly. Editors. 2024. FishBase. World Wide Web electronic publication. ",
                    a(href = "https://www.fishbase.org", "www.fishbase.org")),
-                 shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285. (Stock, quality, preferred, memorable and trophy lengths for every species preset.)"),
+                 shiny::tags$p("Gabelhouse, D.W., Jr. 1984. A length-categorization system to assess fish stocks. North American Journal of Fisheries Management 4:273-285. (Stock, quality, preferred, memorable, and trophy lengths for every species preset.)"),
                  shiny::tags$p("Gaeta, J.W., B. Beardmore, A.W. Latzka, B. Provencher, and S.R. Carpenter. 2013. Catch-and-release rates of sport fishes in northern Wisconsin from an angler diary survey. North American Journal of Fisheries Management 33:606-614. (Walleye voluntary release default: Walleye were among the species released least.)"),
                  shiny::tags$p("Harford, W.J., S.R. Sagarese, and M. Karnauskas. 2019. Coping with information gaps in stock productivity for rebuilding and achieving maximum sustainable yield for grouper-snapper fisheries. Fish and Fisheries 20:303-321. (40% SPR target.)"),
                  shiny::tags$p("Helser, T.E. and H.-L. Lai. 2004. A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides. Ecological Modelling 178:399-416. (Negative correlation of L-infinity and K among populations, used for the growth presets and growth uncertainty; slower growth of northern Largemouth Bass.)"),
@@ -557,7 +557,7 @@ ui <- fluidPage(
                  shiny::tags$p("Norman, J., D. Smith, and Q. Dean. 2022. Lake Fork 2021 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, Performance Report PWD RP T3200-1293. (Crappie and Channel Catfish voluntary release defaults.)"),
                  shiny::tags$p("Ogle, D.H., J.C. Doll, A.P. Wheeler, and A. Dinno. 2026. FSA: Simple Fisheries Stock Assessment Methods. R package version 0.10.2. ",
                    a(href = "https://CRAN.R-project.org/package=FSA", "https://CRAN.R-project.org/package=FSA"),
-                   " (Growth fits, natural mortality methods including the default M for crappie, Walleye and catfish, and the PSDlit length categories used for every species.)"),
+                   " (Growth fits, natural mortality methods including the default M for crappie, Walleye, and catfish, and the PSDlit length categories used for every species.)"),
                  shiny::tags$p("Payer, R.D., R.B. Pierce, and D.L. Pereira. 1989. Hooking mortality of walleyes caught on live and artificial baits. North American Journal of Fisheries Management 9:188-192. (Walleye discard mortality.)"),
                  shiny::tags$p("Porak, W., W.S. Coleman, and S. Crawford. 1986. Age, growth, and mortality of Florida largemouth bass utilizing otoliths. Proceedings of the Annual Conference Southeastern Association of Fish and Wildlife Agencies 40:206-215. (Six Florida Largemouth Bass growth records in the southern growth option.)"),
                  shiny::tags$p("Prince, J. and A. Hordyk. 2019. What to do when you have almost nothing: a simple quantitative prescription for managing extremely data-poor fisheries. Fish and Fisheries 20:224-238. (40% SPR target.)"),
@@ -567,7 +567,7 @@ ui <- fluidPage(
                  shiny::tags$p("Rochet, M.-J. 2000. Does the concept of spawning per recruit make sense? ICES Journal of Marine Science 57:1160-1174. (With density-dependent growth on, SPR is spawning relative to the unfished equilibrium, not strictly per recruit.)"),
                  shiny::tags$p("Serns, S.L. and J.J. Kempinger. 1981. Relationship of angler exploitation to the size, age, and sex of walleyes in Escanaba Lake, Wisconsin. Transactions of the American Fisheries Society 110:216-220. (Source of the default Walleye dome.)"),
                  shiny::tags$p("Sylvia, A., S.J. Dinsmore, and M.J. Weber. 2021. Tournament and non-tournament anglers have little effect on a largemouth bass population compared to natural mortality. Canadian Journal of Fisheries and Aquatic Sciences 78:1597-1610. (Black bass discard mortality, 0.05: the low end of 5-10% from Muoneke and Childress 1994.)"),
-                 shiny::tags$p("Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt. 2015. Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species. ICES Journal of Marine Science 72:82-92. (Modified Pauly length equation for the default M of crappie, Walleye and catfish.)"),
+                 shiny::tags$p("Then, A.Y., J.M. Hoenig, N.G. Hall, and D.A. Hewitt. 2015. Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species. ICES Journal of Marine Science 72:82-92. (Modified Pauly length equation for the default M of crappie, Walleye, and catfish.)"),
                  shiny::tags$p("Tibbs, J., and M.S. Baird. 2023. Belton Reservoir, 2022 fisheries management survey report. Texas Parks and Wildlife Department, Inland Fisheries Division, PWD RP T3200-1247. (Crappie and catfish voluntary release defaults.)"),
                  shiny::tags$p("Walters, C.J. and J.R. Post. 1993. Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments. Transactions of the American Fisheries Society 122:34-45. (Hyperbolic density-dependent growth in which only L-infinity changes with density.)"),
         )
@@ -2469,7 +2469,7 @@ server <- function(input, output, session) {
     }
     lens <- seq(lim[1], lim[2], by = lim[3])
     if (length(lens) < 2 || length(lens) > 100) {
-      showNotification("Choose 2 to 100 limits (check the shortest, longest and step).", type = "error")
+      showNotification("Choose 2 to 100 limits (check the shortest, longest, and step).", type = "error")
       return()
     }
     Us <- seq(0, 1, by = 0.05)
