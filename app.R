@@ -63,6 +63,7 @@ ui <- fluidPage(
       
       numericInput("stock_size", "Stock Size (mm):", value = 130, min = 50, max = 400, step = 1),
       numericInput("quality_size", "Quality Size (mm):", value = 200, min = 50, max = 1000, step = 5),
+      numericInput("preferred_size", "Preferred Size (mm):", value = 250, min = 50, max = 1500, step = 5),
       numericInput("memorable_size", "Memorable Size (mm):", value = 300, min = 100, max = 1500, step = 5),
       numericInput("trophy_size", "Trophy Size (mm):", value = 380, min = 100, max = 1500, step = 5),
       helpText(tags$small(tags$em("PSD = quality-size fish / stock-size fish; PSD-M = memorable-size fish / stock-size fish (Neumann et al. 2012). Each species preset takes these lengths from FSA's PSDlit table, which gives the Gabelhouse (1984) lengths for every preset species."))),
@@ -243,7 +244,7 @@ ui <- fluidPage(
         conditionalPanel(
           condition = "input.enable_slot == false && input.enable_max_limit == true",
           helpText(tags$small(tags$em("A maximum length limit has no minimum, so only U₀ changes.")))),
-        helpText(tags$small(tags$em("From that year on, U₀ and the minimum length (or the lower edge of a slot) change; any slot or maximum length stays. The Time Series tab marks the change and gives the years each output takes to settle at its new level. The run has 100 fished years and summaries use the last 50, so start the change by year 50 to summarize the new regulation.")))
+        helpText(tags$small(tags$em("From that year on, U₀ and the minimum length (or the lower edge of a slot) change; any slot or maximum length stays. The Time Series tab marks the change and gives the years each output takes to settle at its new level. Summaries use the last 50 fished years, so start the change at least 50 years before the run ends (Years to Simulate minus the burn-in of maximum age + 20) to summarize the new regulation.")))
       ),
 
       # Mortality Parameters
@@ -257,7 +258,8 @@ ui <- fluidPage(
       numericInput("nsim", "Number of Simulations:",
                    value = 1000, min = 100, max = 10000, step = 100),
       numericInput("ymax", "Years to Simulate:",
-                   value = 120, min = 50, max = 200),
+                   value = 128, min = 30, max = 500),
+      helpText(tags$small(tags$em("Total years, including an unfished burn-in of maximum age + 20 years; the rest are fished. Results average the last 50 fished years (all of them if there are fewer). Species presets set maximum age + 120, so 100 fished years."))),
 
       h4("Uncertainty"),
       selectInput("mort_uncertainty", ital("Mortality Uncertainty (*M*, *U*₀, Discard):"),
@@ -635,6 +637,16 @@ server <- function(input, output, session) {
     list(bins = bins, gm = gm, vc = vc)
   }
 
+  # Years to Simulate: the unfished burn-in (maximum age + 20) plus at least
+  # one fished year; otherwise the presets' maximum age + 120
+  sim_years <- function() {
+    y <- input$ymax; burn <- input$amax + 20
+    if (isTRUE(is.finite(y) && y > burn)) return(as.integer(y))
+    showNotification(sprintf("Years to Simulate must be more than the burn-in of maximum age + 20 (%d years); using %d.",
+                             as.integer(burn), as.integer(burn + 100)), type = "warning")
+    as.integer(burn + 100)
+  }
+
   # Arguments for one deterministic run (constant recruitment) with the
   # sidebar settings
   det_args <- function(p, U = input$exploitation) {
@@ -645,7 +657,7 @@ server <- function(input, output, session) {
          trophyvul_bins = vc$trophyvul_bins, stockvul_bins = vc$stockvul_bins,
          trophy_bins = vc$trophy_bins, quality_bins = vc$quality_bins,
          Fec_bins = vc$Fec_bins, Wt_bins = vc$Wt_bins, S_bins = vc$S_bins,
-         Amax = input$amax, Ymax = input$amax + 120, Ro = input$R0, rec_cv = 0, U = U,
+         Amax = input$amax, Ymax = sim_years(), Ro = input$R0, rec_cv = 0, U = U,
          DisMort = input$dismort, nsim = 1,
          enable_ddr = isTRUE(input$enable_ddr), steepness = input$steepness,
          enable_depensation = isTRUE(input$enable_depensation),
@@ -739,7 +751,7 @@ server <- function(input, output, session) {
       showNotification(conditionMessage(v), type = "error")
       return()
     }
-    for (nm in c("stock_size", "quality_size", "memorable_size", "trophy_size"))
+    for (nm in c("stock_size", "quality_size", "preferred_size", "memorable_size", "trophy_size"))
       updateNumericInput(session, nm, value = v[[nm]])
     showNotification(paste("Length categories for", input$psd_species, "from FSA::psdVal()"),
                      type = "message")
@@ -902,10 +914,16 @@ server <- function(input, output, session) {
   observeEvent(input$run_sim, {
     # The settings this run uses, for the summary, plots and saved scenarios
     inp_run <- reactiveValuesToList(input)
+    Ymax_run <- sim_years()
+    if (isTRUE(input$enable_change) && isTRUE(input$change_year > Ymax_run - input$amax - 20)) {
+      showNotification(sprintf("The regulation change starts after the last fished year (%d); start it earlier or simulate more years.",
+                               as.integer(Ymax_run - input$amax - 20)), type = "error")
+      return()
+    }
     withProgress(message = 'Running simulation...', value = 0, {
       growth_params <- get_growth_params()
       Amax <- input$amax
-      Ymax <- input$amax + 100 + 20
+      Ymax <- Ymax_run
 
       bins          <- make_length_bins(growth_params$Linf)
       length_bins   <- bins$length_bins
@@ -940,6 +958,10 @@ server <- function(input, output, session) {
         # unfished stock-size fish average the adult M entered above
         mort_method      = "lorenzen",
         Growth_matrix    = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
+        # Preferred length (PSD-P, PPR) and L-infinity and K (length-based
+        # indicators of the harvest)
+        preferred_size   = input$preferred_size,
+        linf             = growth_params$Linf, vbk = growth_params$vbk,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
@@ -966,7 +988,9 @@ server <- function(input, output, session) {
         enable_ddg         = isTRUE(input$enable_ddg),
         ddg_tau            = input$ddg_tau,
         mean_length_at_age = gm$mean_length_at_age,
-        vbk                = input$vbk
+        vbk                = input$vbk,
+        preferred_bins     = vc$preferred_bins,
+        length_ref         = vc$length_ref
       )
       # Voluntary release, stock-recruitment curve, recruitment pattern and
       # regulation change
@@ -2153,6 +2177,10 @@ server <- function(input, output, session) {
         # unfished stock-size fish average the adult M entered above
         mort_method      = "lorenzen",
         Growth_matrix    = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
+        # Preferred length (PSD-P, PPR) and L-infinity and K (length-based
+        # indicators of the harvest)
+        preferred_size   = input$preferred_size,
+        linf             = growth_params$Linf, vbk = growth_params$vbk,
         enable_slot      = isTRUE(input$enable_slot),
         slot_type        = input$slot_type,
         slot_upper       = input$slot_upper,
@@ -2163,7 +2191,7 @@ server <- function(input, output, session) {
         dome_half        = if (isTRUE(input$enable_dome)) input$dome_half else NULL
       )
 
-      Ymax_yield <- Amax + 20 + 100
+      Ymax_yield <- sim_years()
 
       curve_results <- run_yield_curve(
         bin_midpoints  = bin_midpoints,    length_bins   = length_bins,
@@ -2484,7 +2512,9 @@ server <- function(input, output, session) {
     },
     content = function(file) {
       req(sim_results())
-      write.csv(sim_results(), file, row.names = FALSE)
+      # RSD-X needs a length the app doesn't ask for, so it is left out
+      d <- sim_results()
+      write.csv(d[setdiff(names(d), c("RSDX", "CV_RSDX"))], file, row.names = FALSE)
     }
   )
 

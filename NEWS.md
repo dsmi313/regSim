@@ -20,6 +20,14 @@
   and skips the SPR above 1.0 check when recruitment varies, since SPR can
   then top 1.0 by chance. The recruitment help says egg production, which
   the stock-recruitment curves use, not spawning stock biomass.
+* Years to Simulate works: it sets the total years, the unfished burn-in of
+  maximum age + 20 years plus the fished years (the app had ignored it and
+  always ran maximum age + 120).
+* The app fills in outputs it left blank: a Preferred Size input (set by
+  the species presets and the FSA length lookup) gives PSD-P, PPR, and the
+  incremental PSDs, and L-infinity and K give the length-based indicators
+  of the harvest. RSD-X, which needs a length the app doesn't ask for, is
+  left out of the downloaded results.
 * The app sets parameter symbols in italics (U₀, U, M, K, L∞, t₀, R₀, h, τ,
   and the FAMS rates), including in the Results Summary.
 * `install_packages.R --dev` installs FSA and rFAMS, which the app needs;
