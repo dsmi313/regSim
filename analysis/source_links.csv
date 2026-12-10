@@ -1,9 +1,11 @@
 key,label,type,scholar_query,url
 Ahrens et al. 2020,Ahrens et al. 2020,journal article,Saving large fish through harvest slots outperforms the classical minimum-length limit when the aim is to achieve multiple harvest and catch-related fisheries objectives Ahrens,
-Allen et al. 2013,Allen et al. 2013,journal article,Dynamic angling effort influences the value of minimum-length limits to prevent recruitment overfishing Allen,
 Allen and Miranda 1995,Allen and Miranda 1995,journal article,An evaluation of the value of harvest restrictions in managing crappie fisheries Allen Miranda,
 Allen and Pine 2000,Allen and Pine 2000,journal article,Detecting fish population responses to a minimum length limit: effects of variable recruitment and duration of evaluation Allen Pine,
 Allen et al. 2008,Allen et al. 2008,journal article,"Temporal trends in largemouth bass mortality, with fishery implications Allen Walters Myers",
+Allen et al. 2013,Allen et al. 2013,journal article,Dynamic angling effort influences the value of minimum-length limits to prevent recruitment overfishing Allen,
+Ashe 2025,Ashe 2025,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1326_2024.pdf
+Baird 2024,Baird 2024,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1398_2023.pdf
 Baker and Heidinger 1994,Baker and Heidinger 1994,journal article,Individual and relative fecundity of black crappie (Pomoxis nigromaculatus) in Baldwin Cooling Pond Baker Heidinger,
 Beamesderfer and North 1995,Beamesderfer and North 1995,journal article,"Growth, natural mortality, and predicted response to fishing for largemouth bass and smallmouth bass populations in North America Beamesderfer North",
 Beverton 1992,Beverton 1992,journal article,Patterns of reproductive strategy parameters in some marine teleost fishes Beverton,
@@ -11,7 +13,6 @@ Bozek et al. 2011,Bozek et al. 2011,book chapter,Walleye and sauger life history
 Brown and Maceina 2002,Brown and Maceina 2002,journal article,The influence of disparate levels of submersed aquatic vegetation on largemouth bass population characteristics in a Georgia reservoir Brown Maceina,
 Brown et al. 1995,Brown et al. 1995,journal article,A revised standard weight (Ws) equation for channel catfish Brown Jaramillo Gatlin Murphy,
 Bunnell et al. 2005,Bunnell et al. 2005,journal article,Testing for evidence of maternal effects among individuals and populations of white crappie Bunnell,
-Chong et al. 2015,Chong et al. 2015,agency report,,https://www.glfc.org/pubs/lake_committees/huron/St%20Marys%20FCS%20Report%202013.pdf
 Clady 1970,Clady 1970,thesis,,https://deepblue.lib.umich.edu/bitstreams/b8f7ae07-85ac-456c-b447-d0b18dcdfd1f/download
 Colby et al. 1979,Colby et al. 1979,agency report,,https://fao.org/docrep/017/ap924e/ap924e.pdf
 Cope and Punt 2009,Cope and Punt 2009,journal article,Length-based reference points for data-limited situations: applications and restrictions Cope Punt,
@@ -35,6 +36,7 @@ Helm 1975,Helm 1975,agency report,,https://publications.iowa.gov/8560/1/iafisher
 Helser and Lai 2004,Helser and Lai 2004,journal article,"A Bayesian hierarchical meta-analysis of fish growth: with an example for North American largemouth bass, Micropterus salmoides Helser Lai",
 Henry 2003,Henry 2003,thesis,Evaluation of largemouth bass exploitation and potential harvest restrictions at Rodman Reservoir Henry,
 Hilling et al. 2018,Hilling et al. 2018,journal article,Natural mortality and size structure of introduced blue catfish in Virginia tidal rivers Hilling,
+Huber and Clayton 2023,Huber and Clayton 2023,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1335_2022.pdf
 Hubert 1976,Hubert 1976,journal article,"Estimation of the fecundity of smallmouth bass, Micropterus dolomieui Lacepede, found in the Wilson Dam tailwaters, Alabama Hubert",
 ICES 2015,ICES 2015,agency report,,https://archimer.ifremer.fr/doc/00586/69843/67738.pdf
 Isermann 2007,Isermann 2007,journal article,Evaluating walleye length limits in the face of population variability: case histories from western Minnesota Isermann,
@@ -49,6 +51,8 @@ Loftis et al. 2005,Loftis et al. 2005,agency report,,https://ncwildlife.gov/medi
 Lorenzen 1996,Lorenzen 1996,journal article,The relationship between body weight and natural mortality in juvenile and adult fish: a comparison of natural ecosystems and aquaculture Lorenzen,
 Lorenzen 2022,Lorenzen 2022,journal article,"Size- and age-dependent natural mortality in fish populations: biology, models, implications, and a generalized length-inverse mortality paradigm Lorenzen",
 Lorenzen and Enberg 2002,Lorenzen and Enberg 2002,journal article,Density-dependent growth as a key mechanism in the regulation of fish populations: evidence from among-population comparisons Lorenzen Enberg,
+Mauk and Dutter 2023,Mauk and Dutter 2023,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1362_2022.pdf
+McDonald and Dorsey 2024,McDonald and Dorsey 2024,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1269_2023.pdf
 Meyer et al. 2021,Meyer et al. 2021,journal article,"Factors related to crappie indices of abundance in a large, fluctuating canyon reservoir in Idaho Meyer",
 Miller and Erb 2019,Miller and Erb 2019,journal article,,https://pines.bemidjistate.edu/cgi/viewcontent.cgi?article=1021&context=j-earth-life-sci
 Miranda and Dorr 2000,Miranda and Dorr 2000,journal article,Size selectivity of crappie angling Miranda Dorr,
@@ -61,6 +65,7 @@ Neal and Lopez-Clayton 2001,Neal and Lopez-Clayton 2001,journal article,Mortalit
 Nepal and Fabrizio 2021,Nepal and Fabrizio 2021,journal article,Reproductive characteristics differ in two invasive populations of blue catfish Nepal Fabrizio,
 Neumann et al. 2012,Neumann et al. 2012,book chapter,"Length, weight, and associated indices Neumann Guy Willis",
 Newby et al. 2000,Newby et al. 2000,journal article,"Catchability of walleyes to angling in Escanaba Lake, Wisconsin, 1980-1995 Newby",
+Norman and Smith 2023,Norman and Smith 2023,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1381_2022.pdf
 Norman et al. 2022,Norman et al. 2022,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1293_2021.pdf
 Ogle 2023,Ogle 2023,R package,,https://CRAN.R-project.org/package=FSAdata
 Ogle et al. 2026,Ogle et al. 2026,R package,,https://CRAN.R-project.org/package=FSA
@@ -82,5 +87,6 @@ Serns and Kempinger 1981,Serns and Kempinger 1981,journal article,"Relationship 
 Smith et al. 2025,Smith et al. 2025,journal article,Live-imaging sonar use in Texas crappie fisheries: examining population-level responses due to potential increases in exploitation Smith,
 Sylvia et al. 2021,Sylvia et al. 2021,journal article,Tournament and non-tournament anglers have little effect on a largemouth bass population compared to natural mortality Sylvia,
 Then et al. 2015,Then et al. 2015,journal article,Evaluating the predictive performance of empirical estimators of natural mortality rate using information on over 200 fish species Then,
+Tibbs and Baird 2023,Tibbs and Baird 2023,agency report,,https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1247_2022.pdf
 Walters and Post 1993,Walters and Post 1993,journal article,Density-dependent growth and competitive asymmetries in size-structured fish populations: a theoretical model and recommendations for field experiments Walters Post,
 Wolfert 1969,Wolfert 1969,journal article,Maturity and fecundity of walleyes from the eastern and western basins of Lake Erie Wolfert,

@@ -185,7 +185,7 @@ get_species_preset <- function(species) {
     smb = list(
       # Weight-length: Beamesderfer and North (1995, Table 1) average
       # productivity, a = 4.36e-6 and b = 3.200 (relative weight 93).
-      wl_a = 4.36e-6, wl_b = 3.200, mat_size = 294,
+      wl_a = 4.36e-6, wl_b = 3.200, mat_size = 306,
       harvlim = 305,
       # Fixed M from Beamesderfer and North (1995, NAJFM 15:688-704, Table 2
       # mean; median 0.39), NOT a growth-based M (PaulyLNoT, as for the other species). B&N could not
@@ -205,8 +205,9 @@ get_species_preset <- function(species) {
       # 1.105 (Alabama): 0.957. eggs_per_kg = median of Clady's equation at
       # 12 in (11,842 per kg with this weight-length relationship) and Hubert's
       # 9,394: 10,618 (analysis/fecundity-maturity/derive_presets.R).
-      # Maturity: L50 294 mm, the median of St. Marys River 270, Lake Nipissing
-      # 294 and Latta 1957 about 318. SD 20 mm from Lake Nipissing (Table 5):
+      # Maturity: L50 306 mm, the median of Lake Nipissing 294 and Latta 1957
+      # about 318 (St. Marys River 270 mm in FishBase is not used: the report
+      # prints no 50% length). SD 20 mm from Lake Nipissing (Table 5):
       # 10% and 90% of females mature at 268 and 319 mm, (319 - 268) / 2.563.
       fec_exp = 0.96, eggs_per_kg = 10600, female_frac = 0.5, mat_sd = 20,
       # Dome off; placeholder if turned on: memorable length to L-infinity.

@@ -113,6 +113,8 @@ fec_sum <- do.call(rbind, lapply(split(wild, wild$species), function(d) data.fra
 # regSim's ogive is a cumulative normal in length, Phi((L - L50) / SD).
 # A logistic slope h (per mm) converts to SD = pi / (sqrt(3) * h).
 # Lengths at 10% and 90% maturity convert to SD = (L90 - L10) / (2 * 1.2816).
+# Smallmouth Bass at the St. Marys River (270 mm in FishBase, from Chong et al.
+# 2015) is not used: the report itself prints no 50% length.
 mat <- read.csv(file.path(dir_in, "maturity_studies.csv"), stringsAsFactors = FALSE)
 mat$SD_mm <- with(mat, ifelse(!is.na(logistic_h), pi / (sqrt(3) * logistic_h),
                        ifelse(!is.na(L10_mm), (L90_mm - L10_mm) / (2 * qnorm(0.9)), NA)))
@@ -148,7 +150,7 @@ basis <- list(
                 "Feltz thesis (227, 235) with Laarman and Schneider (219)", "Feltz logistic slopes"),
   lmb_south = c("As lmb_north", "Brown and Maceina 2002, river arms", "As lmb_north", "As lmb_north"),
   smb = c("Median of Clady 1970 (via Latta 1975) and Hubert 1976", "Median of Clady 1970 at 12 in and Hubert 1976",
-          "Median of St. Marys River, Lake Nipissing and Latta 1957", "Lake Nipissing, 10% and 90% mature"),
+          "Median of Lake Nipissing and Latta 1957", "Lake Nipissing, 10% and 90% mature"),
   channel_catfish = c("Median of Helm 1975 and the Monongahela River record", "Helm 1975 reported mean (6,088 ova per lb)",
                       "Perry and Carver 1972 (50% at 11.35 in)", "Perry and Carver, 10% and 90% mature"),
   blue_catfish = c("Borrowed from Channel Catfish (no Blue Catfish exponent found)",

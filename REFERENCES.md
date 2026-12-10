@@ -46,6 +46,19 @@ Google Scholar: https://scholar.google.com/scholar?q=Dynamic%20angling%20effort%
 Why: capture vulnerability spread of 10% of the 50% capture length; Walleye
 weight-length (Table 1: a = 3.52e-9 with W in kg, b = 3.18).
 
+**Ashe 2025.** Ashe, D. 2025. Lake Livingston 2024 fisheries management survey
+report. Texas Parks and Wildlife Department, Inland Fisheries Division.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1326_2024.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and catfish
+voluntary release defaults.
+
+**Baird 2024.** Baird, M.S. 2024. Whitney Reservoir, 2023 fisheries management
+survey report. Texas Parks and Wildlife Department, Inland Fisheries Division,
+PWD RP T3200-1398.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1398_2023.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and catfish
+voluntary release defaults.
+
 **Baker and Heidinger 1994.** Baker, S.C., and R.C. Heidinger. 1994.
 Individual and relative fecundity of black crappie (Pomoxis nigromaculatus)
 in Baldwin Cooling Pond. Transactions of the Illinois State Academy of
@@ -106,15 +119,6 @@ of white crappie. Transactions of the American Fisheries Society
 Google Scholar: https://scholar.google.com/scholar?q=Testing%20for%20evidence%20of%20maternal%20effects%20among%20individuals%20and%20populations%20of%20white%20crappie%20Bunnell
 Why: crappie fecundity (exponent and eggs per kg for White Crappie, and for
 Black Crappie with its own weight-length) and maturity by 18 cm.
-
-**Chong et al. 2015.** Chong, S., A. Bowen, D.G. Fielder, N. Godby, L.
-O'Connor, and G. Wright. 2015. Population dynamics of the St. Marys River fish
-community 1975-2013. Great Lakes Fishery Commission, Miscellaneous report.
-PDF: https://www.glfc.org/pubs/lake_committees/huron/St%20Marys%20FCS%20Report%202013.pdf
-Why: cited through FishBase: Smallmouth Bass female length at maturity at the
-St. Marys River (270 mm), one of three lengths behind the 294-mm L50. The
-report itself prints no 50% length; its Table 11 gives percent mature by
-length.
 
 **Clady 1970.** Clady, M.D. 1970. Regulation of fish populations in three
 lightly exploited lakes in northern Michigan. Doctoral dissertation.
@@ -178,9 +182,8 @@ of the maturity ogive.
 Web electronic publication. www.fishbase.org.
 Web: https://fishbase.org
 Why: growth records for Black Crappie, Walleye, Smallmouth Bass, the
-catfishes and some Largemouth Bass populations; weight-length relationships;
-a Channel Catfish fecundity record; Smallmouth Bass and Channel Catfish
-maturity records.
+catfishes and some Largemouth Bass populations; the Monongahela River Channel
+Catfish fecundity record in the catfish fecundity exponent.
 
 **Froese 2004.** Froese, R. 2004. Keep it simple: three indicators to deal
 with overfishing. Fish and Fisheries 5:86-91.
@@ -281,6 +284,15 @@ Fish and Wildlife Agencies 5:30-38.
 Google Scholar: https://scholar.google.com/scholar?q=Natural%20mortality%20and%20size%20structure%20of%20introduced%20blue%20catfish%20in%20Virginia%20tidal%20rivers%20Hilling
 Why: Blue Catfish maximum age (25, the oldest of 9,650 otolith-aged fish).
 
+**Huber and Clayton 2023.** Huber, C., and J. Clayton. 2023. Meredith
+Reservoir 2022 fisheries management survey report. Texas Parks and Wildlife
+Department, Inland Fisheries Division, PWD RP T3200-1335.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1335_2022.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and Channel Catfish
+voluntary release defaults. Its Walleye creels (median 59% of legal fish
+released) are not used: one reservoir does not reflect Walleye across their
+range.
+
 **Hubert 1976.** Hubert, W.A. 1976. Estimation of the fecundity of
 smallmouth bass, Micropterus dolomieui Lacepede, found in the Wilson Dam
 tailwaters, Alabama. Journal of the Tennessee Academy of Science 51:142-144.
@@ -338,7 +350,8 @@ maturity.
 Micropterus d. dolomieui Lacepede, at Waugoshance Point, Lake Michigan.
 Doctoral dissertation. University of Michigan, Ann Arbor.
 PDF: https://www.dnr.state.mi.us/PUBLICATIONS/PDFS/DNRFishLibrary/ResearchReports/RR1501-RR1600/RR1514.pdf
-Why: one of three Smallmouth Bass lengths at maturity behind the 294-mm L50.
+Why: one of two Smallmouth Bass lengths at maturity behind the 306-mm L50
+(with Lake Nipissing).
 
 **Latta 1975.** Latta, W.C. 1975. Fishing regulations for smallmouth bass in
 Michigan. Michigan Department of Natural Resources, Fisheries Research
@@ -374,6 +387,20 @@ Royal Society of London B 269:49-54.
 Google Scholar: https://scholar.google.com/scholar?q=Density-dependent%20growth%20as%20a%20key%20mechanism%20in%20the%20regulation%20of%20fish%20populations%3A%20evidence%20from%20among-population%20comparisons%20Lorenzen%20Enberg
 Why: source of the 1.11 tau used by Ahrens et al. (2020) for density-dependent
 growth.
+
+**Mauk and Dutter 2023.** Mauk, R., and W. Dutter. 2023. Possum Kingdom
+Reservoir, 2022 fisheries management survey report. Texas Parks and Wildlife
+Department, Inland Fisheries Division, PWD RP T3200-1362.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1362_2022.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and catfish
+voluntary release defaults.
+
+**McDonald and Dorsey 2024.** McDonald, D., and S. Dorsey. 2024. Choke Canyon
+Reservoir, 2023 fisheries management survey report. Texas Parks and Wildlife
+Department, Inland Fisheries Division, PWD RP T3200-1269.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1269_2023.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and catfish
+voluntary release defaults.
 
 **Meyer et al. 2021.** Meyer, K.A., T.J. Richter, J.E. Anderson, M.M. McLeod,
 and M.P. Peterson. 2021. Factors related to crappie indices of abundance in a
@@ -429,9 +456,10 @@ cited in the app's steepness help.
 2008. Temporal trends in voluntary release of largemouth bass. North
 American Journal of Fisheries Management 28:428-433.
 Google Scholar: https://scholar.google.com/scholar?q=Temporal%20trends%20in%20voluntary%20release%20of%20largemouth%20bass%20Myers%20Taylor%20Allen%20Bonvechio
-Why: Largemouth Bass voluntary release defaults (0.55, and 0.90 for the high
-release scenario): release rates of legal fish since 1998 of 0.43-0.58
-(Toledo Bend) and 0.77-0.81 (Sam Rayburn), and above 0.90 at slot-limit lakes.
+Why: black bass voluntary release defaults (0.55 for Largemouth and Smallmouth
+Bass, and 0.90 for the high release scenario): release rates of legal fish
+since 1998 of 0.43-0.58 (Toledo Bend) and 0.77-0.81 (Sam Rayburn), and above
+0.90 at slot-limit lakes.
 
 **Neal and Lopez-Clayton 2001.** Neal, J.W., and D. Lopez-Clayton. 2001.
 Mortality of largemouth bass during catch-and-release tournaments in a
@@ -460,6 +488,13 @@ Wisconsin, 1980-1995. North American Journal of Fisheries Management
 20:873-881.
 Google Scholar: https://scholar.google.com/scholar?q=Catchability%20of%20walleyes%20to%20angling%20in%20Escanaba%20Lake%2C%20Wisconsin%2C%201980-1995%20Newby
 Why: the alternative Walleye dome (560-620 mm) in the sensitivity runs.
+
+**Norman and Smith 2023.** Norman, J., and D. Smith. 2023. Lake Tawakoni 2022
+fisheries management survey report. Texas Parks and Wildlife Department,
+Inland Fisheries Division, PWD RP T3200-1381.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1381_2022.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and catfish
+voluntary release defaults.
 
 **Norman et al. 2022.** Norman, J., D. Smith, and Q. Dean. 2022. Lake Fork
 2021 fisheries management survey report. Texas Parks and Wildlife Department,
@@ -628,6 +663,14 @@ is a model setting, not an observed age. The natural mortality figure
 (scripts/m_estimates.R) also marks HoenigNLS, their preferred method when
 maximum age is known.
 
+**Tibbs and Baird 2023.** Tibbs, J., and M.S. Baird. 2023. Belton Reservoir,
+2022 fisheries management survey report. Texas Parks and Wildlife Department,
+Inland Fisheries Division, PWD RP T3200-1247.
+PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1247_2022.pdf
+Why: one of the nine TPWD creel surveys behind the crappie and catfish
+voluntary release defaults. Its one Smallmouth Bass creel (100% of legal fish
+released) is not used for the Smallmouth Bass default.
+
 **Walters and Post 1993.** Walters, C.J., and J.R. Post. 1993.
 Density-dependent growth and competitive asymmetries in size-structured fish
 populations: a theoretical model and recommendations for field experiments.
@@ -649,8 +692,8 @@ Why: two Walleye eggs per kg values (via Colby et al. 1979).
   bass.
 - Lake Nipissing Smallmouth Bass report (2020, Ontario Ministry of Natural
   Resources and Forestry). Why: Smallmouth Bass maturity (Table 5: 50% at 294
-  mm, 10% and 90% at 268 and 319 mm), with Chong et al. (2015) and Latta
-  (1957) behind the 294-mm L50.
+  mm, 10% and 90% at 268 and 319 mm); with Latta (1957), the two lengths
+  behind the 306-mm L50.
   PDF (archived): https://bac-lac.wayback.archive-it.org/web/20210929120443/https://files.ontario.ca/mnrf-lake-nipissing-smallmouth-bass-report-2020-en-2020-12-17.pdf
 - Texas crappie length-at-age data (D. Smith, unpublished). Why: the growth CV
   default of 0.15.
@@ -661,22 +704,14 @@ and Serns (1982).
 
 ## TPWD creel surveys behind the release defaults
 
-Texas Parks and Wildlife Department, Inland Fisheries Division, fisheries
-management survey reports. Why: the percent of legal fish released in each
-creel, for the crappie, Channel Catfish, and Blue Catfish release defaults
-(analysis/release-max-age/data/tpwd_legal_release.csv). Lake Meredith
-(Walleye) and Belton (Smallmouth Bass) are listed but not used for those
-species' defaults.
-
-- Sam Rayburn: Driscoll and Ashe 2023, PWD RP T3200-1371. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1371_2022.pdf
-- Lake Fork: Norman et al. 2022, PWD RP T3200-1293. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1293_2021.pdf
-- Tawakoni: Norman and Smith 2023, PWD RP T3200-1381. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1381_2022.pdf
-- Livingston: Ashe 2025, Lake Livingston 2024 survey report. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1326_2024.pdf
-- Whitney: Baird 2024, PWD RP T3200-1398. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1398_2023.pdf
-- Belton: Tibbs and Baird 2023, PWD RP T3200-1247. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1247_2022.pdf
-- Meredith: Huber and Clayton 2023, PWD RP T3200-1335. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1335_2022.pdf
-- Possum Kingdom: Mauk and Dutter 2023, PWD RP T3200-1362. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1362_2022.pdf
-- Choke Canyon: McDonald and Dorsey 2024, PWD RP T3200-1269. PDF: https://tpwd.texas.gov/publications/pwdpubs/media/lake_survey/pwd_rp_t3200_1269_2023.pdf
+The percent of legal fish released in each creel, from nine Texas Parks and
+Wildlife Department fisheries management survey reports (each listed above
+with its PDF), sets the crappie, Channel Catfish, and Blue Catfish release
+defaults (analysis/release-max-age/data/tpwd_legal_release.csv): Sam Rayburn
+(Driscoll and Ashe 2023), Lake Fork (Norman et al. 2022), Tawakoni (Norman and
+Smith 2023), Livingston (Ashe 2025), Whitney (Baird 2024), Belton (Tibbs and
+Baird 2023), Meredith (Huber and Clayton 2023), Possum Kingdom (Mauk and Dutter
+2023), and Choke Canyon (McDonald and Dorsey 2024).
 
 ## Voluntary release and annual catch rates
 

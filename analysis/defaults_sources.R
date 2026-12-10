@@ -57,7 +57,6 @@ row <- function(key, parameter, value, units, basis, source, notes = "", checked
              Checked = checked, Link = link_for(source), stringsAsFactors = FALSE)
 }
 
-fishbase_wl <- "FishBase median weight-length relationship (Froese and Pauly 2024)"
 then_m <- "Then et al. 2015 modified Pauly length equation without temperature, FSA::metaM(method = \"PaulyLNoT\"), from the moderate growth curve"
 
 out <- list()
@@ -183,7 +182,7 @@ for (k in names(species)) {
                    c("Derived", "Cross-species ratio", "0.136 x L50, the median SD/L50 of species with published ogives; no Walleye slope found.", "n/a")),
     lmb_north = , lmb_south = list(c("Derived", "Feltz 2015; Laarman and Schneider 1985, Table 1", "Feltz 227 and 235 mm (Alabama); Laarman and Schneider about 219 mm for age-2 females.", "Yes"),
                                    c("Derived", "Feltz 2015, Figure 14", "Mean of logistic slopes h = 0.018 and 0.029; SD = 1.814 / h.", "Yes")),
-    smb = list(c("Derived", "Lake Nipissing 2020 report (Morgan), Table 5; Latta 1957; Chong et al. 2015 via FishBase", "Median of St. Marys River 270, Lake Nipissing 294, and Latta 1957 about 318 mm. The St. Marys River report (Chong et al.) prints no 50% length: it says the size at 50% maturity was difficult to determine (Table 11) and that females reach 100% maturity by 38 cm. 270 mm is the FishBase value.", "Yes"),
+    smb = list(c("Derived", "Lake Nipissing 2020 report (Morgan), Table 5; Latta 1957", "Median of Lake Nipissing 294 and Latta 1957 about 318 mm. Not used: St. Marys River 270 mm in FishBase, because the report (Chong et al. 2015) prints no 50% length; it says the size at 50% maturity was difficult to determine (Table 11).", "Yes"),
                c("Derived", "Lake Nipissing 2020 report, Table 5", "10% and 90% of females mature at 268 and 319 mm.", "Yes")),
     channel_catfish = list(c("Reported", "Perry and Carver 1972", "50% mature at 11.35 in from proportion mature = -0.8463 + 0.1186 TL (in).", "Yes"),
                            c("Derived", "Perry and Carver 1972", "10% and 90% mature at 203 and 374 mm.", "Yes")),
@@ -199,7 +198,7 @@ for (k in names(species)) {
   rel <- switch(k,
     white_crappie = , black_crappie = c("Derived", tp_txt, tp_med, "Yes"),
     walleye = c("Assumption", "Fayram 2003; Gaeta et al. 2013; TPWD creel data (D. Smith)",
-                sprintf("No published legal release rate found; Walleye is a food fish with low voluntary release. Not used: the one Texas reservoir with Walleye creel tables found (Lake Meredith, %d surveys) had a median of %.0f%%.", tp$n_creels, tp$median_pct), "Yes"),
+                sprintf("No published legal release rate found; Walleye is a food fish with low voluntary release. Not used: the one Texas reservoir with Walleye creel tables found (Lake Meredith, median %.0f%% over %d surveys) does not reflect Walleye across their range.", tp$median_pct, tp$n_creels), "Yes"),
     lmb_north = , lmb_south = c("Derived", "Myers et al. 2008", "Legal release since 1998: 0.43-0.58 (Toledo Bend) and 0.77-0.81 (Sam Rayburn); above 0.90 at slot-limit lakes. 0.90 is the high-release scenario.", "Yes"),
     smb = c("Borrowed", "Myers et al. 2008 (Largemouth Bass)",
             sprintf("Largemouth Bass value. Not used: the one Texas Smallmouth Bass creel table found (Belton, %d survey) had %.0f%% released.", tp$n_creels, tp$median_pct), "Yes"),

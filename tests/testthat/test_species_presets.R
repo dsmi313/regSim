@@ -31,12 +31,17 @@ test_that("fecundity exponents and egg multipliers are the data-based values", {
   msd <- c(white_crappie = 20, black_crappie = 20, walleye = 61,
            lmb_north = 82, lmb_south = 82, smb = 20,
            channel_catfish = 67, blue_catfish = 90)
+  # L50: Smallmouth Bass is the median of Lake Nipissing (294) and Latta 1957 (318)
+  l50 <- c(white_crappie = 180, black_crappie = 180, walleye = 451,
+           lmb_north = 230, lmb_south = 230, smb = 306,
+           channel_catfish = 288, blue_catfish = 575)
   for (sp in names(fec)) {
     p <- get_species_preset(sp)
     expect_equal(p$fec_exp, fec[[sp]], info = sp)
     expect_equal(p$eggs_per_kg, eggs[[sp]], info = sp)
     expect_equal(p$female_frac, 0.5, info = sp)
     expect_equal(p$mat_sd, msd[[sp]], info = sp)
+    expect_equal(p$mat_size, l50[[sp]], info = sp)
   }
 })
 
