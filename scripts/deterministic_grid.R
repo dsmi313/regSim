@@ -180,7 +180,11 @@ run_one <- function(species_key, growth, i, release_legal) {
                           o$sim_df)
     if (full) {
       N    <- o$all_Abundance[, 1] / Ro       # fish per recruit in each length class
-      eggs <- N * vc$Fec_bins
+      # Eggs come from the fish that survive the year's harvest and dead
+      # discards, as in run_population_simulation()
+      vh     <- vc$Vulharv_bins * (1 - release_legal)
+      fished <- vh * U + (vc$Vulcap_bins - vh) * U * r$DisMort
+      eggs   <- N * (1 - fished) * vc$Fec_bins
       Lopt <- vc$length_ref$Lopt
       mega <- at_least(1.1 * Lopt)
       walleye[[j]] <- data.frame(scenario = r$scenario, growth_preset = growth, U = U, Ueff = o$sim_df$Ueff,

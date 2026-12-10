@@ -148,14 +148,17 @@ test_that("release defaults: crappie and Walleye 0.10, black bass 0.55, catfish 
   for (sp in names(rel)) expect_equal(get_species_preset(sp)$release_legal, rel[[sp]], info = sp)
 })
 
-test_that("default U0 gives each species' low exploitation rate", {
-  U <- c(walleye = 0.15, lmb_north = 0.10, lmb_south = 0.10, smb = 0.10,
-         channel_catfish = 0.15, blue_catfish = 0.15)
+test_that("default U0 gives the low exploitation rate, and black bass use Kerns et al. (2015)", {
+  U <- c(walleye = 0.15, channel_catfish = 0.15, blue_catfish = 0.15)
   for (sp in names(U)) {
     p <- get_species_preset(sp)
     expect_lt(abs(p$exploitation * (1 - p$release_legal) - U[[sp]]), 0.003, label = sp)
   }
   expect_equal(get_species_preset("white_crappie")$exploitation, 0.34)
+  # Black bass: a capture rate near the 23% a year in central Florida (Kerns
+  # et al. 2015, p. 687), not derived from the lmb_sim.R catch rates
+  for (sp in c("lmb_north", "lmb_south", "smb"))
+    expect_equal(get_species_preset(sp)$exploitation, 0.22, info = sp)
 })
 
 test_that("discard mortality defaults", {

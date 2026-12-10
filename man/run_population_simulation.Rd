@@ -193,7 +193,10 @@ A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},
   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
   \code{MeanLengthHarvested}, \code{Recruit}) and \code{burnin_years}. \code{SPR} is stock egg
   production relative to the unfished equilibrium; values above 1 occur in
-  favourable recruitment years. \code{MPR} is memorable-size fish in the
+  favourable recruitment years. Fish spawn after the year's harvest and
+  dead discards and before natural deaths, so a fished year's eggs come
+  from the fish that survive fishing that year (\code{all_EggProd} and the
+  egg production behind density-dependent recruitment too). \code{MPR} is memorable-size fish in the
   population per 100 recruits: memorable-size fish summed over the final 50
   years, divided by recruits over the same years, times 100 (a ratio of
   sums, like \code{YPR}). \code{TPR} is the same for trophy-size fish

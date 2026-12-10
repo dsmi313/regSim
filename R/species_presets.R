@@ -19,8 +19,10 @@
 #' Blue Catfish, 0.55 black bass); with it, \code{U} is the share of
 #' fully vulnerable fish caught and effective exploitation is about
 #' \code{U * (1 - release_legal)}. \code{exploitation} is the default capture
-#' rate U0 (each species' low scenario) and \code{dismort} the default discard
-#' mortality.
+#' rate U0 (the low scenario of the case-study scripts for crappie and Walleye,
+#' and the Walleye scenario for catfish; 0.22 for black bass, after the 23\%
+#' annual capture rate of Kerns et al. 2015) and \code{dismort} the default
+#' discard mortality.
 #'
 #' Dome-shaped capture defaults (\code{dome_on}, \code{dome_start},
 #' \code{dome_half}) are on for crappie (Miranda and Dorr 2000) and Walleye
@@ -306,15 +308,19 @@ release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
                      lmb_north = 0.55, lmb_south = 0.55, smb = 0.55,
                      channel_catfish = 0.25, blue_catfish = 0.05)
 
-# Default capture rate U0, set so the exploitation rate U = U0 x (1 -
-# release_legal) is the low scenario of each case-study script. Crappie: 0.34,
-# the low exploitation scenario of Smith et al. (2025, Table 1). Walleye: U =
-# 0.15 (scripts/walleye_sim.R), 0.15 / 0.90 = 0.167. Largemouth Bass: U = 0.10
-# (scripts/lmb_sim.R), 0.10 / 0.45 = 0.222. Smallmouth Bass uses the
-# Largemouth Bass value. Catfishes use the Walleye low exploitation rate, U =
-# 0.15: Channel Catfish 0.15 / 0.75 = 0.20, Blue Catfish 0.15 / 0.95 = 0.16.
+# Default capture rate U0. Crappie, Walleye and catfish: set so the
+# exploitation rate U = U0 x (1 - release_legal) is the low scenario of the
+# case-study scripts. Crappie: 0.34, the low exploitation scenario of Smith et
+# al. (2025, Table 1). Walleye: U = 0.15 (scripts/walleye_sim.R), 0.15 / 0.90
+# = 0.167. Catfishes use the Walleye low exploitation rate, U = 0.15: Channel
+# Catfish 0.15 / 0.75 = 0.20, Blue Catfish 0.15 / 0.95 = 0.16. Largemouth
+# Bass: 0.22, close to the annual capture rate of 23% (instantaneous 0.33)
+# that Kerns et al. (2015, NAJFM 35:681-689, p. 687) estimated from tag
+# returns in central Florida; with the 0.55 release default, U = 0.099. (The
+# 0.10, 0.25 and 0.50 in scripts/lmb_sim.R are catch rates U0, not U.)
+# Smallmouth Bass uses the Largemouth Bass value.
 u0_default <- c(white_crappie = 0.34, black_crappie = 0.34, walleye = 0.167,
-                lmb_north = 0.222, lmb_south = 0.222, smb = 0.222,
+                lmb_north = 0.22, lmb_south = 0.22, smb = 0.22,
                 channel_catfish = 0.20, blue_catfish = 0.16)
 
 # Default discard mortality. Crappie: 4 of 43 White Crappie died within 72 h

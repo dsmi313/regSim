@@ -11,10 +11,14 @@
 #   bass mortality, with fishery implications. North American Journal of
 #   Fisheries Management 28:418-427.
 #
-# Exploitation rates: Allen, Walters, and Myers (2008, NAJFM 28:418-427)
-# synthesized 32 estimates spanning 51 years; mean exploitation was 0.35
-# (1976-1989) declining to 0.18 (1990-2003) as voluntary release increased.
-# Range here spans typical to heavily exploited systems including tournaments.
+# Catch rates (U0, the share of fully vulnerable fish caught each year):
+# 0.10, 0.25 and 0.50, each run at 55% and 90% voluntary release, so the
+# exploitation rate U is 0.045 to 0.225 at 55% release and 0.01 to 0.05 at 90%.
+# Kerns et al. (2015, NAJFM 35:681-689, p. 687) estimated an annual capture
+# rate of 23% in central Florida. Allen, Walters, and Myers (2008, NAJFM
+# 28:418-427) synthesized 32 estimates spanning 51 years; mean
+# exploitation was 0.35 (1976-1989) declining to 0.18 (1990-2003) as voluntary
+# release increased.
 #
 # DisMort low (0.05): low end of the 5-10% catch-and-release mortality of
 # non-tournament black bass (Muoneke and Childress 1994, Reviews in Fisheries
@@ -78,11 +82,9 @@ growth_slow     <- get_growth_preset("lmb_south", "slow")
 growth_moderate <- get_growth_preset("lmb_south", "moderate")
 growth_fast     <- get_growth_preset("lmb_south", "fast")
 
-# ── Exploitation rates: Allen et al. 2008 ────────────────────────────────────
-# Prior and elevated estimates at low / moderate / high effort.
-# Mean exploitation: 0.35 (1976-1989), 0.18 (1990-2003) as voluntary release
-# increased (Allen et al. 2008, NAJFM 28:418-427). Range spans typical to
-# heavily fished tournament systems.
+# ── Catch rates (U0) ─────────────────────────────────────────────────────────
+# Low, moderate and high catch rates, each run at 55% and 90% voluntary
+# release (see the header). These are U0, not U.
 U_df <- data.frame(
   U_label    = c("Low", "Moderate", "High"),
   U          = c(0.10,  0.25,       0.50),
