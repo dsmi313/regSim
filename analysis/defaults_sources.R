@@ -126,7 +126,7 @@ for (k in names(species)) {
     black_crappie = list(c("Borrowed", "Bunnell et al. 2005 (White Crappie)", "4.30 / 3.345 = 1.29 with the Black Crappie weight-length.", "Yes"),
                          c("Borrowed", "Bunnell et al. 2005 (White Crappie)", "Mean of 0.048 L^4.30 / W^1.29 over 180-350 mm (289,816).", "Yes")),
     walleye = list(c("Derived", "Serns 1982, Table 4; Reid 1985; Miller and Erb 2019, Table 2", "Median of 9 study-year exponents (0.947); linear fits converted to local slopes at 1 kg.", "Yes"),
-                   c("Derived", "Colby et al. 1979 compilation, Wolfert 1969, Serns 1982, and others (analysis/fecundity-maturity)", "Median of 21 population values (57,560 eggs/kg). Mixes mean eggs/kg with eggs at 1 kg.", "No")),
+                   c("Derived", "Colby et al. 1979 compilation, Wolfert 1969, Serns 1982, and others (analysis/fecundity-maturity)", "Median of 21 population values (57,560 eggs/kg). Mixes mean eggs/kg with eggs at 1 kg. Serns 1982 values and the Colby et al. 1979 Table III values checked.", "Yes")),
     lmb_north = list(c("Derived", "Kelley 1962; Brown and Maceina 2002; Laarman and Schneider 1985", "Median of 0.86, 1.01, 0.93, and 1.06; Brown and Maceina values from their predicted eggs at 2 and 3 kg.", "Yes"),
                      c("Derived", "Kelley 1962; Laarman and Schneider 1985", "Median of 29,232 and 66,139 eggs/kg.", "Yes")),
     lmb_south = list(c("Derived", "Kelley 1962; Brown and Maceina 2002; Laarman and Schneider 1985", "Same exponent as the northern preset.", "Yes"),
@@ -147,7 +147,7 @@ for (k in names(species)) {
                          c("Reported", "Smith et al. 2025, Table 1", "", "Yes")),
     black_crappie = list(c("Borrowed", "White Crappie sources", "No better Black Crappie data.", "Yes"),
                          c("Borrowed", "Smith et al. 2025, Table 1 (White Crappie)", "", "Yes")),
-    walleye = list(c("Reported", "Bozek et al. 2011, Figure 7.6", "Mean female L50 of the compiled populations.", "No"),
+    walleye = list(c("Reported", "Bozek et al. 2011, Figure 7.6", "Mean female L50 of the compiled populations.", "Yes"),
                    c("Derived", "Cross-species ratio", "0.136 x L50, the median SD/L50 of species with published ogives; no Walleye slope found.", "n/a")),
     lmb_north = , lmb_south = list(c("Derived", "Feltz 2015; Laarman and Schneider 1985, Table 1", "Feltz 227 and 235 mm (Alabama); Laarman and Schneider about 219 mm for age-2 females.", "Yes"),
                                    c("Derived", "Feltz 2015, Figure 14", "Mean of logistic slopes h = 0.018 and 0.029; SD = 1.814 / h.", "Yes")),
@@ -202,9 +202,9 @@ shared <- data.frame(
   Units = c("mm", "age-1 fish", "CV of length at age"),
   Basis = c("Reported", "Reported", "Assumption"),
   Source = c("Smith et al. 2025, Table 1", "Smith et al. 2025, Table 1", "None"),
-  Notes = c("254 mm (10 in); crappie keep it, other species load their own.",
+  Notes = c("254 mm (10 in), the Texas statewide crappie limit modeled by Smith et al. 2025; crappie keep it, other species load their own.",
             "Population scale only.", "No source found."),
-  Checked = c("No", "Yes", "n/a"), stringsAsFactors = FALSE)
+  Checked = c("Yes", "Yes", "n/a"), stringsAsFactors = FALSE)
 
 tab <- rbind(shared, do.call(rbind, out))
 rownames(tab) <- NULL
