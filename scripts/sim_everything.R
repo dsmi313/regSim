@@ -2,8 +2,10 @@
 #
 # Reruns every simulation the manuscript uses, one script after another, on
 # four workers. As soon as the main simulations finish it makes the main-text
-# figures (Figures 1 to 7) and the six main-result violin figures, before the
-# long sensitivity runs; the sensitivity figures and tables come at the end.
+# figures (Figures 1 to 7) and supplementary Figures S1 to S6, before the long
+# sensitivity runs; the sensitivity figures and tables come at the end. It
+# makes only the main and supplementary manuscript figures, not the per-run
+# violin figures in scripts/supplementary_figures.R.
 # Every figure and table goes to one folder, figures/manuscript, with both
 # Largemouth Bass release shares (55% and 90%) in the same figures. Each
 # simulation script still runs on its own.
@@ -28,8 +30,7 @@
 # the simulations go on.
 #
 # Outputs: the .rds files written by each simulation script, then the
-# figures and tables written by scripts/ms_figures.R and
-# scripts/supplementary_figures.R in figures/manuscript.
+# figures and tables written by scripts/ms_figures.R in figures/manuscript.
 
 # Work from the regSim folder: stay there if R is already in it, otherwise go
 # to Shiny/regSim in this computer's OneDrive folder. The OneDrive folder
@@ -165,17 +166,10 @@ for (i in seq_along(sim_scripts)) {
   }
 }
 
-# Sensitivity figures and tables, then the violin figures for each
-# sensitivity run (figures/manuscript/supplementary)
+# Sensitivity figures and tables (Figures S7 on). The per-run violin figures
+# (scripts/supplementary_figures.R) are not made here; run that script on its
+# own if you want them.
 run_figures("sensitivity")
-log_line("Started supplementary_figures.R")
-tryCatch({
-  source("scripts/supplementary_figures.R", local = new.env())
-  log_line("Finished supplementary_figures.R")
-}, error = function(e) {
-  log_line("supplementary_figures.R failed: ", conditionMessage(e))
-  message("\nsupplementary_figures.R failed: ", conditionMessage(e))
-})
 
 log_line("sim_everything.R finished in ",
          round(as.numeric(difftime(Sys.time(), started, units = "hours")), 2), " h")

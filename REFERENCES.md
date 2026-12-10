@@ -450,7 +450,11 @@ Maximum reproductive rate of fish at low population sizes. Canadian Journal
 of Fisheries and Aquatic Sciences 56:2404-2419.
 Google Scholar: https://scholar.google.com/scholar?q=Maximum%20reproductive%20rate%20of%20fish%20at%20low%20population%20sizes%20Myers%20Bowen%20Barrowman
 Why: median steepness with 20th and 80th percentiles by species (Table 1),
-cited in the app's steepness help.
+cited in the app's steepness help. The steepness 0.7 used for density-dependent
+recruitment in every species: Table 1 gives Walleye (2 populations) a median
+steepness of 0.67 (20th to 80th percentiles 0.57 to 0.76) and an expected
+lifetime reproductive rate of 9.5, which gives 9.5 / (4 + 9.5) = 0.70. Table 1
+has no centrarchids or catfishes.
 
 **Myers et al. 2008.** Myers, R., J. Taylor, M. Allen, and T.F. Bonvechio.
 2008. Temporal trends in voluntary release of largemouth bass. North
