@@ -1,18 +1,19 @@
 # Spawning before or after the year's harvest: effect on SPR.
 #
-# regSim counts each year's eggs from the population at the start of the year,
-# before that year's harvest, so fish harvested in a year still spawn that
-# year (spawning, then the harvest pulse, then natural deaths). This compares
-# that SPR with the SPR when the fish that die from fishing that year (harvest
-# and dead discards) do not spawn: eggs counted after the harvest pulse and
-# before natural deaths. Unfished eggs are the same either way.
+# regSim counted each year's eggs from the population at the start of the
+# year, before that year's harvest, so fish harvested in a year still spawned
+# that year. It now counts them after the harvest and dead discards and before
+# natural deaths, so the fish that die from fishing that year do not spawn.
+# This compares SPR under the two timings; the comparison is what the change
+# was decided on. Unfished eggs are the same either way.
 #
 # Settings follow the case-study scripts (main settings): growth CV 0.15,
 # capture spread 10% of the 50% capture length, Lorenzen natural mortality,
 # each preset's dome, every regulation, growth rate, catch rate (U0) and
-# release share. Runs are deterministic per-recruit calculations, which equal
-# regSim's deterministic SPR. Run from the repo root after installing this
-# branch. Writes analysis/spawn-timing/spr_spawn_timing.csv.
+# release share. Runs are deterministic per-recruit calculations; the
+# after-harvest column equals regSim's deterministic SPR. Run from the repo
+# root after installing this branch. Writes
+# analysis/spawn-timing/spr_spawn_timing.csv.
 
 suppressPackageStartupMessages(library(regSim))
 out_dir <- "analysis/spawn-timing"
