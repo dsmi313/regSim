@@ -95,7 +95,10 @@ get_species_preset <- function(species) {
       # Growth = moderate preset in growth_presets.R (median of 44 FishBase
       # records and the 74 Quist et al. 2003 Table A.1 populations)
       linf = 694, vbk = 0.262, t0 = -0.33, nat_mort = 0.382,
-      rec_cv = 1.1, amax = 15, ymax = 135, capsize = 300,
+      # Maximum age 14: median maximum age (13.5) of the walleye populations in
+      # Bozek et al. (2011, Fig. 7.8A; 132 of 135 drawn, range 4 to 31),
+      # analysis/release-max-age/release_max_age.R.
+      rec_cv = 1.1, amax = 14, ymax = 134, capsize = 300,
       # Fecundity is close to proportional to weight: median exponent 0.95
       # (0.947) over 9 study-years (Serns 1982, NAJFM 2:388-394; Reid 1985
       # thesis; Miller and Erb 2019, Red Lakes, the linear fits in their
@@ -219,9 +222,9 @@ get_species_preset <- function(species) {
       # as in growth_presets.R
       # Growth = moderate preset in growth_presets.R (median of the FishBase records)
       linf = 602, vbk = 0.167, t0 = -0.62, nat_mort = 0.288,
-      # Assumptions with no source found: recruitment CV 0.4, maximum age 24,
-      # 50% capture length 300 mm.
-      rec_cv = 0.4, amax = 24, ymax = 144, capsize = 300,
+      # Assumptions with no source found: recruitment CV 0.4 (a value is
+      # needed), maximum age 20 (source being sought), 50% capture length 300 mm.
+      rec_cv = 0.4, amax = 20, ymax = 140, capsize = 300,
       # Helm (1975, Iowa Fish. Res. Tech. Ser. 75-1; 277 fish): ova = 5,238 +
       # 3,356 W (lb), a power exponent of 0.61 over 0.55-12.5 lb; FishBase
       # Monongahela River length exponent 2.2645 / 3.294 = 0.69; median 0.65.
@@ -247,7 +250,7 @@ get_species_preset <- function(species) {
       # Maximum age 25: the oldest of 9,650 otolith-aged Blue Catfish in
       # Virginia tidal rivers (Hilling et al. 2018, J. Southeast. Assoc. Fish
       # Wildl. Agencies 5:30-38). Assumptions with no source found: recruitment
-      # CV 0.5, 50% capture length 300 mm.
+      # CV 0.5 (a value is needed), 50% capture length 300 mm.
       rec_cv = 0.5, amax = 25, ymax = 145, capsize = 300,
       # No Blue Catfish fecundity-size exponent found: borrowed from Channel
       # Catfish (0.65). eggs_per_kg = mean relative fecundity of 299 Blue
@@ -278,26 +281,31 @@ get_species_preset <- function(species) {
 # Largemouth Bass: Myers et al. (2008, NAJFM 28:428-433) creel release rates of
 # legal fish since 1998 run 0.43-0.58 (Toledo Bend) to 0.77-0.81 (Sam Rayburn)
 # and above 0.90 at slot-limit lakes; 0.55 is the default and 0.90 the high
-# release scenario. Crappie: TPWD survey reports give 3% (Sam Rayburn, June
-# 2022-May 2023 creel; Driscoll and Ashe 2023, Table 13) and 6% (Lake Fork,
-# 2020-2021 creel; Norman et al. 2022, Table 12) of legal crappie released.
-# Walleye: no published legal release rate was found; 10% follows TPWD creel
-# data (D. Smith) and the low voluntary release of a food fish (Fayram 2003,
-# NAJFM 23:619-624; Gaeta et al. 2013, NAJFM 33:606-614). Smallmouth Bass
-# uses the Largemouth Bass value and the catfishes the Walleye value.
+# release scenario. Crappie and catfishes: "Percent legal released" in TPWD
+# creel surveys (Fisheries Management Survey Reports for Sam Rayburn, Lake
+# Fork, Tawakoni, Livingston, Whitney, Belton, Meredith, Possum Kingdom and
+# Choke Canyon); each reservoir's value is the median of its creel periods and
+# the default is the median across reservoirs, rounded to the app's 5% steps
+# (analysis/release-max-age/release_max_age.R). Crappie: 9 reservoirs, median
+# 8%, so 0.10. Channel Catfish: 9 reservoirs, median 24%, so 0.25. Blue
+# Catfish: 7 reservoirs, median 6.3%, so 0.05. Tables for Blue and Channel
+# Catfish combined count toward both. Walleye: 10%, the low voluntary release
+# of a food fish (Fayram 2003, NAJFM 23:619-624; Gaeta et al. 2013, NAJFM
+# 33:606-614). Smallmouth Bass uses the Largemouth Bass value.
 release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
                      lmb_north = 0.55, lmb_south = 0.55, smb = 0.55,
-                     channel_catfish = 0.10, blue_catfish = 0.10)
+                     channel_catfish = 0.25, blue_catfish = 0.05)
 
 # Default capture rate U0, set so the exploitation rate U = U0 x (1 -
 # release_legal) is the low scenario of each case-study script. Crappie: 0.34,
 # the low exploitation scenario of Smith et al. (2025, Table 1). Walleye: U =
 # 0.15 (scripts/walleye_sim.R), 0.15 / 0.90 = 0.167. Largemouth Bass: U = 0.10
 # (scripts/lmb_sim.R), 0.10 / 0.45 = 0.222. Smallmouth Bass uses the
-# Largemouth Bass value and the catfishes the Walleye value.
+# Largemouth Bass value. Catfishes use the Walleye low exploitation rate, U =
+# 0.15: Channel Catfish 0.15 / 0.75 = 0.20, Blue Catfish 0.15 / 0.95 = 0.16.
 u0_default <- c(white_crappie = 0.34, black_crappie = 0.34, walleye = 0.167,
                 lmb_north = 0.222, lmb_south = 0.222, smb = 0.222,
-                channel_catfish = 0.167, blue_catfish = 0.167)
+                channel_catfish = 0.20, blue_catfish = 0.16)
 
 # Default discard mortality. Crappie: 4 of 43 White Crappie died within 72 h
 # (9.3%; Muoneke 1992, Aquac. Fish. Manage. 23:87-93, Table 1). Walleye: 0.10,

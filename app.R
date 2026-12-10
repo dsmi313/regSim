@@ -151,7 +151,7 @@ ui <- fluidPage(
       numericInput("t0", "t0:", value = 0.197, min = -3.0, max = 2.0, step = 0.001),
       
       numericInput("growth_cv", "Growth CV (length at age):", value = 0.15, min = 0.0, max = 1.0, step = 0.05),
-      helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
+      helpText(tags$small(tags$em("Coefficient of variation in length at age (default 0.15, based on Texas crappie length-at-age data; 0 = deterministic). The SD of length at each age is CV times the mean length at that age, so absolute spread grows with age and some fish grow past Linf. Higher values produce more overlapping size modes in the length-frequency distribution; lower values produce clearly delineated year-class modes. Adjust to match length at age in your observed data."))),
       fileInput("growth_file", "Fit growth from your fish (CSV):", accept = c(".csv", "text/csv")),
       helpText(tags$small(tags$em("Columns age and length (mm), plus weight (g) for the weight-length fit. Growth is fitted with FSA::findGrowthStarts() and FSA::makeGrowthFun(), as in the rFAMS growth article; the growth CV is the spread of lengths around the fitted curve."))),
       uiOutput("erie_example_ui"),
