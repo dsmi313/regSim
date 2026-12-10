@@ -20,6 +20,8 @@
   and skips the SPR above 1.0 check when recruitment varies, since SPR can
   then top 1.0 by chance. The recruitment help says egg production, which
   the stock-recruitment curves use, not spawning stock biomass.
+* The app sets parameter symbols in italics (U₀, U, M, K, L∞, t₀, R₀, h, τ,
+  and the FAMS rates), including in the Results Summary.
 * `install_packages.R --dev` installs FSA and rFAMS, which the app needs;
   the test setup finds the package from `tests/testthat`; and the README
   lists the current figure files.
