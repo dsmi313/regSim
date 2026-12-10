@@ -22,7 +22,7 @@
 #   C10_recruitment.png         rFAMS dynamic pool model: by year
 #   C11_catch.png               rFAMS ggplot2 introduction: harvest and deaths
 #   C12_regulation_change.png   added: regulation change part way through
-#   C13_stock_recruitment.png   added: Ricker beside Beverton-Holt
+#   C13_stock_recruitment.png   added: Beverton-Holt recruitment, h 0.7
 #   C14_release.png             added: voluntary release of legal fish
 #   C15_release_big_fish.png    added: release of memorable-size fish only
 #   C16_m_estimates.png         rFAMS est_natmort: every FSA::metaM() method for
