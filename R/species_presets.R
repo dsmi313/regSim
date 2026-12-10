@@ -15,8 +15,8 @@
 #' PSDlit gives the Gabelhouse (1984) metric lengths.
 #'
 #' \code{release_legal} is the default share of legal fish caught that anglers
-#' release voluntarily (0.10 crappie, Walleye and the catfishes, 0.55 black
-#' bass); with it, \code{U} is the share of
+#' release voluntarily (0.10 crappie and Walleye, 0.25 Channel Catfish, 0.05
+#' Blue Catfish, 0.55 black bass); with it, \code{U} is the share of
 #' fully vulnerable fish caught and effective exploitation is about
 #' \code{U * (1 - release_legal)}. \code{exploitation} is the default capture
 #' rate U0 (each species' low scenario) and \code{dismort} the default discard
@@ -298,9 +298,10 @@ get_species_preset <- function(species) {
 # (analysis/release-max-age/release_max_age.R). Crappie: 9 reservoirs, median
 # 8%, so 0.10. Channel Catfish: 9 reservoirs, median 24%, so 0.25. Blue
 # Catfish: 7 reservoirs, median 6.3%, so 0.05. Tables for Blue and Channel
-# Catfish combined count toward both. Walleye: 10%, the low voluntary release
-# of a food fish (Fayram 2003, NAJFM 23:619-624; Gaeta et al. 2013, NAJFM
-# 33:606-614). Smallmouth Bass uses the Largemouth Bass value.
+# Catfish combined count toward both. Walleye: no published legal release rate,
+# so it borrows the conservative crappie value (0.10) from another
+# harvest-oriented fishery; Walleye are kept as food fish (Fayram 2003, NAJFM
+# 23:619-624; Gaeta et al. 2013, NAJFM 33:606-614). Smallmouth Bass uses the Largemouth Bass value.
 release_default <- c(white_crappie = 0.10, black_crappie = 0.10, walleye = 0.10,
                      lmb_north = 0.55, lmb_south = 0.55, smb = 0.55,
                      channel_catfish = 0.25, blue_catfish = 0.05)

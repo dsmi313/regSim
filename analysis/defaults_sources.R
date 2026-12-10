@@ -197,8 +197,8 @@ for (k in names(species)) {
   tp_med <- if (!is.null(tp)) sprintf("Each reservoir's median percent of legal fish released, then the median across reservoirs: %.1f%%, rounded to the app's 5%% steps.", tp$median_pct)
   rel <- switch(k,
     white_crappie = , black_crappie = c("Derived", tp_txt, tp_med, "Yes"),
-    walleye = c("Assumption", "Fayram 2003; Gaeta et al. 2013; TPWD creel data (D. Smith)",
-                sprintf("No published legal release rate found; Walleye is a food fish with low voluntary release. Not used: the one Texas reservoir with Walleye creel tables found (Lake Meredith, median %.0f%% over %d surveys) does not reflect Walleye across their range.", tp$median_pct, tp$n_creels), "Yes"),
+    walleye = c("Borrowed", "Crappie value (TPWD creel surveys); Fayram 2003; Gaeta et al. 2013",
+                sprintf("No published legal release rate found, so Walleye borrows the conservative crappie value from another harvest-oriented fishery; Walleye are kept as food fish (Fayram; Gaeta et al.). Not used: the one Texas reservoir with Walleye creel tables found (Lake Meredith, median %.0f%% over %d surveys) does not reflect Walleye across their range.", tp$median_pct, tp$n_creels), "Yes"),
     lmb_north = , lmb_south = c("Derived", "Myers et al. 2008", "Legal release since 1998: 0.43-0.58 (Toledo Bend) and 0.77-0.81 (Sam Rayburn); above 0.90 at slot-limit lakes. 0.90 is the high-release scenario.", "Yes"),
     smb = c("Borrowed", "Myers et al. 2008 (Largemouth Bass)",
             sprintf("Largemouth Bass value. Not used: the one Texas Smallmouth Bass creel table found (Belton, %d survey) had %.0f%% released.", tp$n_creels, tp$median_pct), "Yes"),

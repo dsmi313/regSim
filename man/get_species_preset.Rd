@@ -19,8 +19,8 @@ Stock, quality, preferred, memorable and trophy lengths (\code{stock_size},
 PSDlit gives the Gabelhouse (1984) metric lengths.
 
 \code{release_legal} is the default share of legal fish caught that anglers
-release voluntarily (0.10 crappie, Walleye and the catfishes, 0.55 black
-bass); with it, \code{U} is the share of
+release voluntarily (0.10 crappie and Walleye, 0.25 Channel Catfish, 0.05
+Blue Catfish, 0.55 black bass); with it, \code{U} is the share of
 fully vulnerable fish caught and effective exploitation is about
 \code{U * (1 - release_legal)}. \code{exploitation} is the default capture
 rate U0 (each species' low scenario) and \code{dismort} the default discard
