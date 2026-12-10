@@ -1,5 +1,15 @@
 # regSim 0.2.0
 
+* Fishing deaths are additive: each year the share of fish killed by fishing
+  is harvest plus dead discards, U x Vharv + (U₀ x Vcap - U x Vharv) x D,
+  since a fish is caught at most once a year and is either kept or released.
+  The survival terms were multiplied before (the form of Allen et al. 2009,
+  Eq. 6), which undercounted fishing deaths by harvest x dead discards and
+  disagreed with the dead discards output (DPR). Results change slightly:
+  little at the default settings, most with high capture rates, voluntary
+  release and discard mortality together.
+* Compare Scenarios labels a maximum length limit as a maximum (12" max); it
+  showed the minimum length.
 * The app writes the capture rate as U₀ (U with subscript 0) in every
   label, help text, table, and plot.
 * App text corrections from a citation review: weight-length coefficients

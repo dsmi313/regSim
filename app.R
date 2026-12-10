@@ -1796,6 +1796,10 @@ server <- function(input, output, session) {
       Slot_type = ifelse(input$enable_slot, input$slot_type, NA),
       Slot_upper_mm = ifelse(input$enable_slot, input$slot_upper, NA),
       Slot_upper_inches = ifelse(input$enable_slot, round(input$slot_upper / 25.4, 1), NA),
+      # A maximum length limit applies only without a slot (the slot wins)
+      Max_enabled = isTRUE(input$enable_max_limit) && !isTRUE(input$enable_slot),
+      Max_inches = if (isTRUE(input$enable_max_limit) && !isTRUE(input$enable_slot))
+        round(input$max_harvest_size / 25.4, 1) else NA_real_,
       YPR_mean = mean(results$YPR, na.rm = TRUE),
       YPR_sd = sd(results$YPR, na.rm = TRUE),
       SPR_mean = mean(results$SPR, na.rm = TRUE),
@@ -1857,6 +1861,12 @@ server <- function(input, output, session) {
                       slot_label,
                       scenarios$MLL_inches[i],
                       scenarios$Slot_upper_inches[i],
+                      scenarios$Linf[i],
+                      scenarios$K[i]))
+        } else if (isTRUE(scenarios$Max_enabled[i])) {
+          cat(sprintf("   U₀=%.2f%%, max %.1f\", L∞=%.0f, K=%.3f\n",
+                      scenarios$Exploitation[i] * 100,
+                      scenarios$Max_inches[i],
                       scenarios$Linf[i],
                       scenarios$K[i]))
         } else {
@@ -1992,7 +2002,9 @@ server <- function(input, output, session) {
                                  ifelse(Slot_type == "harvest",
                                         paste0("keep ", MLL_inches, "-", Slot_upper_inches, "\""),
                                         paste0("protect ", MLL_inches, "-", Slot_upper_inches, "\"")),
-                                 paste0(MLL_inches, "\" min"))) %>%
+                                 ifelse(Max_enabled %in% TRUE,
+                                        paste0(Max_inches, "\" max"),
+                                        paste0(MLL_inches, "\" min")))) %>%
       select(Scenario, Exploitation, any_of(c("Release", "Ueff_mean")), Regulation, Linf, K,
              YPR_mean, SPR_mean, BB0_mean, PSD_mean, PSDM_mean, QPR_mean, MPR_mean, TPR_mean,
              any_of(c("Memorable_years", "Trophy_years"))) %>%

@@ -655,9 +655,11 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   }
 
   # --- Fishing mortality derived quantities -----------------------------------
+  # A fish is caught at most once a year and is either harvested or released,
+  # so the share killed by fishing is harvest plus dead discards (additive).
   F_bins            <- Vulharv_bins * U
   Release_mort_bins <- (Vulcap_bins - Vulharv_bins) * U * DisMort
-  Survival_bins     <- S_bins * (1 - F_bins) * (1 - Release_mort_bins)
+  Survival_bins     <- S_bins * (1 - F_bins - Release_mort_bins)
 
   sigmaR       <- sqrt(log(rec_cv ^ 2 + 1))
   burnin_years <- min(Ymax, Amax + 20)
@@ -725,7 +727,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                  harvest_weight_bins = harvest_weight_bins,
                  harvest_number_bins = harvest_number_bins,
                  catch_number_bins = catch_number_bins)
-    Surv2 <- S_bins * (1 - Vulharv2 * U2) * (1 - (Vulcap2 - Vulharv2) * U2 * DisMort2)
+    Surv2 <- S_bins * (1 - Vulharv2 * U2 - (Vulcap2 - Vulharv2) * U2 * DisMort2)
     reg2 <- list(Survival_bins = Surv2,
                  Survival_mat = matrix(Surv2, nrow = Amax, ncol = L_bins, byrow = TRUE),
                  harvest_weight_bins = Wt_bins * Vulharv2 * U2,
