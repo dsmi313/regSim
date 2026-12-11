@@ -33,3 +33,11 @@ if (!dev_mode) {
   }
   message("Done. Launch the app with: shiny::runApp(\"app.R\")")
 }
+
+# regSim needs FSA 0.10.0 or later (psdVal() gained group = in 0.10.0).
+# Installing regSim does not update an FSA that is already installed, so
+# update an older one here.
+if (utils::packageVersion("FSA") < "0.10.0") {
+  message("Updating FSA to 0.10.0 or later, which regSim needs...")
+  install.packages("FSA", repos = "https://cloud.r-project.org")
+}

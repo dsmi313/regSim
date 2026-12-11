@@ -12,6 +12,22 @@
 #   regsim.nsim     replicates per combination (default: the script's own
 #                   value, 10,000; set a small number for a quick test run)
 
+# regSim needs FSA 0.10.0 or later, where psdVal() gained group =; an older
+# FSA stops the runs with "unused argument (group = group)". Update it before
+# anything loads it. system.file() and packageVersion() check the installed
+# copy without loading it.
+if (!nzchar(system.file(package = "FSA")) ||
+    utils::packageVersion("FSA") < "0.10.0") {
+  if ("FSA" %in% loadedNamespaces())
+    stop("FSA is older than 0.10.0 and already loaded. Restart R, run ",
+         "install.packages(\"FSA\"), and run the script again.")
+  message("Updating FSA to 0.10.0 or later, which regSim needs...")
+  install.packages("FSA", repos = "https://cloud.r-project.org")
+  if (utils::packageVersion("FSA") < "0.10.0")
+    stop("FSA could not be updated to 0.10.0 or later. Run ",
+         "install.packages(\"FSA\") and check its messages.")
+}
+
 library(future.apply)
 library(progressr)
 
