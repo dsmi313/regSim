@@ -1,5 +1,12 @@
 # regSim 0.2.0
 
+* The simulation scripts (`scripts/sim_setup.R`) and `install_packages.R`
+  update FSA when the installed copy is older than 0.10.0, which regSim
+  needs (`FSA::psdVal()` gained `group =` in 0.10.0). Installing regSim with
+  `remotes::install_github(upgrade = FALSE)` does not update FSA, and an old
+  copy stopped the runs with "unused argument (group = group)".
+  `psd_lengths()` now says which FSA version is needed instead.
+
 * Eggs are counted after the year's harvest and dead discards: fish spawn
   after fishing and before natural deaths, so SPR, egg production
   (`all_EggProd`), and the egg production behind density-dependent

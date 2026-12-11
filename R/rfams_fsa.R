@@ -120,6 +120,12 @@ psd_lengths <- function(species, group = NULL) {
       any(FSA::PSDlit$species == m[2] & FSA::PSDlit$group %in% m[3])) {
     species <- m[2]; group <- m[3]
   }
+  # psdVal() gained group = in FSA 0.10.0; say so plainly instead of
+  # "unused argument (group = group)"
+  if (utils::packageVersion("FSA") < "0.10.0")
+    stop("regSim needs FSA 0.10.0 or later (installed: ",
+         utils::packageVersion("FSA"), "). Run install.packages(\"FSA\"), ",
+         "restart R, and try again.", call. = FALSE)
   v <- FSA::psdVal(species, group = group, units = "mm", incl.zero = FALSE)
   out <- v[c("stock", "quality", "preferred", "memorable", "trophy")]
   stats::setNames(as.numeric(out), paste0(names(out), "_size"))
