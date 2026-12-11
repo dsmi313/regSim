@@ -74,6 +74,7 @@ species_runs <- list(
     reg("Harvest slot 406-559 mm", 406, "harvest", 559, DisMort = 0.10))),
   lmb_south = list(dome = FALSE, regs = rbind(           # lmb_sim.R
     reg("No regulation", DisMort = 0.05),
+    reg("No regulation, D = 0.30", DisMort = 0.30),
     reg("Min. 305 mm, D = 0.05", 305, DisMort = 0.05),
     reg("Min. 305 mm, D = 0.30", 305, DisMort = 0.30),
     reg("Protected slot 305-508 mm, D = 0.05", 305, "protective", 508, DisMort = 0.05),
