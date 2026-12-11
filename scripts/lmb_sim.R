@@ -102,13 +102,16 @@ nsim <- sim_nsim(10000L)
 set.seed(2026)
 
 # ── Regulation scenario parameters ───────────────────────────────────────────
-# No regulation, a 305-mm minimum, and a 305-508 mm protected slot. The
-# minimum and the slot each run at low and high discard mortality to test
-# Allen, Walters, and Myers (2008): discard mortality of 0.3 or higher could
-# negate the benefit of lower exploitation.
+# No regulation, a 305-mm minimum, and a 305-508 mm protected slot, each run
+# at low and high discard mortality to test Allen, Walters, and Myers (2008):
+# discard mortality of 0.3 or higher could negate the benefit of lower
+# exploitation.
 
-# Scenario 1: No regulation. Every fish caught can be harvested, so nothing is
-# released and discard mortality has no effect; run once.
+# Scenario 1: No regulation, low discard mortality. Every fish caught can be
+# harvested, but anglers still release 55% or 90% of them voluntarily, and
+# those fish die at the discard mortality rate. Scenario 6 runs it at the high
+# rate, so each regulation can be compared with no regulation at the same
+# discard mortality.
 scen1_name        <- "No regulation"
 scen1_Harvlim     <- 0
 scen1_enable_slot <- FALSE
@@ -150,14 +153,22 @@ scen5_slot_type   <- "protective"
 scen5_slot_upper  <- 508
 scen5_DisMort     <- 0.30   # threshold in Allen, Walters, and Myers 2008
 
+# Scenario 6: No regulation, high discard mortality
+scen6_name        <- "No regulation, D = 0.30"
+scen6_Harvlim     <- 0
+scen6_enable_slot <- FALSE
+scen6_slot_type   <- "harvest"
+scen6_slot_upper  <- NA_real_
+scen6_DisMort     <- 0.30   # threshold in Allen, Walters, and Myers 2008
+
 # ── Scenario table ────────────────────────────────────────────────────────────
 scen_params <- data.frame(
-  scenario    = c(scen1_name,        scen2_name,        scen3_name,        scen4_name,        scen5_name),
-  Harvlim     = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim,     scen5_Harvlim),
-  enable_slot = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot, scen5_enable_slot),
-  slot_type   = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type,   scen5_slot_type),
-  slot_upper  = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper,  scen5_slot_upper),
-  DisMort     = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort,     scen5_DisMort),
+  scenario    = c(scen1_name,        scen2_name,        scen3_name,        scen4_name,        scen5_name,        scen6_name),
+  Harvlim     = c(scen1_Harvlim,     scen2_Harvlim,     scen3_Harvlim,     scen4_Harvlim,     scen5_Harvlim,     scen6_Harvlim),
+  enable_slot = c(scen1_enable_slot, scen2_enable_slot, scen3_enable_slot, scen4_enable_slot, scen5_enable_slot, scen6_enable_slot),
+  slot_type   = c(scen1_slot_type,   scen2_slot_type,   scen3_slot_type,   scen4_slot_type,   scen5_slot_type,   scen6_slot_type),
+  slot_upper  = c(scen1_slot_upper,  scen2_slot_upper,  scen3_slot_upper,  scen4_slot_upper,  scen5_slot_upper,  scen6_slot_upper),
+  DisMort     = c(scen1_DisMort,     scen2_DisMort,     scen3_DisMort,     scen4_DisMort,     scen5_DisMort,     scen6_DisMort),
   stringsAsFactors = FALSE
 )
 
