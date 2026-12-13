@@ -91,17 +91,16 @@ set.seed(2026)
 # they reach memorable length (300 mm). Every scenario uses 9% release
 # mortality (Smith et al. 2025).
 
-# Scenario 1: Maximum length limit 305 mm (12 in.), no minimum.
-# All fish up to 12 in. may be harvested; fish over 12 in. must be released.
-# Illustrates growth overfishing: large fecund fish are protected, but
-# removing fish before they reach full size suppresses YPR and egg production.
-scen1_name        <- "Max. 305 mm"
-scen1_Harvlim     <- 0
+# Scenario 1: Minimum length limit 305 mm (12 in.), as Mississippi uses on
+# its flood-control reservoirs. Fish reach memorable length (300 mm) before
+# they can be harvested.
+scen1_name        <- "Min. 305 mm"
+scen1_Harvlim     <- 305
 scen1_enable_slot <- FALSE
 scen1_slot_type   <- "harvest"   # slot args are ignored when enable_slot=FALSE
 scen1_slot_upper  <- NA_real_
-scen1_enable_max  <- TRUE
-scen1_max_size    <- 305
+scen1_enable_max  <- FALSE
+scen1_max_size    <- NA_real_
 scen1_DisMort     <- 0.09        # 9% release mortality (Smith et al. 2025)
 
 # Scenario 2: No regulation.

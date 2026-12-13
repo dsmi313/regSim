@@ -17,9 +17,7 @@
 #
 # Yield and the per-recruit counts (YPR, QPR, MPR, TPR and the other
 # per-recruit outputs) are per unfished recruit (Ro), as regSim reports
-# them. Results saved by earlier versions are converted as they are read
-# (to_per_R0() in figure_functions.R); without density-dependent recruitment
-# and with constant recruitment nothing changes.
+# them.
 #
 # Inputs:
 #   scripts/deterministic_grid.rds          (deterministic_grid.R)
@@ -35,9 +33,11 @@
 #   Fig1.png    maturity, eggs per female and natural mortality by length,
 #               and the lengths each regulation leaves open to harvest
 #   Fig2.png    SPR against yield per recruit
-#   Fig3.png    Walleye eggs by length and mega-spawners
+#   Fig3.png    Walleye regulations clear of recruitment overfishing at U = 30%
+#               (stochastic runs; drawn after the violin figures)
 #   Fig4.png    change from no regulation
-#   Fig5.png    Largemouth Bass gains over no regulation, 55% and 90% release
+#   Fig5.png    Largemouth Bass: what a regulation adds and what release
+#               deaths cost (stochastic runs; drawn after the violin figures)
 #   Fig6.png    White Crappie memorable and trophy fish against years open to
 #               harvest
 #   Fig7.png    probability SPR < 30% (stochastic runs)
@@ -145,16 +145,10 @@ save_fig <- function(p, file, width, height) {
 # ── Main text, Figures 1 to 6 (deterministic runs) ──────────────────────────
 if (make_main) {
   grid <- readRDS("scripts/deterministic_grid.rds")
-  grid$results  <- drop_retired_walleye(grid$results)
-  grid$exposure <- drop_retired_walleye(grid$exposure)
-  grid$walleye  <- drop_retired_walleye(grid$walleye, "walleye")
-  grid$profile  <- drop_retired_walleye(grid$profile, "walleye")
-  res <- to_per_R0(grid$results, Ro = 1000)   # Ro of deterministic_grid.R
+  res <- grid$results
   save_fig(fig_inputs(),                     "Fig1.png", 11, 10.2)
   save_fig(fig_tradeoff(res),                "Fig2.png",  7, 8.2)
-  save_fig(fig_walleye_eggs(grid),           "Fig3.png",  9, 10)
   save_fig(fig_change(res),                  "Fig4.png",  9, 11)
-  save_fig(fig_lmb_discard(res),             "Fig5.png",  9, 13.5)
   save_fig(fig_exposure(res, grid$exposure), "Fig6.png",  9, 6.9)
   # Kept for Figure S21 (made with the stochastic runs below): the numbers
   # with no fishing and the years open to harvest
@@ -194,8 +188,7 @@ for (sp in fig_species) {
   main_summary[[sp]] <- summarise_results(d, "Main")   # every growth CV, for the tables
   # Growth CV 0.10 and 0.20 rows, kept only for the risk figures (S18 to S20)
   risk_cv[[sp]] <- d[d$growth_cv != main_cv, c(risk_cols, "growth_cv")]
-  d <- d |> dplyr::filter(growth_cv == main_cv) |>
-    mutate(scenario = short_scenario(scenario))
+  d <- d |> dplyr::filter(growth_cv == main_cv)
   # Largemouth Bass: 55% and 90% release side by side in one figure
   n_sets <- nrow(blocks_in(d))
   for (metrics in figure_sets) {
@@ -204,6 +197,10 @@ for (sp in fig_species) {
     if (make_main)
       save_fig(make_violin_figure(d, sp, metrics), sprintf("FigS%d.png", s_num), size[1], size[2])
   }
+  if (sp == "lmb_south" && make_main)
+    save_fig(fig_lmb_levers(summarise_results(d, "Main")), "Fig5.png", 7, 6.35)
+  if (sp == "walleye" && make_main)
+    save_fig(fig_walleye_safe(d), "Fig3.png", 6, 6.2)
   risk_sims[[sp]] <- d[risk_cols]
   mids <- vapply(blocks_in(d)$release[blocks_in(d)$species == sp],
                  function(r) block_targets(sp, r)[2], 0)
@@ -228,7 +225,7 @@ if (make_sens) {
 # ── Supplement, Figures S7 to S17 (deterministic sensitivity runs) ─────────
 # The curves are split in two: biological inputs (M, growth CV), then capture
 # and density dependence. Width follows the number of columns.
-det_sens <- to_per_R0(readRDS("scripts/deterministic_sensitivity.rds"), Ro = 1000)
+det_sens <- readRDS("scripts/deterministic_sensitivity.rds")
 curve_sets <- list(c("M_multiplier 0.75", "M_multiplier 1.25", "Growth CV 0.10", "Growth CV 0.20"),
                    c("capture_multiplier 0.75", "capture_multiplier 1.25", "No dome",
                      "DD recruitment", "DD growth"))
@@ -263,18 +260,19 @@ for (f in c("scripts/crappie_sim_results.rds", "scripts/walleye_sim_results.rds"
   risk_prob[[f]] <- mutate(spr_risk_prob(d[risk_cols]), setting = "No dome")
   rm(d)
 }
-sens <- read_results("scripts/sensitivity_results.rds")
+f <- "scripts/sensitivity_results.rds"
+sens <- read_results(f)
 cat(sprintf("Read %d sensitivity runs from %s (saved %s)\n",
-            length(unique(sens$sensitivity)), normalizePath("scripts/sensitivity_results.rds"),
-            format(file.mtime("scripts/sensitivity_results.rds"), "%Y-%m-%d %H:%M")))
+            length(unique(sens$sensitivity)), normalizePath(f),
+            format(file.mtime(f), "%Y-%m-%d %H:%M")))
 # Every run, for the tables, in one grouped pass
 sens_summary <- summarise_results(sens, sens$sensitivity)
 sens <- sens[sens$sensitivity %in% names(sens_setting_labels), c(risk_cols, "sensitivity")]
-risk_prob[["sens"]] <- sens |> group_by(setting = sensitivity) |>
+risk_prob[["sensitivity"]] <- sens |> group_by(setting = sensitivity) |>
   group_modify(\(d, k) spr_risk_prob(d)) |> ungroup()
 rm(sens)
 invisible(gc())
-risk_prob <- bind_rows(risk_prob) |> mutate(scenario = short_scenario(scenario))
+risk_prob <- bind_rows(risk_prob)
 for (g in growth_levels) {
   s_num <- s_num + 1
   save_fig(fig_spr_risk_settings(risk_prob, g), sprintf("FigS%d.png", s_num), 11, 8.5)
@@ -288,8 +286,7 @@ all_summary <- bind_rows(main_summary, nodome_summary, sens_summary) |>
   mutate(analysis = ifelse(analysis == "Main" & growth_cv != main_cv,
                            paste("Growth CV", format(growth_cv, nsmall = 2)),
                            analysis),
-         species  = species_name[species],
-         scenario = short_scenario(scenario)) |>
+         species  = species_name[species]) |>
   arrange(species, analysis, scenario, growth_preset, U)
 
 all_summary |>

@@ -1,5 +1,32 @@
 # regSim 0.2.0
 
+* White Crappie: a 305-mm (12-in.) minimum length limit replaces the 305-mm
+  maximum length limit in every case-study script. No agency has used a
+  maximum length limit for crappie; Mississippi uses a 12-in. minimum on its
+  flood-control reservoirs.
+
+* Manuscript figures: Figure 3 is now the Walleye regulations that keep SPR
+  above 30% at U = 30% (violins with means and 2.5 to 97.5 percentiles, log
+  YPR axis), and Figure 5 is the Largemouth Bass "levers" figure: what each
+  regulation adds over no regulation at each discard mortality, and what
+  raising D from 0.05 to 0.30 costs, in SPR and memorable fish. Figure 6
+  draws see-through points, nudged slightly where they would cover each
+  other. `scripts/sim_everything.R` now also makes the per-run supplementary
+  figures.
+
+* Cleanup: removed `scripts/plot_simulations.R` and `scripts/run_scenarios.R`,
+  which nothing used, and the figure code that converted results saved by
+  earlier versions (`to_per_R0()`, `short_scenario()`, the `Prop` column).
+  Every regulation is in the main scripts, so `sim_everything.R` makes every
+  result, figure, and table.
+
+* Largemouth Bass no regulation at discard mortality 0.30 is in every run:
+  `scripts/sensitivity_runs.R` now has it too (#115 added it to `lmb_sim.R`
+  and the deterministic scripts), and the figures compare each regulation at
+  D = 0.30 with no regulation at D = 0.30 (Figures 4 and 5 and the
+  sensitivity overview), draw it gray and dashed, and give each bass
+  regulation one point shape, filled at D = 0.05 and open at D = 0.30.
+
 * The simulation scripts (`scripts/sim_setup.R`) and `install_packages.R`
   update FSA when the installed copy is older than 0.10.0, which regSim
   needs (`FSA::psdVal()` gained `group =` in 0.10.0). Installing regSim with

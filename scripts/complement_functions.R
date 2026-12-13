@@ -360,8 +360,9 @@ iso_grids <- function(nsim_risk = 300) {
   list(det = det, risk = risk)
 }
 fig_c_isopleths <- function(grids) {
-  studied <- data.frame(species = c("lmb_south", "walleye", "walleye", "white_crappie", "white_crappie"),
-                        min_length = c(305, 457, 508, 254, 279))
+  studied <- data.frame(species = c("lmb_south", "walleye", "walleye", "white_crappie", "white_crappie",
+                                    "white_crappie"),
+                        min_length = c(305, 457, 508, 254, 279, 305))
   det <- grids$det; risk <- grids$risk
   det <- do.call(rbind, lapply(split(det, det$species), function(x) {
     x$YPRrel <- 100 * x$YPR / max(x$YPR); x$MPRrel <- 100 * x$MPR / max(x$MPR); x }))
@@ -560,7 +561,7 @@ fig_c_catch <- function() {
     white_crappie = list("No limit" = list(), "Min. 254 mm" = list(Harvlim = 254),
                          "Min. 279 mm" = list(Harvlim = 279),
                          "Slot 254-356 mm" = list(Harvlim = 254, slot_type = "harvest", slot_upper = 356),
-                         "Max. 305 mm" = list(max_size = 305)),
+                         "Min. 305 mm" = list(Harvlim = 305)),
     walleye = list("No limit" = list(), "Min. 457 mm" = list(Harvlim = 457),
                    "Min. 508 mm" = list(Harvlim = 508),
                    "Slot 356-457 mm" = list(Harvlim = 356, slot_type = "harvest", slot_upper = 457),

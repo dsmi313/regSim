@@ -61,7 +61,7 @@ reg <- function(scenario, Harvlim = 0, slot_type = NA_character_, slot_upper = N
   data.frame(scenario, Harvlim, slot_type, slot_upper, max_size, DisMort)
 species_runs <- list(
   white_crappie = list(dome = TRUE, regs = rbind(        # crappie_sim_dome.R
-    reg("Max. 305 mm", max_size = 305, DisMort = 0.09),
+    reg("Min. 305 mm", 305, DisMort = 0.09),
     reg("No regulation", DisMort = 0.09),
     reg("Harvest slot 254-356 mm", 254, "harvest", 356, DisMort = 0.09),
     reg("Min. 254 mm", 254, DisMort = 0.09),

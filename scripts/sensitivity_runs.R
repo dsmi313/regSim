@@ -70,14 +70,14 @@ set.seed(2026)
 
 # ── Scenario tables (copied from the main scripts) ───────────────────────────
 crappie_scen <- data.frame(
-  scenario         = c("Max. 305 mm", "No regulation", "Harvest slot 254-356 mm",
+  scenario         = c("Min. 305 mm", "No regulation", "Harvest slot 254-356 mm",
                        "Min. 254 mm", "Min. 279 mm"),
-  Harvlim          = c(0, 0, 254, 254, 279),
+  Harvlim          = c(305, 0, 254, 254, 279),
   enable_slot      = c(FALSE, FALSE, TRUE, FALSE, FALSE),
   slot_type        = c("harvest", "harvest", "harvest", "harvest", "harvest"),
   slot_upper       = c(NA_real_, NA_real_, 356, NA_real_, NA_real_),
-  enable_max_limit = c(TRUE, FALSE, FALSE, FALSE, FALSE),
-  max_harvest_size = c(305, NA_real_, NA_real_, NA_real_, NA_real_),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
   DisMort          = c(0.09, 0.09, 0.09, 0.09, 0.09),
   stringsAsFactors = FALSE
 )
@@ -101,18 +101,22 @@ walleye_U <- data.frame(U_label = c("Low", "Moderate", "High"),
                         U = c(0.15, 0.30, 0.50) / 0.9,
                         U_category = c("Low", "Moderate", "High"))
 
+# No regulation runs at both discard mortalities, as in lmb_sim.R: anglers
+# still release 55% or 90% of legal fish, and those fish die at the discard
+# mortality rate, so each regulation at D = 0.30 is compared with no
+# regulation at D = 0.30.
 lmb_scen <- data.frame(
-  scenario         = c("No regulation",
+  scenario         = c("No regulation", "No regulation, D = 0.30",
                        "Min. 305 mm, D = 0.05", "Min. 305 mm, D = 0.30",
                        "Protected slot 305-508 mm, D = 0.05",
                        "Protected slot 305-508 mm, D = 0.30"),
-  Harvlim          = c(0, 305, 305, 305, 305),
-  enable_slot      = c(FALSE, FALSE, FALSE, TRUE, TRUE),
-  slot_type        = c("harvest", "harvest", "harvest", "protective", "protective"),
-  slot_upper       = c(NA_real_, NA_real_, NA_real_, 508, 508),
-  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE),
-  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
-  DisMort          = c(0.05, 0.05, 0.30, 0.05, 0.30),
+  Harvlim          = c(0, 0, 305, 305, 305, 305),
+  enable_slot      = c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE),
+  slot_type        = c("harvest", "harvest", "harvest", "harvest", "protective", "protective"),
+  slot_upper       = c(NA_real_, NA_real_, NA_real_, NA_real_, 508, 508),
+  enable_max_limit = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE),
+  max_harvest_size = c(NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_),
+  DisMort          = c(0.05, 0.30, 0.05, 0.30, 0.05, 0.30),
   stringsAsFactors = FALSE
 )
 lmb_U <- data.frame(U_label = c("Low", "Moderate", "High"),

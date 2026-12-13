@@ -44,7 +44,6 @@ figs <- list(
   Fig1 = list(fig_inputs(), 11, 10.2),
   Fig2 = list(fig_tradeoff(syn), 7, 8.2),
   Fig4 = list(fig_change(syn), 9, 11),
-  Fig5 = list(fig_lmb_discard(syn), 9, 13.5),
   Fig7 = list(fig_spr_risk(reps), 9, spr_risk_height(reps)),
   FigS1 = c(list(make_violin_figure(dplyr::filter(reps, species == "lmb_south"), "lmb_south",
                                     c("SPR", "YPR"))), as.list(violin_size(3, 2, 2))),
@@ -60,17 +59,24 @@ for (f in names(figs))
 cat("Rendered", length(figs), "figures to", out, "\n")
 
 # Order in sim_everything.R, without running anything: the main figures come
-# right after lmb_sim.R and before the sensitivity simulations
+# right after lmb_sim.R and before the sensitivity simulations, and the
+# sensitivity figures come last, then the per-run supplementary figures. sim_everything.R skips scripts its log shows
+# finished, so it reads an empty log here; otherwise a finished project would
+# trace no simulations at all.
 e <- new.env(parent = globalenv()); calls <- character()
+old_log <- options(regsim.log = tempfile(fileext = ".log"))
 e$source <- function(file, local = FALSE) {
   if (file == "scripts/sim_setup.R") {
     e$log_line <- function(...) invisible(NULL)
   } else calls <<- c(calls, paste(file, getOption("regsim.figure_stage", "simulation")))
 }
-sys.source("scripts/sim_everything.R", envir = e)
+invisible(capture.output(sys.source("scripts/sim_everything.R", envir = e)))
+options(old_log)
 main_pos <- which(calls == "scripts/ms_figures.R main")
 stopifnot(length(main_pos) == 1L,
           main_pos == which(calls == "scripts/lmb_sim.R simulation") + 1L,
           main_pos < which(calls == "scripts/deterministic_sensitivity.R simulation"),
-          tail(calls, 2)[1] == "scripts/ms_figures.R sensitivity")
+          length(which(calls == "scripts/lmb_sim.R simulation")) == 1L,
+          identical(tail(calls, 2), c("scripts/ms_figures.R sensitivity",
+                                      "scripts/supplementary_figures.R simulation")))
 cat("sim_everything.R makes the main figures before the sensitivity runs.\n")

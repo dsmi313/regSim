@@ -11,8 +11,7 @@
 #   scripts/lmb_sim_results.rds      main results (growth CV 0.10 and 0.20 rows)
 #   scripts/crappie_sim_results.rds, scripts/walleye_sim_results.rds
 #                                    no-dome runs
-#   scripts/sensitivity_results.rds  fixed M, fecundity exponent 1.0, Walleye
-#                                    dome 560-620 mm, largemouth bass dome
+#   scripts/sensitivity_results.rds  every run in sensitivity_runs.R
 #
 # Outputs (folder figures/manuscript/supplementary):
 #   <sensitivity>_<species>_spr_ypr.png     SPR and YPR, and PSD, MPR and
@@ -49,7 +48,6 @@ index <- list()
 # sensitivity run, recorded in the index.
 save_supp <- function(df, species_key, sensitivity) {
   cfg     <- species_figs[[species_key]]
-  df      <- mutate(df, scenario = short_scenario(scenario))
   growths <- intersect(growth_levels, unique(df$growth_preset))
   n_sets  <- nrow(blocks_in(df))
   for (metrics in figure_sets) {
@@ -69,7 +67,6 @@ save_supp <- function(df, species_key, sensitivity) {
 # Probability SPR < 30% grid for one sensitivity run, every species in it
 risk_cols <- c("species", "scenario", "growth_preset", "U", "Ueff", "release_legal", "SPR")
 save_risk <- function(df, sensitivity) {
-  df <- mutate(df, scenario = short_scenario(scenario))
   f  <- sprintf("%s_spr_risk.png", slug(sensitivity))
   ggsave(file.path(supp_dir, f), fig_spr_risk(df), width = 9,
          height = spr_risk_height(df), dpi = 300, bg = "white")
@@ -114,6 +111,7 @@ for (s in unique(sens$sensitivity)) {
     save_supp(dplyr::filter(sens, sensitivity == s, species == sp), sp, s)
   save_risk(dplyr::filter(sens, sensitivity == s), s)
 }
+rm(sens)
 
 write.csv(bind_rows(index), file.path(supp_dir, "figure_index.csv"), row.names = FALSE)
 cat(sprintf("Saved %d figures and figure_index.csv to '%s'\n", length(index), supp_dir))

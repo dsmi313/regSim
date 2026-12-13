@@ -60,20 +60,14 @@ Largemouth Bass rows. The dashed horizontal line marks 30% SPR. Curves and
 circles are at their model values; where regulations give nearly the same
 tradeoff their curves overlap.
 
-**Figure 3.** [Fig3.png] Walleye egg production under each regulation at
-slow, moderate and fast growth. (A) Eggs per recruit in each 10-mm length
-class (thousands), unfished (gray) and at U = 30% (lines). The dotted line
-marks L50 (451 mm) and the shaded area the lengths of mega-spawners, fish at
-least 10% longer than the optimum length (Lopt, the length at which an
-unfished cohort's biomass peaks; Froese 2004). The bars beneath, on the same
-length axis, are the lengths each regulation leaves open to harvest. (B) Eggs
-from mega-spawners as a percentage of unfished against U. (C)
-Mega-spawners as a percentage of stock-length and longer fish in the
-population against U; the gray band and the dashed line mark the values
-Froese (2004) gave for mega-spawners as a percentage of the catch, when the
-catch mirrors the stock's size structure (30-40% a healthy age structure,
-below 20% a matter of concern), shown here as a reference for the
-population. Vertical lines in B and C mark U = 15, 30 and 50%.
+**Figure 3.** [Fig3.png] Caption to be written by the authors. Contents:
+Walleye at U = 30%, growth CV 0.15, slow, moderate and fast growth (columns).
+Shown: the regulations whose 2.5% SPR quantile is at least 30% under every
+growth scenario (no regulation is left out), ordered by yield under moderate
+growth. Rows: SPR (%), YPR (g), memorable and trophy fish per 100 recruits, on
+log scales. Violins: the 10,000 replicates; points and lines: mean and 2.5% and
+97.5% quantiles, which show spread across replicates (mostly recruitment
+variability), not uncertainty about the mean. Dashed line: 30% SPR.
 
 **Figure 4.** [Fig4.png] Change in SPR, YPR, memorable-size fish per 100
 recruits (MPR) and trophy-size fish per 100 recruits (TPR) under each
@@ -84,16 +78,14 @@ Bass, 55% release), 2.5% (Largemouth Bass, 90% release; both a capture rate of
 horizontal axis is on a log scale, so a halving and a doubling are the same
 distance from 0%, and each output has the same axis in every block.
 
-**Figure 5.** [Fig5.png] Largemouth Bass gains over no regulation against
-U at slow, moderate and fast growth, with (A) 55% and (B) 90% of legal
-fish released: memorable-size fish per 100 recruits (top), SPR in percentage
-points (middle) and yield per recruit in kg (bottom; below 0 is a loss),
-under the 305-mm minimum length limit and the 305-508 mm protected slot at
-discard mortality 0.05 (solid) and 0.30 (dashed). Each output has the same
-vertical scale in A and B. Allen et al. (2008) found that discard mortality
-would not negate the benefit of lower exploitation unless it was 0.3 or
-higher. Vertical lines mark the effective rates of the stochastic runs and the
-largest U (every fully vulnerable fish caught).
+**Figure 5.** [Fig5.png] Caption to be written by the authors. Contents:
+Largemouth Bass at a capture rate of 25% (U 11.3% at 55% release and 2.5% at
+90% release), means of 10,000 replicates at growth CV 0.15. For each growth
+scenario, "Regulation adds" is each regulation minus no regulation at the same
+discard mortality (dark bars D = 0.05, light bars D = 0.30), and "Release
+deaths cost" (gray) is D = 0.30 minus D = 0.05 under the same regulation.
+Columns: SPR (percentage points) and memorable fish per 100 recruits, each at
+55% and 90% release; both release columns of a metric share one scale.
 
 **Figure 6.** [Fig6.png] White Crappie memorable-size (top) and trophy-size
 (bottom) fish left in the population, as a percentage of the number with no
@@ -185,8 +177,9 @@ gain is 100 x (regulated / no regulation - 1), with no regulation under the
 same settings, release share and capture rate; the change is in percentage
 points. A positive change means a larger relative response, not necessarily a
 better management outcome. With no dome, SPR is lower under every regulation,
-but under the harvest slots and the 305-mm maximum length limit it falls less
-than under no regulation, so their gain over no regulation grows.
+but under the harvest slots, which protect the largest fish, it falls less than
+under no regulation, so their gain over no regulation grows; the minimum
+length limits' gains change little.
 
 **Sensitivity-run violins.** [supplementary/<run>_<species>_spr_ypr.png and
 <run>_<species>_psd_mpr_tpr.png; listed in supplementary/figure_index.csv]
