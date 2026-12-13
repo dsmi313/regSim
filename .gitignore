@@ -8,3 +8,12 @@ walleye_lake_erie_2010.csv
 
 # Default graphics device file R writes when scripts build plots off screen
 Rplots.pdf
+
+# Simulation results, run checkpoints, and logs: large, rebuilt by the scripts
+scripts/*.rds
+scripts/.*/
+*.log
+*.out.txt
+
+# Local deployment script with account credentials: never commit
+scripts/deploy_app.R

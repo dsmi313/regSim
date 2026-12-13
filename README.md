@@ -249,12 +249,12 @@ as the manuscript cites it:
   `all_results_summary.csv`, `supplementary_table_sensitivity.csv`, and
   `supplementary_table_sensitivity_runs.csv`: the result tables
 
-`scripts/supplementary_figures.R`, which `sim_everything.R` does not run,
-draws the violin figures for every species in every sensitivity run, plus
-`figure_index.csv`, in `figures/manuscript/supplementary/`.
+Last, `scripts/supplementary_figures.R` draws the violin figures for every
+species in every sensitivity run, plus `figure_index.csv`, in
+`figures/manuscript/supplementary/`.
 
 The figures carry no title text; their captions are in
-`scripts/figure_captions.md`. The figure scripts need the `cowplot`,
+`scripts/figure_captions.md`. The figure scripts need the `cowplot`, `ggh4x`,
 `ggrepel`, `scales`, and `tidyr` packages.
 
 Each script also runs on its own. The scripts work from the regSim folder; if
