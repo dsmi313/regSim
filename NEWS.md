@@ -1,5 +1,18 @@
 # regSim 0.2.0
 
+* Faster simulations, with results that match the previous code to machine
+  precision at the same seed:
+    * `run_population_simulation()` computes all replicates together when
+      `collect_full_output = TRUE` too, which is what the app uses, including
+      regulation changes and density-dependent recruitment and growth. A
+      1,000-replicate walleye run takes under half a second instead of 23
+      (about 9 instead of 22 with density-dependent recruitment).
+    * The unfished burn-in follows one cohort instead of stepping every year,
+      and the harvest indicators and year-to-year CVs are computed for all
+      replicates at once. `run_yield_curve()` is 3 to 4 times faster.
+    * New `equilibrium_grid()` solves every length limit and exploitation rate
+      together. The app's Length Limits tab uses it.
+
 * White Crappie: a 305-mm (12-in.) minimum length limit replaces the 305-mm
   maximum length limit in every case-study script. No agency has used a
   maximum length limit for crappie; Mississippi uses a 12-in. minimum on its

@@ -112,65 +112,80 @@ cv_outputs <- c("YPR", "SPR", "PSD", "PSDP", "PSDM", "PSDT", "RSDX", "QPR",
 # Coefficient of variation of each column (years in rows). NA when a column's
 # mean is not positive.
 cv_by_column <- function(x) {
-  x <- as.matrix(x)
-  apply(x, 2, function(v) {
-    mu <- mean(v)
-    if (is.finite(mu) && mu > 0) stats::sd(v) / mu else NA_real_
-  })
+  x  <- as.matrix(x)
+  n  <- nrow(x)
+  mu <- colMeans(x)
+  ok <- is.finite(mu) & mu > 0 & n > 1
+  out <- sqrt(colSums((x - rep(mu, each = n)) ^ 2) / max(1, n - 1)) / mu
+  out[!ok] <- NA_real_
+  out
 }
 
 # Share of each length bin (edges in `edges`) that lies between lo and hi.
 bin_share <- function(edges, lo, hi)
   pmax(0, pmin(edges[-1], hi) - pmax(edges[-length(edges)], lo)) / diff(edges)
 
-# Length at cumulative share p of a binned distribution `h` (counts by bin),
-# interpolating linearly within the bin where the share is reached.
-length_at_share <- function(h, edges, p) {
-  cs <- cumsum(h) / sum(h)
-  i  <- which(cs >= p - 1e-12)[1]
-  lo <- if (i == 1) 0 else cs[i - 1]
-  edges[i] + (p - lo) / max(cs[i] - lo, 1e-12) * (edges[i + 1] - edges[i])
-}
-
-# Length-based indicators of one harvest length composition `h` (fish
-# harvested by bin over the final years). `ref` holds Lmat, Lopt and Linf.
-harvest_indicators_one <- function(h, mids, edges, ref) {
-  out <- c(Pmat = NA_real_, Popt = NA_real_, Pmega = NA_real_, Pobj = NA_real_,
-           Lc_Lmat = NA_real_, L25_Lmat = NA_real_, Lmax5_Linf = NA_real_,
-           Lmean_Lopt = NA_real_, Lmean_LFM = NA_real_)
-  tot <- sum(h)
-  if (is.null(ref) || !is.finite(tot) || tot <= 0) return(out)
-  share <- function(lo, hi) sum(h * bin_share(edges, lo, hi)) / tot
+# Length-based indicators of harvest length compositions, for every replicate
+# at once. `H` is a length-bin by replicate matrix of fish harvested over the
+# final years; `ref` holds Lmat, Lopt and Linf. Returns one row per replicate.
+harvest_indicators <- function(H, mids, edges, ref) {
+  H   <- as.matrix(H)
+  out <- matrix(NA_real_, ncol(H), 9, dimnames = list(NULL, c(
+    "Pmat", "Popt", "Pmega", "Pobj", "Lc_Lmat", "L25_Lmat", "Lmax5_Linf",
+    "Lmean_Lopt", "Lmean_LFM")))
+  tot <- colSums(H)
+  ok  <- which(is.finite(tot) & tot > 0)
+  if (is.null(ref) || !length(ok)) return(out)
+  H   <- unname(H[, ok, drop = FALSE])
+  tot <- tot[ok]
+  L   <- nrow(H)
+  n   <- ncol(H)
+  k   <- seq_len(n)
+  lower <- edges[-(L + 1L)]
+  upper <- edges[-1]
+  share <- function(lo, hi) colSums(H * bin_share(edges, lo, hi)) / tot
+  # First bin in each column where `test` is TRUE
+  first_bin <- function(test) max.col(t(test), ties.method = "first")
+  # Length at cumulative share p, interpolating linearly within the bin where
+  # the share is reached
+  cs <- H
+  for (b in seq_len(L)[-1]) cs[b, ] <- cs[b - 1L, ] + H[b, ]
+  cs <- cs / rep(tot, each = L)
+  length_at_share <- function(p) {
+    i  <- first_bin(cs >= p - 1e-12)
+    lo <- ifelse(i == 1L, 0, cs[cbind(pmax(1L, i - 1L), k)])
+    edges[i] + (p - lo) / pmax(cs[cbind(i, k)] - lo, 1e-12) * (edges[i + 1L] - edges[i])
+  }
+  # Mean length of the fish longer than `lo` (one value per replicate),
+  # assuming fish are spread evenly within a bin
+  mean_above <- function(lo) {
+    from <- pmax(lower, rep(lo, each = L))
+    w    <- H * (pmax(0, upper - from) / diff(edges))
+    colSums(w * ((from + upper) / 2)) / colSums(w)
+  }
   # Froese (2004) and Cope and Punt (2009)
-  out["Pmat"]  <- share(ref$Lmat, Inf)
-  out["Popt"]  <- share(0.9 * ref$Lopt, 1.1 * ref$Lopt)
-  out["Pmega"] <- share(1.1 * ref$Lopt, Inf)
-  out["Pobj"]  <- out["Pmat"] + out["Popt"] + out["Pmega"]
+  Pmat  <- share(ref$Lmat, Inf)
+  Popt  <- share(0.9 * ref$Lopt, 1.1 * ref$Lopt)
+  Pmega <- share(1.1 * ref$Lopt, Inf)
   # ICES (2015) length-based indicators. Lc: length where the frequency first
   # reaches half its mode, interpolated between bin midpoints.
-  half <- 0.5 * max(h)
-  i    <- which(h >= half)[1]
-  Lc   <- if (i == 1) mids[1] else
-    mids[i - 1] + (half - h[i - 1]) / (h[i] - h[i - 1]) * (mids[i] - mids[i - 1])
-  L25  <- length_at_share(h, edges, 0.25)
-  # Mean length of the longest 5%: the part of the distribution above its
-  # 95th percentile, assuming fish are spread evenly within a bin.
-  q95  <- length_at_share(h, edges, 0.95)
-  w95  <- h * bin_share(edges, q95, Inf)
-  m95  <- (pmax(edges[-length(edges)], q95) + edges[-1]) / 2
-  Lmax5 <- sum(w95 * m95) / sum(w95)
-  # Mean length of harvested fish at or above Lc, the same way.
-  wc   <- h * bin_share(edges, Lc, Inf)
-  mc   <- (pmax(edges[-length(edges)], Lc) + edges[-1]) / 2
-  Lmean <- sum(wc * mc) / sum(wc)
-  LFM  <- 0.75 * Lc + 0.25 * ref$Linf
-  out["Lc_Lmat"]    <- Lc / ref$Lmat
-  out["L25_Lmat"]   <- L25 / ref$Lmat
-  out["Lmax5_Linf"] <- Lmax5 / ref$Linf
-  out["Lmean_Lopt"] <- Lmean / ref$Lopt
-  out["Lmean_LFM"]  <- Lmean / LFM
+  half <- 0.5 * H[cbind(first_bin(H), k)]
+  i    <- first_bin(H >= rep(half, each = L))
+  prev <- pmax(1L, i - 1L)
+  h0   <- H[cbind(prev, k)]
+  Lc   <- ifelse(i == 1L, mids[1], mids[prev] + (half - h0) / (H[cbind(i, k)] - h0) *
+                   (mids[i] - mids[prev]))
+  Lmax5 <- mean_above(length_at_share(0.95))   # the longest 5%
+  Lmean <- mean_above(Lc)                      # harvested fish at or above Lc
+  out[ok, ] <- cbind(Pmat, Popt, Pmega, Pmat + Popt + Pmega, Lc / ref$Lmat,
+                     length_at_share(0.25) / ref$Lmat, Lmax5 / ref$Linf,
+                     Lmean / ref$Lopt, Lmean / (0.75 * Lc + 0.25 * ref$Linf))
   out
 }
+
+# The same indicators for one harvest length composition `h` (a named vector)
+harvest_indicators_one <- function(h, mids, edges, ref)
+  harvest_indicators(matrix(h, ncol = 1), mids, edges, ref)[1, ]
 
 # Outputs computed from fish summed over the final years. `Npool` is a
 # length-bin by replicate matrix of the population at the start of each year
@@ -202,8 +217,6 @@ pooled_metrics <- function(Npool, Rsum, bin_midpoints, length_bins,
     DPR  = per100(pmax(0, Vulcap_bins - Vulharv_bins) * U * DisMort)
   )
   H   <- Npool * harv_w
-  ind <- t(vapply(seq_len(ncol(H)), function(k)
-    harvest_indicators_one(H[, k], bin_midpoints, length_bins, length_ref),
-    numeric(9)))
+  ind <- harvest_indicators(H, bin_midpoints, length_bins, length_ref)
   cbind(out, as.data.frame(ind))
 }

@@ -30,6 +30,7 @@ reference:
   - per_recruit_profile
   - length_reach
   - length_limit_grid
+  - equilibrium_grid
   - transition_years
 - title: Building on rFAMS and FSA
   desc: Helpers that call rFAMS and FSA instead of re-implementing them.
