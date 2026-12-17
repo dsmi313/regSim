@@ -605,11 +605,14 @@ server <- function(input, output, session) {
   # minimum length can be changed (regulation change, length-limit grid),
   # and the slot and maximum length switched off.
   current_parts <- function(Harvlim = input$harvlim, slot = isTRUE(input$enable_slot),
-                            max_limit = isTRUE(input$enable_max_limit)) {
+                            max_limit = isTRUE(input$enable_max_limit), base = NULL) {
+    # base: parts already made with the same sidebar settings, whose bins, growth
+    # matrices and mortality calibration are reused (they do not depend on limits)
     gp   <- get_growth_params()
-    bins <- make_length_bins(gp$Linf)
+    bins <- if (is.null(base)) make_length_bins(gp$Linf) else base$bins
     sp_preset <- get_species_preset(input$species)
-    gm <- make_growth_matrix(Linf = gp$Linf, vbk = gp$vbk, t0 = gp$t0,
+    gm <- if (!is.null(base)) base$gm else
+      make_growth_matrix(Linf = gp$Linf, vbk = gp$vbk, t0 = gp$t0,
                              bin_midpoints = bins$bin_midpoints, length_bins = bins$length_bins,
                              growth_cv = input$growth_cv, Amax = input$amax)
     vc <- make_vulnerability_curves(
@@ -623,6 +626,7 @@ server <- function(input, output, session) {
       eggs_per_kg = if (!is.null(sp_preset$eggs_per_kg)) sp_preset$eggs_per_kg else 1,
       female_frac = if (!is.null(sp_preset$female_frac)) sp_preset$female_frac else 1,
       mort_method = "lorenzen", Growth_matrix = gm$Growth_matrix, recruit_dist = gm$recruit_dist,
+      mort_ref_length = base$vc$mort_ref_length,
       enable_slot = slot, slot_type = input$slot_type, slot_upper = input$slot_upper,
       enable_max_limit = max_limit, max_harvest_size = input$max_harvest_size,
       cap_spread = input$cap_spread / 100,
@@ -2476,18 +2480,14 @@ server <- function(input, output, session) {
     }
     Us <- seq(0, 1, by = 0.05)
     withProgress(message = "Running length-limit grid...", value = 0, {
-      rows <- vector("list", length(lens))
+      parts   <- NULL
+      harvest <- vector("list", length(lens))
       for (i in seq_along(lens)) {
-        a <- det_args(current_parts(Harvlim = lens[i], slot = FALSE, max_limit = FALSE))
-        rows[[i]] <- do.call(rbind, lapply(Us, function(u) {
-          a$U <- u
-          df <- do.call(run_population_simulation, a)$sim_df
-          data.frame(min_length = lens[i], U = u, SPR = df$SPR, YPR = df$YPR, BB0 = df$BB0,
-                     MPR = df$MPR, TPR = df$TPR, PSD = df$PSD)
-        }))
-        incProgress(1 / length(lens), detail = paste(lens[i], "mm"))
+        parts <- current_parts(Harvlim = lens[i], slot = FALSE, max_limit = FALSE, base = parts)
+        harvest[[i]] <- parts$vc$Vulharv_bins
       }
-      grid_data(do.call(rbind, rows))
+      grid_data(equilibrium_grid(det_args(parts), lens, harvest, Us, progress_fn = function(i, n)
+        incProgress(1 / n, detail = paste(lens[i], "mm"))))
     })
   })
   output$grid_plot <- renderPlotly({

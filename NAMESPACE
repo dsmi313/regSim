@@ -3,6 +3,7 @@
 
 export(calibrate_mort_ref)
 export(compute_msy)
+export(equilibrium_grid)
 export(fams_mortality)
 export(fit_growth)
 export(fit_weight_length)

@@ -721,7 +721,6 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   }
 
   # --- Pre-compute constant arrays (invariant across all replicates) ----------
-  S_mat               <- matrix(S_bins,       nrow = Amax, ncol = L_bins, byrow = TRUE)
   Survival_mat        <- matrix(Survival_bins, nrow = Amax, ncol = L_bins, byrow = TRUE)
   harvest_weight_bins <- Wt_bins * Vulharv_bins * U
   harvest_number_bins <- Vulharv_bins * U
@@ -751,22 +750,24 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   }
 
   # --- Pre-compute deterministic burn-in (constant across ALL replicates) ------
-  # Burn-in uses only S_mat, constant Ro * recruit_dist, and zero random draws,
+  # Burn-in uses only S_bins, constant Ro * recruit_dist, and zero random draws,
   # so the result is identical for every k. Compute once and copy into each
   # replicate instead of re-running burnin_years of matrix algebra nsim times.
-  burnin_age_len        <- matrix(0, Amax, L_bins)
-  burnin_age_len[1, ]   <- Ro * recruit_dist
-  N_burnin              <- matrix(0, burnin_years, L_bins)
-  N_burnin[1, ]         <- colSums(burnin_age_len)
-  eggs_burnin_ref       <- numeric(burnin_years)
-  eggs_burnin_ref[1]    <- sum(N_burnin[1, ] * Fec_bins)
-  for (init_year in 2:burnin_years) {
-    age_survive                <- burnin_age_len * S_mat
-    burnin_age_len             <- grow(age_survive)
-    burnin_age_len[1, ]        <- Ro * recruit_dist
-    N_burnin[init_year, ]      <- colSums(burnin_age_len)
-    eggs_burnin_ref[init_year] <- sum(N_burnin[init_year, ] * Fec_bins)
+  # With constant recruitment and no fishing, the fish of age a are the same in
+  # every year from year a on, so one cohort followed through its life gives
+  # every burn-in year: year y holds ages 1 to min(y, Amax).
+  burnin_age_len      <- matrix(0, Amax, L_bins)
+  burnin_age_len[1, ] <- Ro * recruit_dist
+  for (a in seq_len(min(Amax, burnin_years) - 1L))
+    burnin_age_len[a + 1L, ] <- (burnin_age_len[a, ] * S_bins) %*%
+      (if (is.null(G_list)) Growth_matrix else G_list[[a]])
+  N_burnin <- matrix(0, burnin_years, L_bins)
+  N_year   <- numeric(L_bins)
+  for (init_year in seq_len(burnin_years)) {
+    if (init_year <= Amax) N_year <- N_year + burnin_age_len[init_year, ]
+    N_burnin[init_year, ] <- N_year
   }
+  eggs_burnin_ref <- as.vector(N_burnin %*% Fec_bins)
   # Biomass of all fish (kg) in each burn-in year, for B/B0
   bio_burnin_ref <- as.vector(N_burnin %*% Wt_bins)
   # --- Density-dependent growth (experimental; see enable_ddg) ---------------
@@ -1080,7 +1081,186 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     return(list(sim_df = sim_df, burnin_years = burnin_years))
   }
 
-  for (k in seq_len(nsim)) {
+  # --- Vectorized full output (collect_full_output = TRUE) --------------------
+  # All replicates at once, keeping every year for the time-series plots. The
+  # draws come from the same rlnorm() stream in the same order as the replicate
+  # loop below, so results match it at the same seed.
+  # Without density dependence, abundance in year i is the sum over ages a of
+  # R[i - a + 1] * V_i[a, ], where V_i is the per-recruit length distribution at
+  # each age in year i. V_i is followed year by year, so the change from
+  # unfished to fished survival and a regulation change are both exact. With
+  # density-dependent recruitment or growth, replicates are stepped together
+  # one year at a time, in batches. options(regSim.replicate_loop = TRUE) runs
+  # the replicate loop instead (used to test that the two agree).
+  loop_k <- seq_len(nsim)
+  if (collect_full_output && nsim > 0 && Ymax > burnin_years && Ro > 0 &&
+      !isTRUE(getOption("regSim.replicate_loop"))) {
+    loop_k     <- integer(0)
+    start_year <- burnin_years + 1L
+    years      <- start_year:Ymax
+    nyr        <- length(years)
+    last_start <- max(start_year, Ymax - 49L)
+    idx        <- last_start:Ymax
+    late       <- idx - burnin_years          # rows of `years` in the final years
+    n50        <- length(idx)
+    dd_recruit <- isTRUE(enable_ddr)
+
+    # Weights that turn numbers at length into each yearly total (columns)
+    out_weights <- function()
+      cbind(eggs = Fec_fished_bins, yield = harvest_weight_bins,
+            memorable = trophyvul_bins, trophy = trophy_bins,
+            quality = quality_bins, preferred = preferred_bins, rsd = rsd_bins,
+            stock = stockvul_bins, harv_n = harvest_number_bins,
+            catch_n = catch_number_bins,
+            harv_len = harvest_number_bins * bin_midpoints, biomass = Wt_bins)
+    W      <- out_weights()
+    totals <- array(0, c(nyr, nsim, ncol(W)), dimnames = list(NULL, NULL, colnames(W)))
+
+    if (!dd_recruit && !dd_growth) {
+      R <- if (rec_cv == 0) matrix(Ro, Ymax, nsim) else
+        Ro * ar_rows(matrix(rlnorm(Ymax * nsim, meanlog = -0.5 * sigmaR^2, sd = sigmaR),
+                            Ymax, nsim))
+      if (has_pattern) R <- R * rec_mult
+      R[seq_len(burnin_years), ] <- Ro        # burn-in recruitment is constant
+      V <- burnin_age_len / Ro
+      for (t in seq_len(nyr)) {
+        i      <- years[t]
+        V      <- grow(V * Survival_mat)
+        V[1, ] <- recruit_dist
+        # Survival into this year was last year's regulation, as in the loop
+        if (has_change && i == change_at) {
+          list2env(reg2, envir = sim_env)
+          W <- out_weights()
+        }
+        R_age <- R[i - seq_len(Amax) + 1L, , drop = FALSE]
+        totals[t, , ] <- crossprod(R_age, V %*% W)
+        if (i >= last_start) Npool_all <- Npool_all + crossprod(V, R_age)
+      }
+      all_Abundance[]    <- crossprod(V, R_age)
+      all_AgeAbundance[] <- rowSums(V) * R_age
+      R <- R[years, , drop = FALSE]
+    } else {
+      R <- matrix(NA_real_, nyr, nsim)
+      for (first in seq.int(1L, nsim, by = 100L)) {
+        cols <- first:min(nsim, first + 99L)
+        nc   <- length(cols)
+        if (has_change) {                     # each batch starts under the first
+          list2env(reg1, envir = sim_env)
+          W <- out_weights()
+        }
+        nrng  <- if (dd_recruit) nyr else Ymax
+        draws <- if (rec_cv == 0) matrix(1, nrng, nc) else
+          ar_rows(matrix(rlnorm(nrng * nc, meanlog = -0.5 * sigmaR^2, sd = sigmaR), nrng, nc))
+        # Rows are replicates within age; columns are length bins
+        state     <- matrix(rep(burnin_age_len, each = nc), nc * Amax, L_bins)
+        d         <- matrix(1, nc, Amax)
+        eggs_prev <- rep(eggs_prev_ref, nc)
+        pool      <- matrix(0, nc, L_bins)
+        for (t in seq_len(nyr)) {
+          i <- years[t]
+          if (dd_recruit) {
+            eggs_prev <- pmax(0, eggs_prev)
+            Rnew <- pmax(1, sr_fun(eggs_prev))
+            if (isTRUE(enable_depensation)) {
+              low <- eggs_prev < 0.2 * SSB0_ref
+              Rnew[low] <- Rnew[low] * (eggs_prev[low] / (0.2 * SSB0_ref)) ^ 2
+            }
+            if (has_pattern) Rnew <- Rnew * rec_mult[i]
+            Rnew <- pmax(1, Rnew * draws[t, ])
+          } else {
+            Rnew <- Ro * draws[i, ]
+            if (has_pattern) Rnew <- Rnew * rec_mult[i]
+          }
+          survive <- state * rep(Survival_bins, each = nc * Amax)
+          if (dd_growth) {
+            m      <- ddg_tau / (1 + ddg_eta * rowSums(matrix(rowSums(state), nc, Amax)))
+            ratios <- matrix(0, nc, Amax - 1L)
+            for (a in ages)
+              ratios[, a] <- pmax(1, (m * alpha_a[a] + rho * d[, a] * mu_a[a]) /
+                                      (d[, a] * mu_a[a]))
+            moved <- survive
+            moved[seq_len(nc), ] <- Rnew * rep(recruit_dist, each = nc)
+            moved[(nc + 1L):(nc * Amax), ] <- survive[seq_len(nc * (Amax - 1L)), ]
+            state <- scale_lengths(moved, c(m, ratios))
+            for (a in rev(ages)) d[, a + 1L] <- ratios[, a] * d[, a] * mu_a[a] / mu_a[a + 1L]
+            d[, 1L] <- m
+          } else {
+            state <- matrix(0, nc * Amax, L_bins)
+            state[seq_len(nc), ] <- Rnew * rep(recruit_dist, each = nc)
+            for (a in seq_len(Amax - 1L))
+              state[a * nc + seq_len(nc), ] <-
+                survive[(a - 1L) * nc + seq_len(nc), , drop = FALSE] %*%
+                  (if (is.null(G_list)) Growth_matrix else G_list[[a]])
+          }
+          if (has_change && i == change_at) {
+            list2env(reg2, envir = sim_env)
+            W <- out_weights()
+          }
+          N <- matrix(0, nc, L_bins)
+          for (a in seq_len(Amax)) N <- N + state[(a - 1L) * nc + seq_len(nc), , drop = FALSE]
+          tot <- N %*% W
+          totals[t, cols, ] <- tot
+          R[t, cols]        <- Rnew
+          if (i >= last_start) pool <- pool + N
+          eggs_prev <- tot[, "eggs"]
+        }
+        Npool_all[, cols]        <- t(pool)
+        all_Abundance[, cols]    <- t(N)
+        all_AgeAbundance[, cols] <- t(matrix(rowSums(state), nc, Amax))
+        if (!is.null(progress_fn)) progress_fn(max(cols), nsim)
+      }
+    }
+
+    # Yearly series (fished years in rows, replicates in columns), after the
+    # burn-in years, which are the same for every replicate
+    tot_of <- function(nm) matrix(totals[, , nm], nyr, nsim)
+    burn   <- function(w) as.vector(N_burnin %*% w)
+    pad    <- function(b, fished) rbind(matrix(b, burnin_years, nsim), fished)
+    stk      <- pmax(1, tot_of("stock"))
+    stk_burn <- pmax(1, burn(stockvul_bins))
+    eggs <- tot_of("eggs");    yld <- tot_of("yield");  mem <- tot_of("memorable")
+    qual <- tot_of("quality"); tro <- tot_of("trophy"); bio <- tot_of("biomass")
+    per100 <- 100 / max(1, Ro)                # burn-in recruitment is Ro every year
+    all_EggProd[] <- pad(eggs_burnin_ref, eggs)
+    all_SPR[]     <- all_EggProd / SPR_denom_ref
+    all_YPR[]     <- pad(0, yld / Ro)
+    all_PSD[]     <- pad(burn(quality_bins) / stk_burn, qual / stk)
+    all_PSDM[]    <- pad(burn(trophyvul_bins) / stk_burn, mem / stk)
+    all_QPR[]     <- pad(per100 * burn(quality_bins), 100 * qual / Ro)
+    all_MPR[]     <- pad(per100 * burn(trophyvul_bins), 100 * mem / Ro)
+    all_TPR[]     <- pad(per100 * burn(trophy_bins), 100 * tro / Ro)
+    all_BB0[]     <- pad(bio_burnin_ref, bio) / B0_ref
+    all_Recruit[] <- pad(Ro, R)
+
+    # Summaries of the final years, as in the replicate loop
+    last <- function(x) x[late, , drop = FALSE]
+    avg  <- function(x) colSums(last(x)) / n50
+    pref <- tot_of("preferred"); rsdw <- tot_of("rsd")
+    hn   <- last(tot_of("harv_n"))
+    harv   <- hn > 0
+    n_harv <- colSums(harv)
+    sim_df$YPR     <- avg(yld) / Ro
+    sim_df$SPR     <- avg(eggs) / SPR_denom_ref
+    sim_df$PSDM    <- avg(mem / stk)
+    sim_df$MPR     <- 100 * avg(mem) / Ro
+    sim_df$BB0     <- avg(bio) / B0_ref
+    sim_df$Recruit <- avg(R)
+    sim_df$MeanLengthHarvested <- ifelse(
+      n_harv > 0, colSums(ifelse(harv, last(tot_of("harv_len")) / hn, 0)) / pmax(1L, n_harv),
+      NA_real_)
+    if (has_qual) { sim_df$PSD <- avg(qual / stk); sim_df$QPR <- 100 * avg(qual) / Ro }
+    if (has_tpr)  { sim_df$PSDT <- avg(tro / stk); sim_df$TPR <- 100 * avg(tro) / Ro }
+    if (has_pref) sim_df$PSDP <- avg(pref / stk)
+    if (has_rsd)  sim_df$RSDX <- avg(rsdw / stk)
+    series <- list(YPR = yld, SPR = eggs, PSD = qual / stk, PSDP = pref / stk,
+                   PSDM = mem / stk, PSDT = tro / stk, RSDX = rsdw / stk,
+                   QPR = qual, PPR = pref, MPR = mem, TPR = tro,
+                   HPR = tot_of("harv_n"), CPR = tot_of("catch_n"))
+    for (m in names(cv_keep)) if (cv_keep[[m]]) cv_all[, m] <- cv_by_column(last(series[[m]]))
+    Rsum_all[] <- Ro * n50
+    if (!is.null(progress_fn) && !dd_recruit && !dd_growth) progress_fn(nsim, nsim)
+  }
+  for (k in loop_k) {
     if (!is.null(progress_fn)) progress_fn(k, nsim)
 
     # ── FAST PATH: collect_full_output = FALSE ─────────────────────────────

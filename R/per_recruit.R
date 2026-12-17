@@ -252,6 +252,94 @@ length_limit_grid <- function(species, growth = "moderate", min_lengths,
   do.call(rbind, out)
 }
 
+#' Equilibrium outputs for many length limits and exploitation rates at once
+#'
+#' SPR, YPR, B/B0, MPR, TPR and PSD for every combination of harvest curve
+#' (one per length limit) and exploitation rate, with constant recruitment and
+#' one set of growth, mortality and capture settings. Without density
+#' dependence the population is one cohort summed over ages, so every
+#' combination is followed through its ages together, and the outputs equal
+#' those of \code{\link{run_population_simulation}} with \code{rec_cv = 0}.
+#' With density-dependent recruitment or growth, or a \code{Ymax} too short to
+#' reach equilibrium, each combination is run with that function instead.
+#'
+#' @param args A list of \code{\link{run_population_simulation}} arguments;
+#'   \code{U} and \code{Vulharv_bins} are replaced by the grid's, and
+#'   recruitment is constant.
+#' @param min_lengths Length limits (mm), used to label the rows.
+#' @param Vulharv A list with the harvest curve (\code{Vulharv_bins} from
+#'   \code{\link{make_vulnerability_curves}}) for each length limit.
+#' @param U_values Exploitation rates.
+#' @param progress_fn Optional \code{function(i, n)} called after each limit
+#'   when the combinations are run one at a time.
+#' @return A data.frame with \code{min_length}, \code{U}, \code{SPR},
+#'   \code{YPR}, \code{BB0}, \code{MPR}, \code{TPR} and \code{PSD}.
+#' @export
+equilibrium_grid <- function(args, min_lengths, Vulharv,
+                             U_values = seq(0, 0.9, by = 0.05), progress_fn = NULL) {
+  if (!is.list(Vulharv) || length(Vulharv) != length(min_lengths))
+    stop("Vulharv must be a list with one harvest curve for each of min_lengths.")
+  args$rec_cv <- 0
+  args$nsim   <- 1
+  args$collect_full_output <- FALSE
+  args$rec_pattern <- args$change_year <- args$regulation2 <- NULL
+  n_lim <- length(min_lengths)
+  n_U   <- length(U_values)
+  Amax  <- args$Amax
+  Ymax  <- args$Ymax
+  # Every fish alive in the final 50 years must have been recruited after the
+  # unfished burn-in, as in run_population_simulation()
+  burn  <- min(Ymax, Amax + 20)
+  start <- min(burn + 1, Ymax)
+  equilibrium <- !isTRUE(args$enable_ddr) && !isTRUE(args$enable_ddg) &&
+    max(start, Ymax - 49) - Amax + 1 >= start
+  if (!equilibrium) {
+    rows <- vector("list", n_lim)
+    for (i in seq_len(n_lim)) {
+      args$Vulharv_bins <- Vulharv[[i]]
+      rows[[i]] <- do.call(rbind, lapply(U_values, function(u) {
+        args$U <- u
+        df <- do.call(run_population_simulation, args)$sim_df
+        cbind(min_length = min_lengths[i], U = u,
+              df[c("SPR", "YPR", "BB0", "MPR", "TPR", "PSD")])
+      }))
+      if (!is.null(progress_fn)) progress_fn(i, n_lim)
+    }
+    return(do.call(rbind, rows))
+  }
+  # Rows are combinations (every U within each limit), columns length bins
+  rel  <- if (is.null(args$release_legal)) 0 else args$release_legal
+  keep <- 1 - release_share(args$bin_midpoints, rel, args$release_length)
+  U    <- rep(U_values, times = n_lim)
+  vh   <- do.call(rbind, lapply(Vulharv, function(v) v * keep))
+  vh   <- vh[rep(seq_len(n_lim), each = n_U), , drop = FALSE]
+  n    <- nrow(vh)
+  by_bin    <- function(x) rep(x, each = n)
+  harvested <- vh * U
+  discards  <- (by_bin(args$Vulcap_bins) - vh) * U * args$DisMort
+  fished    <- 1 - harvested - discards          # share left after fishing
+  surv      <- by_bin(args$S_bins) * fished
+  v <- N <- matrix(by_bin(args$recruit_dist), n)
+  for (a in seq_len(Amax - 1L)) {
+    G <- args$Growth_matrix
+    if (length(dim(G)) == 3L) G <- G[, , a]
+    v <- (v * surv) %*% G
+    N <- N + v
+  }
+  Ro <- args$Ro
+  N0 <- colSums(cohort_matrix(args$Growth_matrix, args$recruit_dist, args$S_bins, Amax))
+  per_recruit <- function(w) if (is.null(w)) rep(NA_real_, n) else as.vector(N %*% w)
+  stock <- if (is.null(args$stockvul_bins)) rep(1, ncol(N)) else args$stockvul_bins
+  data.frame(
+    min_length = rep(min_lengths, each = n_U), U = U,
+    SPR = rowSums(N * fished * by_bin(args$Fec_bins)) / sum(N0 * args$Fec_bins),
+    YPR = rowSums(N * harvested * by_bin(args$Wt_bins)),
+    BB0 = per_recruit(args$Wt_bins) / sum(N0 * args$Wt_bins),
+    MPR = 100 * per_recruit(args$trophyvul_bins),
+    TPR = 100 * per_recruit(args$trophy_bins),
+    PSD = Ro * per_recruit(args$quality_bins) / pmax(1, Ro * per_recruit(stock)))
+}
+
 #' Years to reach a new level after a change
 #'
 #' Years after a change until a yearly series stays within \code{tol} of its
