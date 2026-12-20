@@ -45,7 +45,7 @@ run_population_simulation(
   change_year = NULL,
   regulation2 = NULL,
   harvest_timing = c("pulse", "continuous"),
-  spawn_time = 0
+  spawn_time = NULL
 )
 }
 \arguments{
@@ -200,9 +200,14 @@ becomes the instantaneous rate \eqn{F = -\ln(1 - d)}; each bin dies at
 \eqn{Z = F + M}, and harvest, catch and dead discards follow the
 Baranov catch equation. With no natural deaths it matches the pulse.}
 
-\item{spawn_time}{With \code{harvest_timing = "continuous"}, the share of
-the year gone when fish spawn: 0 (default) before any deaths, 1 after all
-of them. Ignored for pulse fishing.}
+\item{spawn_time}{When fish spawn, so when eggs are counted. \code{NULL}
+(default): with pulse fishing, after the harvest and dead discards and
+before natural deaths (regSim as published); with continuous fishing,
+before any deaths. A number from 0 to 1 is the share of the year gone:
+0 is before any deaths (pulse: before the harvest), 1 after all of them,
+and with pulse fishing a value above 0 counts eggs after the harvest and
+that share of the year's natural deaths. Unfished (burn-in) eggs are
+counted at the same point, so SPR compares like with like.}
 }
 \value{
 A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},

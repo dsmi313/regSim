@@ -36,7 +36,8 @@ sim_r <- function(s, vc, r, U0, rel, timing, seed) {
     rsd_bins = vc$rsd_bins, length_ref = vc$length_ref, Fec_bins = vc$Fec_bins, Wt_bins = vc$Wt_bins,
     S_bins = vc$S_bins, Amax = s$sp$amax, Ymax = s$sp$ymax, Ro = Ro, rec_cv = s$sp$rec_cv, U = U0,
     release_legal = rel, DisMort = r$DisMort, nsim = nsim, mean_length_at_age = s$gm$mean_length_at_age,
-    vbk = s$g$vbk, collect_full_output = FALSE, harvest_timing = timing, spawn_time = 0)$sim_df
+    vbk = s$g$vbk, collect_full_output = FALSE, harvest_timing = timing,
+    spawn_time = if (timing == "pulse") NULL else 0)$sim_df
 }
 case <- list(white_crappie = list(rel = 0.10, U0 = c(0.5, 0.7) / 0.9),
              walleye       = list(rel = 0.10, U0 = c(0.3, 0.5) / 0.9),

@@ -74,7 +74,7 @@ curves <- function(s, R, r) {
     slot_type = if (is.na(r$slot_type)) "harvest" else r$slot_type,
     slot_upper = if (is.na(r$slot_upper)) NULL else r$slot_upper, enable_max_limit = FALSE, max_harvest_size = NULL)
 }
-sim <- function(s, vc, r, U0, rel, timing, spawn_time = 0) {
+sim <- function(s, vc, r, U0, rel, timing, spawn_time = NULL) {
   o <- run_population_simulation(bin_midpoints = s$b$bin_midpoints, length_bins = s$b$length_bins,
     Growth_matrix = s$gm$Growth_matrix, recruit_dist = s$gm$recruit_dist, Vulcap_bins = vc$Vulcap_bins,
     Vulharv_bins = vc$Vulharv_bins, trophyvul_bins = vc$trophyvul_bins, stockvul_bins = vc$stockvul_bins,

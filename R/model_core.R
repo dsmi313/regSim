@@ -500,9 +500,14 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   becomes the instantaneous rate \eqn{F = -\ln(1 - d)}; each bin dies at
 #'   \eqn{Z = F + M}, and harvest, catch and dead discards follow the
 #'   Baranov catch equation. With no natural deaths it matches the pulse.
-#' @param spawn_time With \code{harvest_timing = "continuous"}, the share of
-#'   the year gone when fish spawn: 0 (default) before any deaths, 1 after all
-#'   of them. Ignored for pulse fishing.
+#' @param spawn_time When fish spawn, so when eggs are counted. \code{NULL}
+#'   (default): with pulse fishing, after the harvest and dead discards and
+#'   before natural deaths (regSim as published); with continuous fishing,
+#'   before any deaths. A number from 0 to 1 is the share of the year gone:
+#'   0 is before any deaths (pulse: before the harvest), 1 after all of them,
+#'   and with pulse fishing a value above 0 counts eggs after the harvest and
+#'   that share of the year's natural deaths. Unfished (burn-in) eggs are
+#'   counted at the same point, so SPR compares like with like.
 #'
 #' @return A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},
 #'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
@@ -582,7 +587,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                       change_year       = NULL,
                                       regulation2       = NULL,
                                       harvest_timing    = c("pulse", "continuous"),
-                                      spawn_time        = 0) {
+                                      spawn_time        = NULL) {
   L_bins <- length(bin_midpoints)
   sr_model <- match.arg(sr_model)
   harvest_timing <- match.arg(harvest_timing)
@@ -590,7 +595,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     if (!is.numeric(x) || length(x) != 1 || is.na(x) || x < 0 || x > 1)
       stop(nm, " must be a single number from 0 to 1.")
   check_share(release_legal, "release_legal")
-  check_share(spawn_time, "spawn_time")
+  if (!is.null(spawn_time)) check_share(spawn_time, "spawn_time")
   if (!is.numeric(rec_rho) || length(rec_rho) != 1 || is.na(rec_rho) || abs(rec_rho) >= 1)
     stop("rec_rho must be a single number between -1 and 1.")
   has_pattern <- !is.null(rec_pattern)
@@ -689,16 +694,18 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # deaths in the same proportions. Each bin dies at Z = F + M, and harvest,
   # catch and dead discards follow the Baranov catch equation,
   # rate / Z * (1 - exp(-Z)). With M = 0 this equals the pulse.
-  # Fish spawn at spawn_time, the share of the year gone (0 = before any
-  # deaths, 1 = after all of them).
+  # Fish spawn at spawn_time, the share of the year gone (0 or NULL = before
+  # any deaths, 1 = after all of them).
   # Returns per-bin shares of the bin's fish harvested (h), killed on release
   # (r) and caught (c), survival to next year, and eggs per fish.
   fishing_terms <- function(Vcap, Vharv, U, DisMort) {
     if (harvest_timing == "pulse") {
       h <- Vharv * U
       r <- (Vcap - Vharv) * U * DisMort
-      list(h = h, r = r, c = Vcap * U, surv = S_bins * (1 - h - r),
-           fec = Fec_bins * (1 - h - r))
+      fec <- if (is.null(spawn_time)) Fec_bins * (1 - h - r)          # after fishing, before natural deaths
+             else if (spawn_time == 0) Fec_bins                        # before fishing
+             else Fec_bins * (1 - h - r) * S_bins ^ spawn_time         # after fishing and that share of natural deaths
+      list(h = h, r = r, c = Vcap * U, surv = S_bins * (1 - h - r), fec = fec)
     } else {
       # Conditional shares: what the pulse would take with no natural deaths
       h0 <- Vharv * U
@@ -713,7 +720,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
       Z  <- Fh + Fr - log(S_bins)
       k  <- ifelse(Z > 0, -expm1(-Z) / Z, 1)
       list(h = Fh * k, r = Fr * k, c = Fc * k, surv = exp(-Z),
-           fec = Fec_bins * exp(-spawn_time * Z))
+           fec = Fec_bins * exp(-(if (is.null(spawn_time)) 0 else spawn_time) * Z))
     }
   }
   ft1               <- fishing_terms(Vulcap_bins, Vulharv_bins, U, DisMort)
@@ -724,8 +731,10 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # Pulse fishing: fish spawn after the year's harvest and dead discards and
   # before natural deaths, so a fished year's eggs come from the fish that
   # survive fishing. Continuous fishing: see fishing_terms() above.
-  # Burn-in years have no fishing and use Fec_bins.
+  # Burn-in years have no fishing. Their eggs are counted at the same point
+  # in the year as fished years' (Fec_bins with the default spawning point).
   Fec_fished_bins   <- ft1$fec
+  Fec_unfished_bins <- fishing_terms(Vulcap_bins, Vulharv_bins, 0, DisMort)$fec
 
   sigmaR       <- sqrt(log(rec_cv ^ 2 + 1))
   burnin_years <- min(Ymax, Amax + 20)
@@ -824,7 +833,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     if (init_year <= Amax) N_year <- N_year + burnin_age_len[init_year, ]
     N_burnin[init_year, ] <- N_year
   }
-  eggs_burnin_ref <- as.vector(N_burnin %*% Fec_bins)
+  eggs_burnin_ref <- as.vector(N_burnin %*% Fec_unfished_bins)
   # Biomass of all fish (kg) in each burn-in year, for B/B0
   bio_burnin_ref <- as.vector(N_burnin %*% Wt_bins)
   # --- Density-dependent growth (experimental; see enable_ddg) ---------------
@@ -1493,7 +1502,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     # --- Annotate burn-in years (U = 0, no harvest) -------------------------
     for (yr in seq_len(burnin_years)) {
       Yield[yr]  <- 0
-      eggs_t[yr] <- sum(N[yr, ] * Fec_bins)
+      eggs_t[yr] <- sum(N[yr, ] * Fec_unfished_bins)
       SPRt[yr]   <- eggs_t[yr] / SPR_denom   # approaches 1.0 as burn-in converges
       YPR[yr]    <- 0
       Mem[yr]    <- sum(trophyvul_bins * N[yr, ])
