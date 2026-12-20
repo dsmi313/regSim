@@ -45,8 +45,8 @@ Walleye 457-mm minimum at U 50%, same layout:
 
 What the 2 x 2 shows:
 
-- **Spawning point drives the change.** Moving spawning from after to before the year's deaths raises SPR by about 6 to 18 points in either timing. The earlier "94% to 6%" crappie shift compared type 1 as published (eggs after fishing) with type 2 with eggs before any deaths, so it mixed both changes.
-- **At a matched spawning point, type 2 lowers SPR.** Crappie 254 mm at U 70% is 5 to 6 points lower under type 2 than type 1, and Walleye 457 mm at U 50% about 5 points lower.
+- **Spawning point drives the change.** Moving spawning from after to before the year's deaths raises mean SPR by 1.6 to 18.6 points across every case and both timings. The earlier "94% to 6%" crappie shift compared type 1 as published (eggs after fishing) with type 2 with eggs before any deaths, so it mixed both changes.
+- **At a matched spawning point, type 2 lowers SPR.** Mean SPR is 3.9 to 9.4 points lower under type 2 than type 1 in every case and at both spawning points.
 - **Published regSim sits close to "after all deaths".** Its eggs are counted after the harvest pulse, which takes most of the year's deaths at these exploitation rates.
 - **Rankings:** crappie and bass rankings are the same in every cell. In Walleye, the close pairs (508 mm against the 356-457 slot, and 457 mm against the 406-559 slot) swap in some cells.
 - Agreement with Smith et al. (2025) or rFAMS is not evidence that either timing better represents these fisheries. That depends on when harvest and spawning actually happen in them.
