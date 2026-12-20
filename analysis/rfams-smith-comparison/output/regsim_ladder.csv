@@ -1,0 +1,73 @@
+"growth","U","step","SPR"
+"slow",0.5,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",38.9
+"slow",0.5,"R1. + constant M (manuscript value)",47.1
+"slow",0.5,"R2. + Smith et al.'s M (= K)",38.4
+"slow",0.5,"R3. + no dome",35.9
+"slow",0.5,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",35.1
+"slow",0.5,"R5. + Smith et al.'s egg proxy",28.4
+"slow",0.5,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",34.8
+"slow",0.5,"Only the dome removed",35.7
+"slow",0.7,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",28.2
+"slow",0.7,"R1. + constant M (manuscript value)",36.6
+"slow",0.7,"R2. + Smith et al.'s M (= K)",27.9
+"slow",0.7,"R3. + no dome",26.7
+"slow",0.7,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",26
+"slow",0.7,"R5. + Smith et al.'s egg proxy",18.5
+"slow",0.7,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",23.7
+"slow",0.7,"Only the dome removed",26.7
+"slow",0.79,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",24.9
+"slow",0.79,"R1. + constant M (manuscript value)",33.1
+"slow",0.79,"R2. + Smith et al.'s M (= K)",24.7
+"slow",0.79,"R3. + no dome",23.9
+"slow",0.79,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",23.3
+"slow",0.79,"R5. + Smith et al.'s egg proxy",15.6
+"slow",0.79,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",20.3
+"slow",0.79,"Only the dome removed",24
+"moderate",0.5,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",37.7
+"moderate",0.5,"R1. + constant M (manuscript value)",43.4
+"moderate",0.5,"R2. + Smith et al.'s M (= K)",35
+"moderate",0.5,"R3. + no dome",29.5
+"moderate",0.5,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",28.9
+"moderate",0.5,"R5. + Smith et al.'s egg proxy",24.2
+"moderate",0.5,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",27.7
+"moderate",0.5,"Only the dome removed",30.5
+"moderate",0.7,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",25.5
+"moderate",0.7,"R1. + constant M (manuscript value)",31.5
+"moderate",0.7,"R2. + Smith et al.'s M (= K)",23.3
+"moderate",0.7,"R3. + no dome",20.3
+"moderate",0.7,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",19.7
+"moderate",0.7,"R5. + Smith et al.'s egg proxy",14.4
+"moderate",0.7,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",17.3
+"moderate",0.7,"Only the dome removed",21.5
+"moderate",0.79,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",21.5
+"moderate",0.79,"R1. + constant M (manuscript value)",27.5
+"moderate",0.79,"R2. + Smith et al.'s M (= K)",19.5
+"moderate",0.79,"R3. + no dome",17.5
+"moderate",0.79,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",17
+"moderate",0.79,"R5. + Smith et al.'s egg proxy",11.5
+"moderate",0.79,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",14.1
+"moderate",0.79,"Only the dome removed",18.8
+"fast",0.5,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",47.9
+"fast",0.5,"R1. + constant M (manuscript value)",52.3
+"fast",0.5,"R2. + Smith et al.'s M (= K)",45.8
+"fast",0.5,"R3. + no dome",33.7
+"fast",0.5,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",33.3
+"fast",0.5,"R5. + Smith et al.'s egg proxy",28.9
+"fast",0.5,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",25.1
+"fast",0.5,"Only the dome removed",32.3
+"fast",0.7,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",34.1
+"fast",0.7,"R1. + constant M (manuscript value)",38.6
+"fast",0.7,"R2. + Smith et al.'s M (= K)",31.8
+"fast",0.7,"R3. + no dome",22
+"fast",0.7,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",21.5
+"fast",0.7,"R5. + Smith et al.'s egg proxy",16.2
+"fast",0.7,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",11.8
+"fast",0.7,"Only the dome removed",21.7
+"fast",0.79,"R0. Manuscript setup (Lorenzen M, dome, growth CV 0.15)",28.8
+"fast",0.79,"R1. + constant M (manuscript value)",33.2
+"fast",0.79,"R2. + Smith et al.'s M (= K)",26.5
+"fast",0.79,"R3. + no dome",18.2
+"fast",0.79,"R4. + capture edge SD 1% (Smith et al.) instead of 10%",17.6
+"fast",0.79,"R5. + Smith et al.'s egg proxy",12.1
+"fast",0.79,"R6. + nearly no length spread (CV 0.01, 1-mm bins)",7.4
+"fast",0.79,"Only the dome removed",18.2

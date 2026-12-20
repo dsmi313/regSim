@@ -1,0 +1,43 @@
+"growth","U","step","mean_SPR","pct_runs_below_30"
+"slow",0.7,"S0. Smith et al. code as published",61.4,0.6
+"slow",0.7,"S1. + recruitment that averages 1 (the code's averages 1.38)",44.9,4.3
+"slow",0.7,"S2. + eggs counted after the year's harvest, as in regSim",23.7,81.8
+"slow",0.7,"S3. + regSim natural mortality (constant)",33.6,35.6
+"slow",0.7,"S4. + regSim maturity and fecundity",48.2,0
+"slow",0.7,"S5. + regSim dome on capture",48.4,0
+"slow",0.7,"Only the dome added (S1 + dome)",44.6,4.7
+"slow",0.79,"S0. Smith et al. code as published",57.1,1.2
+"slow",0.79,"S1. + recruitment that averages 1 (the code's averages 1.38)",41.6,8.6
+"slow",0.79,"S2. + eggs counted after the year's harvest, as in regSim",20.4,92.3
+"slow",0.79,"S3. + regSim natural mortality (constant)",30,51.1
+"slow",0.79,"S4. + regSim maturity and fecundity",45.3,0
+"slow",0.79,"S5. + regSim dome on capture",45.3,0
+"slow",0.79,"Only the dome added (S1 + dome)",41.3,9
+"moderate",0.7,"S0. Smith et al. code as published",48.9,1.8
+"moderate",0.7,"S1. + recruitment that averages 1 (the code's averages 1.38)",35.6,20.8
+"moderate",0.7,"S2. + eggs counted after the year's harvest, as in regSim",16.5,99.5
+"moderate",0.7,"S3. + regSim natural mortality (constant)",24.6,77.4
+"moderate",0.7,"S4. + regSim maturity and fecundity",35.1,13.9
+"moderate",0.7,"S5. + regSim dome on capture",35.1,12.8
+"moderate",0.7,"Only the dome added (S1 + dome)",35.8,18.2
+"moderate",0.79,"S0. Smith et al. code as published",44.6,6.5
+"moderate",0.79,"S1. + recruitment that averages 1 (the code's averages 1.38)",32.4,35.9
+"moderate",0.79,"S2. + eggs counted after the year's harvest, as in regSim",13.2,100
+"moderate",0.79,"S3. + regSim natural mortality (constant)",20.8,91.4
+"moderate",0.79,"S4. + regSim maturity and fecundity",31.8,35.6
+"moderate",0.79,"S5. + regSim dome on capture",31.9,35.2
+"moderate",0.79,"Only the dome added (S1 + dome)",32.5,34.4
+"fast",0.7,"S0. Smith et al. code as published",55.4,0
+"fast",0.7,"S1. + recruitment that averages 1 (the code's averages 1.38)",40,3.5
+"fast",0.7,"S2. + eggs counted after the year's harvest, as in regSim",12.5,100
+"fast",0.7,"S3. + regSim natural mortality (constant)",16.5,98.4
+"fast",0.7,"S4. + regSim maturity and fecundity",25.5,90.6
+"fast",0.7,"S5. + regSim dome on capture",25.5,90.4
+"fast",0.7,"Only the dome added (S1 + dome)",39.9,4
+"fast",0.79,"S0. Smith et al. code as published",49.8,0.3
+"fast",0.79,"S1. + recruitment that averages 1 (the code's averages 1.38)",36.4,12.7
+"fast",0.79,"S2. + eggs counted after the year's harvest, as in regSim",8.3,100
+"fast",0.79,"S3. + regSim natural mortality (constant)",11.3,99.9
+"fast",0.79,"S4. + regSim maturity and fecundity",20.6,99.6
+"fast",0.79,"S5. + regSim dome on capture",20.6,99.6
+"fast",0.79,"Only the dome added (S1 + dome)",36.3,13.6
