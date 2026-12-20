@@ -1,0 +1,10 @@
+"species","growth","slot","years_in_slot_rFAMS","birthdays_in_slot_regSim","regsim_vs_rfams_min_pct","regsim_vs_rfams_max_pct"
+"walleye","slow","hslot356_457",1.26,1,-15.5,14.5
+"walleye","slow","hslot406_559",2.44,3,-1.7,18.6
+"walleye","moderate","hslot356_457",1.35,1,-25.4,4.7
+"walleye","moderate","hslot406_559",2.89,2,-8.9,2
+"walleye","fast","hslot356_457",1.54,2,2.8,24.5
+"walleye","fast","hslot406_559",4.38,4,-7.2,-2.9
+"lmb_south","slow","pslot305_508",5.16,5,-23.9,11.8
+"lmb_south","moderate","pslot305_508",4.09,4,-29.5,3.7
+"lmb_south","fast","pslot305_508",5.52,6,-37.3,-11.4

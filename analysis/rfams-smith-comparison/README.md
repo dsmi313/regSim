@@ -5,6 +5,7 @@ Two scripts, each runs top to bottom from the regSim folder and writes its resul
 | Script | What it does | Time |
 | --- | --- | --- |
 | `rfams_full_check.R` | Yield per recruit from regSim and rFAMS for every case-study species, growth rate, and length limit, at U = 0.05 to 0.95 (627 matched runs), plus a step-by-step breakdown of the differences | about 8 minutes |
+| `slot_timing.R` | Why slots differ most: time each fish spends in a slot under each model, and the bass protected slot split into fish below and above it | a few seconds |
 | `smith_comparison.R` | Re-codes Smith et al.'s 2025 crappie model, then moves it toward regSim one assumption at a time, and regSim toward it, until the two agree | about 1 minute |
 
 Needs regSim, rFAMS 0.0.5, FSA 0.10.0 or later. Results here came from regSim commit df0315c in R 4.3.3.
@@ -34,6 +35,16 @@ The check matches everything it can: same growth, weight-length, constant M, kni
    - Weighing fish at their start-of-year length takes away 3% to 45%.
    - Opening harvest at the first birthday above the limit takes away 0% to 43%.
 4. **The largest remaining gaps** are where a limit sits close to where growth levels off (slow crappie at 305 mm, fast crappie at 279 mm), the bass protected slot, and some Walleye harvest slots.
+
+### Why slots differ most
+
+rFAMS lets a fish into and out of a slot the moment it reaches each limit. regSim checks length once a year, at the birthday, so a fish is in a slot for whole years. Where a slot spans more birthdays than the time rFAMS gives, regSim yields more; where it spans fewer, it yields less (`output/slot_timing.csv`):
+
+- Walleye 356-457 mm, moderate growth: 1 birthday in the slot against 1.35 years, so regSim is lower (down to -25%).
+- Walleye 356-457 mm, fast growth: 2 birthdays against 1.54 years, so regSim is higher (up to +25%).
+- Walleye 406-559 mm, slow growth: 3 birthdays against 2.44 years, so regSim is higher (up to +19%).
+
+For the bass protected slot, nearly all the gap is in fish above 508 mm (`output/bass_protected_slot_zones.csv`). regSim starts harvesting a bass at its first birthday past 508 mm, so each fish loses part of a year of harvest; at moderate growth and U = 0.5, yield above the slot is 0.029 kg per recruit under regSim's rules and 0.047 under rFAMS's. Below the slot the two agree within 2% at slow and moderate growth. At fast growth they differ by 27% below the slot too, because a 248-mm age-2 bass grows to 325 mm within the year: rFAMS harvests it at its growing weight until it reaches 305 mm, while regSim weighs it at 248 mm.
 
 ### All 33 cases
 
