@@ -26,10 +26,10 @@ Two crappie no-limit runs at U 70% (slow and moderate growth) can't reach the pu
 
 ## Results (moderate growth)
 
-- **White Crappie:** the SPR ranking is the same in every version. With exploitation matched and spawning before deaths, SPR rises 5 to 10 points. The 254-mm minimum at U 70% goes from 25.5% to 35.8% and passes 30%.
-- **Walleye:** at U 50% with exploitation matched, the 457-mm minimum rises from 29.0% to 31.7% and passes 30%. The 406-559 slot falls from 29.4% to 28.5%. The 508-mm minimum and the 356-457 slot swap first and second place (44.3% vs 37.3%).
+- **White Crappie:** the SPR ranking is the same in every version. With exploitation matched and spawning before deaths, SPR rises 4 to 10 points. The 254-mm minimum at U 70% goes from 25.5% to 35.8% and passes 30%.
+- **Walleye:** at U 50% with exploitation matched, the 457-mm minimum rises from 29.0% to 31.7% and passes 30%. The 406-559 slot falls from 29.4% to 28.5%. The 508-mm minimum and the 356-457 slot swap first and second place at U 30% and 50% (44.3% vs 37.3% at U 50%).
 - **Largemouth Bass:** the protected slot stays first. At 90% release and D 0.30, the 305-mm minimum and the slot swap fourth and fifth place.
-- **Spawning time matters more than harvest timing for SPR:** spawning after all deaths lowers SPR by 8 to 40 points against the pulse.
-- **Yield:** with the same U input, YPR is 13% to 29% lower than the pulse.
+- **Spawning time matters more than harvest timing for SPR:** spawning after all deaths lowers SPR by 6 to 40 points against the pulse.
+- **Yield:** with the same U input, YPR is 11% to 29% lower than the pulse.
 
 Files: `output/type2_runs.csv` (every run) and `output/type2_summary.csv` (rank and 30% SPR changes against the pulse, all growth rates).
