@@ -1,0 +1,10 @@
+"species","method","runs","SPR_rank_changes","YPR_rank_changes","crossings_30_changed","SPR_change_min","SPR_change_max","YPR_pct_min","YPR_pct_max"
+"lmb_south","cont_matched_U",108,29,14,1,-2.5,4.9,-19.4,10.9
+"walleye","cont_matched_U",45,28,2,7,-5.9,5.2,-16.1,-0.5
+"white_crappie","cont_matched_U",43,0,8,4,-1,12.1,-16.9,-4.6
+"lmb_south","cont_matched_end",108,22,14,25,-28,-11.3,-19.4,10.9
+"walleye","cont_matched_end",45,8,2,10,-25.8,-6.4,-16.1,-0.5
+"white_crappie","cont_matched_end",43,0,8,22,-39.7,-8.3,-16.9,-4.6
+"lmb_south","cont_same_U",108,0,8,8,1,10.1,-17.3,-13
+"walleye","cont_same_U",45,18,4,5,0.7,10.8,-19.8,-10.6
+"white_crappie","cont_same_U",45,0,0,7,7.8,18.3,-28.7,-13.5

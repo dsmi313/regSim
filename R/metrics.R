@@ -200,12 +200,14 @@ pooled_metrics <- function(Npool, Rsum, bin_midpoints, length_bins,
                            Vulcap_bins, Vulharv_bins, U, DisMort,
                            trophyvul_bins, trophy_bins, has_tpr,
                            preferred_bins, has_pref, length_ref,
-                           Vulharv_legal = Vulharv_bins) {
+                           Vulharv_legal = Vulharv_bins, shares = NULL) {
   Npool <- as.matrix(Npool)
   Rs    <- pmax(1, Rsum)
   per100 <- function(w) 100 * colSums(Npool * w) / Rs
-  catch_w <- Vulcap_bins * U
-  harv_w  <- Vulharv_bins * U
+  # shares: per-bin shares harvested (h), caught (c) and killed on release (r)
+  # from run_population_simulation(); NULL uses the pulse-fishing shares.
+  catch_w <- if (is.null(shares)) Vulcap_bins * U else shares$c
+  harv_w  <- if (is.null(shares)) Vulharv_bins * U else shares$h
   legal <- colSums(Npool * Vulharv_legal)
   out <- data.frame(
     PPR  = if (has_pref) per100(preferred_bins) else NA_real_,
@@ -214,7 +216,8 @@ pooled_metrics <- function(Npool, Rsum, bin_midpoints, length_bins,
     CPR  = per100(catch_w),
     MCPR = per100(catch_w * trophyvul_bins),
     TCPR = if (has_tpr) per100(catch_w * trophy_bins) else NA_real_,
-    DPR  = per100(pmax(0, Vulcap_bins - Vulharv_bins) * U * DisMort)
+    DPR  = per100(if (is.null(shares)) pmax(0, Vulcap_bins - Vulharv_bins) * U * DisMort
+                  else pmax(0, shares$r))
   )
   H   <- Npool * harv_w
   ind <- harvest_indicators(H, bin_midpoints, length_bins, length_ref)

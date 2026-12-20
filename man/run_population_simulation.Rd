@@ -43,7 +43,9 @@ run_population_simulation(
   rec_rho = 0,
   rec_pattern = NULL,
   change_year = NULL,
-  regulation2 = NULL
+  regulation2 = NULL,
+  harvest_timing = c("pulse", "continuous"),
+  spawn_time = 0
 )
 }
 \arguments{
@@ -187,6 +189,20 @@ with a change use the year-by-year loop with full output, so the time
 series show the transition. The summaries in \code{sim_df} cover the
 final 50 years as always: set \code{change_year} before them to
 summarise the new regulation.}
+
+\item{harvest_timing}{When fishing happens within the year.
+\code{"pulse"} (default, type 1): all fishing at the start of the year,
+then spawning, then natural deaths. \code{"continuous"} (type 2):
+fishing and natural deaths act together through the year, as in FAMS and
+rFAMS. \code{U} then sets conditional fishing mortality: each bin's
+pulse share killed by fishing (harvest plus dead discards), \eqn{d},
+becomes the instantaneous rate \eqn{F = -\ln(1 - d)}; each bin dies at
+\eqn{Z = F + M}, and harvest, catch and dead discards follow the
+Baranov catch equation. With no natural deaths it matches the pulse.}
+
+\item{spawn_time}{With \code{harvest_timing = "continuous"}, the share of
+the year gone when fish spawn: 0 (default) before any deaths, 1 after all
+of them. Ignored for pulse fishing.}
 }
 \value{
 A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},

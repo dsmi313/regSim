@@ -491,6 +491,18 @@ calibrate_mort_ref <- function(bin_midpoints, Growth_matrix, recruit_dist,
 #'   series show the transition. The summaries in \code{sim_df} cover the
 #'   final 50 years as always: set \code{change_year} before them to
 #'   summarise the new regulation.
+#' @param harvest_timing When fishing happens within the year.
+#'   \code{"pulse"} (default, type 1): all fishing at the start of the year,
+#'   then spawning, then natural deaths. \code{"continuous"} (type 2):
+#'   fishing and natural deaths act together through the year, as in FAMS and
+#'   rFAMS. \code{U} then sets conditional fishing mortality: each bin's
+#'   pulse share killed by fishing (harvest plus dead discards), \eqn{d},
+#'   becomes the instantaneous rate \eqn{F = -\ln(1 - d)}; each bin dies at
+#'   \eqn{Z = F + M}, and harvest, catch and dead discards follow the
+#'   Baranov catch equation. With no natural deaths it matches the pulse.
+#' @param spawn_time With \code{harvest_timing = "continuous"}, the share of
+#'   the year gone when fish spawn: 0 (default) before any deaths, 1 after all
+#'   of them. Ignored for pulse fishing.
 #'
 #' @return A list with \code{sim_df} (data.frame: \code{sim}, \code{YPR},
 #'   \code{SPR}, \code{PSD}, \code{PSDM}, \code{QPR}, \code{MPR}, \code{TPR},
@@ -568,13 +580,17 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                                       rec_rho           = 0,
                                       rec_pattern       = NULL,
                                       change_year       = NULL,
-                                      regulation2       = NULL) {
+                                      regulation2       = NULL,
+                                      harvest_timing    = c("pulse", "continuous"),
+                                      spawn_time        = 0) {
   L_bins <- length(bin_midpoints)
   sr_model <- match.arg(sr_model)
+  harvest_timing <- match.arg(harvest_timing)
   check_share <- function(x, nm)
     if (!is.numeric(x) || length(x) != 1 || is.na(x) || x < 0 || x > 1)
       stop(nm, " must be a single number from 0 to 1.")
   check_share(release_legal, "release_legal")
+  check_share(spawn_time, "spawn_time")
   if (!is.numeric(rec_rho) || length(rec_rho) != 1 || is.na(rec_rho) || abs(rec_rho) >= 1)
     stop("rec_rho must be a single number between -1 and 1.")
   has_pattern <- !is.null(rec_pattern)
@@ -652,7 +668,8 @@ run_population_simulation <- function(bin_midpoints, length_bins,
     pm <- pooled_metrics(Npool, Rsum, bin_midpoints, length_bins,
                          Vulcap_bins, Vulharv_bins, U, DisMort,
                          trophyvul_bins, trophy_bins, has_tpr,
-                         preferred_bins, has_pref, length_ref, Vulharv_legal)
+                         preferred_bins, has_pref, length_ref, Vulharv_legal,
+                         shares = ft_out)
     sim_df[cols, names(pm)] <- pm
     # Ueff sits after BB0 on every code path
     nm <- setdiff(names(sim_df), "Ueff")
@@ -662,13 +679,53 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   # --- Fishing mortality derived quantities -----------------------------------
   # A fish is caught at most once a year and is either harvested or released,
   # so the share killed by fishing is harvest plus dead discards (additive).
-  F_bins            <- Vulharv_bins * U
-  Release_mort_bins <- (Vulcap_bins - Vulharv_bins) * U * DisMort
-  Survival_bins     <- S_bins * (1 - F_bins - Release_mort_bins)
-  # Fish spawn after the year's harvest and dead discards and before natural
-  # deaths, so a fished year's eggs come from the fish that survive fishing.
+  # harvest_timing = "pulse" (type 1, the default): all fishing happens at the
+  # start of the year, then fish spawn, then natural deaths.
+  # harvest_timing = "continuous" (type 2): fishing and natural deaths act
+  # together through the year. U keeps its meaning as the share fishing
+  # would kill with no natural deaths (conditional fishing mortality, as in
+  # FAMS and rFAMS): each bin's pulse share d = harvest + dead discards becomes
+  # the instantaneous rate F = -log(1 - d), split between harvest and release
+  # deaths in the same proportions. Each bin dies at Z = F + M, and harvest,
+  # catch and dead discards follow the Baranov catch equation,
+  # rate / Z * (1 - exp(-Z)). With M = 0 this equals the pulse.
+  # Fish spawn at spawn_time, the share of the year gone (0 = before any
+  # deaths, 1 = after all of them).
+  # Returns per-bin shares of the bin's fish harvested (h), killed on release
+  # (r) and caught (c), survival to next year, and eggs per fish.
+  fishing_terms <- function(Vcap, Vharv, U, DisMort) {
+    if (harvest_timing == "pulse") {
+      h <- Vharv * U
+      r <- (Vcap - Vharv) * U * DisMort
+      list(h = h, r = r, c = Vcap * U, surv = S_bins * (1 - h - r),
+           fec = Fec_bins * (1 - h - r))
+    } else {
+      # Conditional shares: what the pulse would take with no natural deaths
+      h0 <- Vharv * U
+      r0 <- pmax(0, Vcap - Vharv) * U * DisMort
+      d0 <- pmin(h0 + r0, 1 - 1e-12)
+      # Instantaneous fishing death rate per bin, split between harvest and
+      # release deaths in the same proportions
+      Ff <- -log1p(-d0)
+      Fh <- ifelse(d0 > 0, Ff * h0 / d0, 0)
+      Fr <- ifelse(d0 > 0, Ff * r0 / d0, 0)
+      Fc <- -log1p(-pmin(Vcap * U, 1 - 1e-12))   # capture rate, for catch
+      Z  <- Fh + Fr - log(S_bins)
+      k  <- ifelse(Z > 0, -expm1(-Z) / Z, 1)
+      list(h = Fh * k, r = Fr * k, c = Fc * k, surv = exp(-Z),
+           fec = Fec_bins * exp(-spawn_time * Z))
+    }
+  }
+  ft1               <- fishing_terms(Vulcap_bins, Vulharv_bins, U, DisMort)
+  ft_out            <- ft1    # shares behind the catch and discard outputs
+  F_bins            <- ft1$h
+  Release_mort_bins <- ft1$r
+  Survival_bins     <- ft1$surv
+  # Pulse fishing: fish spawn after the year's harvest and dead discards and
+  # before natural deaths, so a fished year's eggs come from the fish that
+  # survive fishing. Continuous fishing: see fishing_terms() above.
   # Burn-in years have no fishing and use Fec_bins.
-  Fec_fished_bins   <- Fec_bins * (1 - F_bins - Release_mort_bins)
+  Fec_fished_bins   <- ft1$fec
 
   sigmaR       <- sqrt(log(rec_cv ^ 2 + 1))
   burnin_years <- min(Ymax, Amax + 20)
@@ -722,9 +779,9 @@ run_population_simulation <- function(bin_midpoints, length_bins,
 
   # --- Pre-compute constant arrays (invariant across all replicates) ----------
   Survival_mat        <- matrix(Survival_bins, nrow = Amax, ncol = L_bins, byrow = TRUE)
-  harvest_weight_bins <- Wt_bins * Vulharv_bins * U
-  harvest_number_bins <- Vulharv_bins * U
-  catch_number_bins   <- Vulcap_bins * U    # harvested or released
+  harvest_weight_bins <- Wt_bins * ft1$h
+  harvest_number_bins <- ft1$h
+  catch_number_bins   <- ft1$c    # harvested or released
 
   # Arrays that change with the regulation; a change swaps the second set in
   # (list2env into this function's environment, where the loops and the
@@ -736,14 +793,14 @@ run_population_simulation <- function(bin_midpoints, length_bins,
                  harvest_number_bins = harvest_number_bins,
                  catch_number_bins = catch_number_bins,
                  Fec_fished_bins = Fec_fished_bins)
-    fished2 <- 1 - Vulharv2 * U2 - (Vulcap2 - Vulharv2) * U2 * DisMort2
-    Surv2 <- S_bins * fished2
+    ft2 <- fishing_terms(Vulcap2, Vulharv2, U2, DisMort2)
+    Surv2 <- ft2$surv
     reg2 <- list(Survival_bins = Surv2,
                  Survival_mat = matrix(Surv2, nrow = Amax, ncol = L_bins, byrow = TRUE),
-                 harvest_weight_bins = Wt_bins * Vulharv2 * U2,
-                 harvest_number_bins = Vulharv2 * U2,
-                 catch_number_bins = Vulcap2 * U2,
-                 Fec_fished_bins = Fec_bins * fished2)
+                 harvest_weight_bins = Wt_bins * ft2$h,
+                 harvest_number_bins = ft2$h,
+                 catch_number_bins = ft2$c,
+                 Fec_fished_bins = ft2$fec)
     change_at <- fish_start + as.integer(change_year) - 1L
     if (change_at > Ymax)
       warning("change_year is after the last simulated year; the regulation never changes.")
@@ -1575,6 +1632,7 @@ run_population_simulation <- function(bin_midpoints, length_bins,
   if (has_change) {
     Vulcap_bins <- Vulcap2; Vulharv_bins <- Vulharv2; U <- U2; DisMort <- DisMort2
     Vulharv_legal <- Vulharv_legal2
+    ft_out <- ft2
   }
   sim_df <- fill_pooled(sim_df, seq_len(nsim), Npool_all, Rsum_all)
   sim_df <- add_incremental(sim_df)
