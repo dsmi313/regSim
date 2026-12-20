@@ -94,7 +94,7 @@ The manuscript finds mean SPR of 25.5% for the 254-mm minimum at U = 70% and mod
 | Recruitment set to average 1 (the code's rlnorm(meanlog 0, sdlog 0.8) averages 1.38; the supplement says 1) | 35.6% | 20.8% |
 | Eggs counted after the year's harvest, as regSim does | 16.5% | 99.5% |
 
-With every input matched (Smith et al.'s M = K, no dome, Smith et al.'s egg measure, almost no length spread), the two models agree within 0.4 points of SPR at all three growth rates and U = 50%, 70%, and 79% (`output/reconcile.csv`).
+With every input matched (Smith et al.'s M = K, no dome, Smith et al.'s egg measure, almost no length spread), the two models agree within 0.6 points of SPR at all three growth rates and U = 50%, 70%, and 79% (`output/reconcile.csv`). This is a matched-model implementation check, not a field validation.
 
 Going the other way, regSim's own settings explain the rest (`output/regsim_ladder.csv`, moderate growth, U = 70%): the manuscript setup gives 25.5%; constant M instead of Lorenzen gives 31.5%; Smith et al.'s M gives 23.3%; dropping the dome gives 20.3%.
 
